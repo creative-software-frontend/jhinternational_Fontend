@@ -132,7 +132,7 @@ const ProductCard = (props: ProductCardProps) => {
           {product.title}
         </h3>
 
-        <div className="mt-2 flex flex-wrap gap-1">
+        {/* <div className="mt-2 flex flex-wrap gap-1">
           {product.specs.map((spec, idx) => (
             <span
               key={idx}
@@ -141,11 +141,11 @@ const ProductCard = (props: ProductCardProps) => {
               {spec}
             </span>
           ))}
-        </div>
+        </div> */}
 
         {/* Stock Progress Indicator */}
         <div className="mt-auto">
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
+          {/* <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
             <div
               className="h-full rounded-full bg-tertiary"
               style={{ width: `${product.claimedPercent ?? 0}%` }}
@@ -161,7 +161,7 @@ const ProductCard = (props: ProductCardProps) => {
             <span className="font-bold text-tertiary">
               {product.claimedPercent ?? 0}% Claimed
             </span>
-          </div>
+          </div> */}
 
           <div className="mt-4 flex items-baseline gap-2 pt-2">
             <span className="text-lg font-extrabold text-foreground">
