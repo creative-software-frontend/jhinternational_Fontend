@@ -447,19 +447,16 @@ function DesktopCategoryNav() {
                 href={`/category/${category.slug}`}
                 onClick={handleClose}
                 className={cn(
-                  "relative flex items-center rounded-md px-3.5 py-2.5 text-xs font-semibold text-inverse-on-surface/90",
-                  "transition-colors duration-150 select-none",
-                  "hover:bg-primary/20 hover:text-inverse-on-surface",
-                  "focus-visible:ring-2 focus-visible:ring-inverse-primary focus-visible:ring-offset-2 focus-visible:ring-offset-inverse-surface focus-visible:outline-none",
-                  "xl:text-[13px]",
-                  isHovered && "bg-primary/10",
-                  isOpen && "bg-primary/15 font-bold text-inverse-on-surface"
+                  "relative flex items-center px-3.5 py-2.5 text-xs font-semibold transition-colors select-none xl:text-[13px]",
+                  isOpen
+                    ? "rounded-md bg-primary/8 font-bold text-primary"
+                    : "text-foreground/85 hover:bg-primary/5 hover:text-primary"
                 )}
               >
                 {/* অ্যাক্টিভ ইন্ডিকেটর বার (রেফারেন্স ইমেজের মতো নীল টপ বার) */}
                 {isOpen && (
                   <span
-                    className="absolute inset-x-0 -top-[5px] h-[3px] animate-in rounded-t-sm bg-primary duration-150 fade-in-50"
+                    className="absolute inset-x-0 -top-1.25 h-0.75 animate-in rounded-t-sm bg-primary duration-150 fade-in-50"
                     aria-hidden="true"
                   />
                 )}

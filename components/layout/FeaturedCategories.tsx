@@ -68,7 +68,7 @@ export default function FeaturedCategories() {
       </div>
 
       {/* Categories Grid */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
         {categories.map((category, index) => {
           const IconComponent = category.icon
           return (

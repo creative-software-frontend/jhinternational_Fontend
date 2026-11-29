@@ -37,7 +37,7 @@ export default function FlashDeals({
           </div>
 
           <Link
-            href="flash-deals"
+            href="/flash-deals"
             className="group inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
           >
             <span>View All 28 Flash Deals</span>

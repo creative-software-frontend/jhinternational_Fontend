@@ -50,7 +50,7 @@ export default function Header() {
   const { openLoginModal } = useAuth()
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-inverse-surface bg-inverse-surface shadow-xs backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-50 border-inverse-surface border-b-card bg-inverse-surface shadow-xs backdrop-blur-md">
       {/* 1. Utility Bar */}
       <div className="bg-inverse-surface text-inverse-on-surface">
         <div className="mx-auto flex h-9 max-w-7xl items-center justify-between gap-2 px-4 text-xs font-medium sm:gap-4 sm:px-6 lg:px-8">
@@ -285,7 +285,7 @@ export default function Header() {
       </div>
 
       {/* 3. Categories and Navigation */}
-      <div className="relative border-b border-inverse-surface/80 bg-inverse-surface text-inverse-on-surface shadow-xs">
+      <div className="relative border-b bg-card shadow-xs">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center">
             {/* Categories Navigation Bar (Desktop & Mobile) */}
