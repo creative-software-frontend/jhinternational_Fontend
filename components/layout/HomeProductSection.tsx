@@ -17,7 +17,7 @@ export default function HomeProductSection({
   description,
   products,
   viewAllHref,
-  viewAllLabel = "View All",
+  viewAllLabel = "View All New Arrivals & Latest",
   className = "",
 }: HomeProductSectionProps) {
   if (products.length === 0) return null
