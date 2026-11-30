@@ -115,7 +115,7 @@ export default function Header() {
           {/* Brand */}
           <Link
             href="/"
-            className="flex shrink-0 flex-col"
+            className="flex shrink-0 flex-col bg-card"
             aria-label={`${SITE_CONFIG.name} home`}
           >
             {/* logo */}

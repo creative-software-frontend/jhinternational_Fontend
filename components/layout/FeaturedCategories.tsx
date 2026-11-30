@@ -62,19 +62,21 @@ export default function FeaturedCategories() {
       </div>
 
       {/* Categories Grid */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+      <div className="grid grid-cols-2 gap-4 pb-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
         {categories.map((category, index) => {
           const IconComponent = category.icon
           return (
             <Link key={index} href={category.href}>
-              <Card className="group flex cursor-pointer flex-col items-center justify-center gap-0 rounded-xl border-border bg-card p-4 text-center shadow-sm transition-all hover:border-primary/50 hover:shadow-md">
-                <div className="mb-2 flex size-20 w-fit items-center justify-center rounded-full bg-surface-container p-4 text-foreground/80 transition-colors group-hover:text-primary">
+              <div className="group flex cursor-pointer flex-col items-center justify-center gap-0 rounded-xl p-4 text-center transition-all">
+                {/* <Card className="group flex cursor-pointer flex-col items-center justify-center gap-0 rounded-xl border-border bg-card p-4 text-center shadow-sm transition-all hover:border-primary/50 hover:shadow-md"> */}
+                <div className="mb-2 flex w-fit items-center justify-center rounded-full p-4 text-foreground/80 transition-colors">
+                  {/* <div className="mb-2 flex size-20 w-fit items-center justify-center rounded-full bg-surface-container p-4 text-foreground/80 transition-colors group-hover:text-primary"> */}
                   <IconComponent className="size-14" />
                 </div>
                 <span className="line-clamp-1 text-xs font-bold text-foreground transition-colors group-hover:text-primary">
                   {category.name}
                 </span>
-              </Card>
+              </div>
             </Link>
           )
         })}

@@ -22,18 +22,19 @@ export const metadata: Metadata = {
 }
 
 export default async function Page() {
-  const [flashProducts, exclusiveProducts, featuredProducts] = await Promise.all([
-    getFlashDealProducts(),
-    getExclusiveDealProducts(),
-    getFeaturedProducts(),
-  ])
+  const [flashProducts, exclusiveProducts, featuredProducts] =
+    await Promise.all([
+      getFlashDealProducts(),
+      getExclusiveDealProducts(),
+      getFeaturedProducts(),
+    ])
   return (
     <>
       <HeroSection />
       <HurryUpDeals />
       <ValuePillars />
       <FeaturedCategories />
-      <FlashDeals flashProducts={flashProducts} />
+      {/* <FlashDeals flashProducts={flashProducts} /> */}
       <ExclusiveDeals products={exclusiveProducts} />
       <Suspense
         fallback={
