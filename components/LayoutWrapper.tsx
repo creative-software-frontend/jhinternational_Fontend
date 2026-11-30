@@ -20,7 +20,7 @@ export default function LayoutWrapper({
   return (
     <>
       <Header />
-      <main className="min-h-screen pt-44">{children}</main>
+      <main className="min-h-screen pt-48">{children}</main>
       <Footer />
     </>
   )

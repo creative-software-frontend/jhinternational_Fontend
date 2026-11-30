@@ -45,10 +45,11 @@ export default function Footer() {
 
         {/* Main Footer Links Grid */}
         <div className="border-b border-border pb-6">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
             {/* Col 1: About & Hotline */}
-            <div className="flex flex-col gap-4 lg:col-span-1">
-              <Link href="/" className="flex flex-col">
+            {/* neutral-400 */}
+            <div className="flex flex-col gap-4 rounded border border-neutral-400 p-4 lg:col-span-1">
+              <Link href="/" className="flex flex-col rounded-lg bg-card">
                 <Image src={LogoImage} alt="Logo" width={200} height={200} />
               </Link>
               <p className="text-xs leading-relaxed text-inverse-on-surface/85">
@@ -75,134 +76,44 @@ export default function Footer() {
                 </div>
               </div>
             </div>
-
-            {/* Col 2: Useful Links */}
-            <div>
-              <h4 className="mb-4 font-heading text-sm font-bold tracking-wider uppercase">
-                Useful Links
-              </h4>
-              <ul className="flex flex-col gap-2.5 text-xs">
-                <li>
-                  <Link
-                    href="/about"
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    About Us
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/contact"
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    Contact Us
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/career"
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    Career Opportunities
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href={SITE_CONFIG.legal.privacy.href}
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    Privacy Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href={SITE_CONFIG.legal.terms.href}
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    Terms &amp; Conditions
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/blog"
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    Tech Blog &amp; Reviews
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Col 2: Customer Services */}
-            <div>
-              <h4 className="mb-4 font-heading text-sm font-bold tracking-wider uppercase">
-                Customer Service
-              </h4>
-              <ul className="flex flex-col gap-2.5 text-xs">
-                <li>
-                  <Link
-                    href="/track-order"
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    Track Your Order
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/emi-policy"
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    0% EMI Guide
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/warranty"
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    Warranty Claim Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/returns"
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    Returns &amp; Refunds
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/stores"
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    Store Locator
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/faq"
-                    className="transition-opacity hover:opacity-50"
-                  >
-                    Frequently Asked Questions
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            {/* Col 3: Pay With */}
-            <div>
+            {SITE_CONFIG.footerLinks.map((section) => (
+              <div
+                key={section.title}
+                className="rounded border border-neutral-400 p-3"
+              >
+                <h4 className="mb-4 font-heading text-sm font-bold tracking-wider uppercase">
+                  {section.title}
+                </h4>
+                <ul className="flex flex-col gap-2.5 text-xs">
+                  {section.links.map((link) => (
+                    <li key={link.label}>
+                      <Link
+                        href={link.href}
+                        className="transition-opacity hover:opacity-50"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+            {/* Pay With */}
+            <div className="">
               <h4 className="mb-4 font-heading text-sm font-bold tracking-wider uppercase">
                 Pay With
               </h4>
               <Image
                 src={paymentBanner}
                 alt="payment Banner"
-                width={200}
-                height={200}
-                // className="object-cover"
+                width={400}
+                height={400}
+                className="w-120"
               />
             </div>
-            {/* Col 4: Membership */}
+            {/*Membership */}
             <div>
               <h4 className="mb-4 font-heading text-sm font-bold tracking-wider uppercase">
                 Membership

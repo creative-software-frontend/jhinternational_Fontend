@@ -11,6 +11,11 @@ interface LegalLink {
   href: string
 }
 
+interface FooterSection {
+  title: string
+  links: readonly LegalLink[]
+}
+
 interface StoreLocation {
   id: string
   name: string
@@ -47,6 +52,7 @@ interface SiteConfig {
     privacy: LegalLink
     terms: LegalLink
   }
+  footerLinks: readonly FooterSection[]
   currency: {
     code: string
     symbol: string
@@ -91,6 +97,43 @@ export const SITE_CONFIG = {
     privacy: { label: "Privacy Policy", href: "/privacy" },
     terms: { label: "Terms & Conditions", href: "/terms" },
   },
+  footerLinks: [
+    {
+      title: "Useful Links",
+      links: [
+        { label: "About Us", href: "/about" },
+        { label: "Contact Us", href: "/contact" },
+        { label: "Career Opportunities", href: "/career" },
+        { label: "Privacy Policy", href: "/privacy" },
+        { label: "Terms & Conditions", href: "/terms" },
+        { label: "Tech Blog & Reviews", href: "/blog" },
+      ],
+    },
+    {
+      title: "Customer Service",
+      links: [
+        { label: "Track Your Order", href: "/track-order" },
+        { label: "0% EMI Guide", href: "/emi-policy" },
+        { label: "Warranty Claim Policy", href: "/warranty" },
+        { label: "Returns & Refunds", href: "/returns" },
+        { label: "Store Locator", href: "/stores" },
+        { label: "Frequently Asked Questions", href: "/faq" },
+      ],
+    },
+    {
+      title: "Our Service Area",
+      links: [
+        { label: "Desktop & Laptop Servicing", href: "#" },
+        { label: "Networking", href: "#" },
+        { label: "Data Recovery", href: "#" },
+        { label: "CCTV & Security System", href: "#" },
+        { label: "PBX & IP Phone", href: "#" },
+        { label: "Printer Servicing", href: "#" },
+        { label: "Mult photocopier Servicing", href: "#" },
+        { label: "Online & Offline IPS & UPS", href: "#" },
+      ],
+    },
+  ],
   currency: {
     code: "BDT",
     symbol: "৳",

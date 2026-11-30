@@ -111,17 +111,23 @@ export default function Header() {
 
       {/* 2. Brand, Search and Actions */}
       <div className="border-b border-inverse-surface/80 bg-inverse-surface text-inverse-on-surface">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-24 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Brand */}
           <Link
             href="/"
-            className="flex shrink-0 flex-col bg-card"
+            className="flex shrink-0 flex-col rounded-lg bg-card"
             aria-label={`${SITE_CONFIG.name} home`}
           >
             {/* logo */}
-            <Image src={LogoImage} alt="Logo" width={300} height={300} />
+            <Image
+              className="h-16 w-auto"
+              src={LogoImage}
+              alt="Logo"
+              width={200}
+              height={200}
+            />
           </Link>
-          <div className="flex flex-1 pt-3">
+          <div className="flex flex-1">
             {/* Search */}
             <div className="mx-2 hidden max-w-2xl flex-1 flex-col gap-1 lg:flex">
               <form
@@ -139,12 +145,12 @@ export default function Header() {
                   name="q"
                   type="search"
                   placeholder="Search components, laptops, displays..."
-                  className="h-9 rounded-md rounded-r-none border-0 bg-background shadow-none outline-0 focus-visible:ring-0"
+                  className="h-16 rounded-md rounded-r-none border-0 bg-background shadow-none outline-0 focus-visible:ring-0"
                 />
 
                 <Button
                   type="submit"
-                  className="flex-1 rounded-l-none rounded-r-lg border-none"
+                  className="h-full flex-1 rounded-l-none rounded-r-lg border-none"
                   aria-label="Search products"
                 >
                   <FaMagnifyingGlass className="size-4" />
