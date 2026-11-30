@@ -1,4 +1,9 @@
-import { products } from "../data/products.data"
+import {
+  featuredProducts,
+  newArrivals,
+  products,
+  topDeals,
+} from "../data/products.data"
 
 // fetch all products
 export async function getAllProducts() {
@@ -7,7 +12,17 @@ export async function getAllProducts() {
 
 // fetch latest products
 export async function getLatestProducts() {
-  return products.sort()
+  return [...newArrivals]
+}
+
+// fetch exclusive deal products
+export async function getExclusiveDealProducts() {
+  return [...topDeals].slice(0, 4)
+}
+
+// fetch featured products
+export async function getFeaturedProducts() {
+  return [...featuredProducts].slice(0, 4)
 }
 
 // fetch products by id

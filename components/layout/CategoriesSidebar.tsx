@@ -430,9 +430,8 @@ function DesktopCategoryNav() {
         className="flex w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto scroll-smooth px-1 py-1 whitespace-nowrap [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         {categories.map((category) => {
-          const isOpen =
-            activeCategory?.id === category.id ||
-            hoveredCategoryId === category.id
+          const isHovered = hoveredCategoryId === category.id
+          const isOpen = activeCategory?.id === category.id
 
           return (
             <div
@@ -450,14 +449,14 @@ function DesktopCategoryNav() {
                 className={cn(
                   "relative flex items-center px-3.5 py-2.5 text-xs font-semibold transition-colors select-none xl:text-[13px]",
                   isOpen
-                    ? "rounded-md bg-primary/8 font-bold text-background"
-                    : "hover:bg-primary/20 hover:text-background"
+                    ? "rounded-md bg-primary/8 font-bold text-primary"
+                    : "text-foreground/85 hover:bg-primary/5 hover:text-primary"
                 )}
               >
                 {/* অ্যাক্টিভ ইন্ডিকেটর বার (রেফারেন্স ইমেজের মতো নীল টপ বার) */}
                 {isOpen && (
                   <span
-                    className="absolute inset-x-0 -top-[5px] h-[3px] animate-in rounded-t-sm bg-primary duration-150 fade-in-50"
+                    className="absolute inset-x-0 -top-1.25 h-0.75 animate-in rounded-t-sm bg-primary duration-150 fade-in-50"
                     aria-hidden="true"
                   />
                 )}
