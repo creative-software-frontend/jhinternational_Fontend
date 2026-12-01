@@ -12,6 +12,7 @@ import LayoutWrapper from "@/components/LayoutWrapper"
 import AuthModal from "@/components/modal/AuthModal"
 import { AuthProvider } from "@/context/AuthContext"
 import BottomNav from "@/components/BottomNav"
+import FloatingActionButtons from "@/components/FloatingActionButtons"
 
 const dmSansHeading = DM_Sans({
   subsets: ["latin"],
@@ -113,6 +114,7 @@ export default function RootLayout({
             <LayoutWrapper>{children}</LayoutWrapper>
             <CartSidebar />
             <BottomNav />
+            <FloatingActionButtons />
             <FloatingCartButton />
             <BuyNowModal />
             <AuthModal />

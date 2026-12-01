@@ -10,7 +10,6 @@ import {
   FaPhoneAlt,
   FaEnvelope,
   FaMapMarkerAlt,
-  FaAndroid,
 } from "react-icons/fa"
 import Image from "next/image"
 import LogoImage from "@/public/images/logo.png"
@@ -35,7 +34,7 @@ export default function Footer() {
                 key={social.key}
                 href={social.href}
                 aria-label={social.label}
-                className="hover:opacity-50-foreground flex w-fit items-center justify-center rounded-full p-3 transition-all transition-opacity hover:bg-primary"
+                className="hover:opacity-50-foreground flex w-fit items-center justify-center rounded-full p-3 transition-all hover:bg-primary"
               >
                 <Icon className="text-3xl" />
               </a>

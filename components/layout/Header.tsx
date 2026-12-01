@@ -12,7 +12,6 @@ import {
   FaScrewdriverWrench,
   FaArrowRightArrowLeft,
   FaUser,
-  FaFireFlameCurved,
   FaChevronDown,
   FaDesktop,
   FaVideo,
@@ -29,24 +28,23 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu"
-import { FaRegHeart } from "react-icons/fa"
 import CategoriesSidebar from "./CategoriesSidebar"
 import Image from "next/image"
 import LogoImage from "@/public/images/logo.png"
-import HeaderCartButton from "../ui/HeaderCartButton"
 import { useShop } from "@/context/ShopContext"
 import { useAuth } from "@/context/AuthContext"
 import { LuGift } from "react-icons/lu"
 
-const trendingKeywords: string[] = [
-  "RTX 4080 Super",
-  "MacBook Pro M3",
-  "240Hz OLED Display",
-  "64GB DDR5",
-]
+// const trendingKeywords: string[] = [
+//   "RTX 4080 Super",
+//   "MacBook Pro M3",
+//   "240Hz OLED Display",
+//   "64GB DDR5",
+// ]
 
 export default function Header() {
-  const { favoriteItemCount, compareItemsCount } = useShop()
+  // const { favoriteItemCount, compareItemsCount } = useShop()
+  const { compareItemsCount } = useShop()
   const { openLoginModal } = useAuth()
 
   return (
@@ -197,7 +195,7 @@ export default function Header() {
               >
                 <Link href="/flash-deals">
                   <LuGift className="size-4" />
-                  Offers
+                  IT Solution
                 </Link>
               </Button>
 
