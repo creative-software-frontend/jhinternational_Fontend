@@ -68,7 +68,7 @@ export default function FloatingActionButtons() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Chat with JH International on WhatsApp at ${phoneNumber}`}
-        className="flex size-14 min-h-14 min-w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg shadow-black/20 transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#20bd5a] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary active:translate-y-0"
+        className="flex size-14 min-h-14 min-w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg ring-1 shadow-black/20 ring-white/40 transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#20bd5a] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary active:translate-y-0"
       >
         <FaWhatsapp className="size-6" aria-hidden="true" />
       </a>
