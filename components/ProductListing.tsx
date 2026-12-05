@@ -1,15 +1,18 @@
 "use client"
 
-import { useState, Suspense } from "react"
+import { useState, useMemo, Suspense } from "react"
 import { Button } from "@/components/ui/button"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { HiX } from "react-icons/hi"
 import { Product } from "@/lib/data/types"
 import BreadcrumbComponent, { ListingBreadcrumb } from "./BreadCrumb"
-import ProductSidebar from "./listing/ProductSidebar"
 import ProductToolbar from "./listing/ProductToolbar"
 import { ProductGridSkeleton } from "./skeletons/ProductGridSkeleton"
 import { AsyncProductGrid } from "./AsyncProductGrid"
 import ProductGrid from "./listing/ProductGrid"
+import FilterSidebar from "@/components/filters/FilterSidebar"
+import { getMockFiltersByCategory } from "@/lib/mocks/category-filters.mock"
+import { buildFilterParams, parseFilterParams } from "@/lib/utils/filter-params"
 
 const ITEMS_PER_PAGE = 36
 
@@ -18,10 +21,10 @@ export type ProductListingStatus =
   | { state: "success" }
   | { state: "error"; message: string; onRetry?: () => void }
 
-// প্রপসগুলোকে ইউনিয়ন টাইপ করা হলো যাতে productsPromise অথবা productData উভয়ই সাপোর্ট করে
 type ProductListingBaseProps = {
   title: string
   breadcrumbs: ListingBreadcrumb[]
+  categorySlug?: string
 } & (
   | { mode?: "default" | "grab"; onSelect?: never }
   | { mode: "build"; onSelect: (product: Product) => void }
@@ -41,12 +44,19 @@ type ProductListingProps = ProductListingBaseProps &
       }
   )
 
+function resolveCategorySlug(pathname: string, explicitSlug?: string): string {
+  if (explicitSlug) return explicitSlug
+  const parts = pathname.split("/").filter(Boolean)
+  if (parts[0] === "category" && parts.length > 1) {
+    return parts[parts.length - 1]
+  }
+  return "default"
+}
+
 export default function ProductListing(props: ProductListingProps) {
-  const { title, breadcrumbs, mode, onSelect } = props
+  const { title, breadcrumbs, mode, onSelect, categorySlug } = props
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
 
-  // যদি productsPromise দেওয়া হয় (যেমন ক্যাটাগরি পেজে)
-  // পরিবর্তন করুন:
   const [loadedProductData, setLoadedProducts] = useState<Product[] | null>(
     "productData" in props ? (props.productData ?? null) : null
   )
@@ -55,7 +65,62 @@ export default function ProductListing(props: ProductListingProps) {
   const pathname = usePathname()
   const { replace } = useRouter()
 
-  // ডেটা সোর্স নির্ধারণ (props থেকে অথবা AsyncProductGrid থেকে আসা state থেকে)
+  const activeSlug = useMemo(
+    () => resolveCategorySlug(pathname, categorySlug),
+    [pathname, categorySlug]
+  )
+
+  const filterGroups = useMemo(
+    () => getMockFiltersByCategory(activeSlug),
+    [activeSlug]
+  )
+
+  const activeFilters = useMemo(
+    () => parseFilterParams(new URLSearchParams(searchParams.toString())),
+    [searchParams]
+  )
+
+  const updateUrlFilters = (next: typeof activeFilters) => {
+    const current = new URLSearchParams(searchParams.toString())
+    const query = buildFilterParams(current, next)
+    replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }
+
+  const handleToggleOption = (groupKey: string, value: string) => {
+    const currentList = activeFilters.values[groupKey] ?? []
+    const nextList = currentList.includes(value)
+      ? currentList.filter((item) => item !== value)
+      : [...currentList, value]
+
+    const nextValues = { ...activeFilters.values }
+    if (nextList.length > 0) {
+      nextValues[groupKey] = nextList
+    } else {
+      delete nextValues[groupKey]
+    }
+
+    updateUrlFilters({
+      ...activeFilters,
+      values: nextValues,
+    })
+  }
+
+  const handlePriceChange = (minPrice?: number, maxPrice?: number) => {
+    updateUrlFilters({
+      ...activeFilters,
+      minPrice,
+      maxPrice,
+    })
+  }
+
+  const handleResetFilters = () => {
+    updateUrlFilters({
+      minPrice: undefined,
+      maxPrice: undefined,
+      values: {},
+    })
+  }
+
   const isClientMode = "productData" in props
   const currentStatus = isClientMode
     ? (props.status ?? { state: "success" })
@@ -86,7 +151,7 @@ export default function ProductListing(props: ProductListingProps) {
     const params = new URLSearchParams(searchParams.toString())
     params.set("page", nextPage.toString())
     const query = params.toString()
-    replace(query ? `${pathname}?${query}` : pathname)
+    replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }
 
   return (
@@ -101,10 +166,49 @@ export default function ProductListing(props: ProductListingProps) {
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-          <ProductSidebar
-            isOpen={mobileFilterOpen}
-            onClose={() => setMobileFilterOpen(false)}
-          />
+          {/* Desktop Filter Sidebar */}
+          <div className="hidden lg:col-span-1 lg:block">
+            <FilterSidebar
+              groups={filterGroups}
+              active={activeFilters}
+              onToggleOption={handleToggleOption}
+              onPriceChange={handlePriceChange}
+              onReset={handleResetFilters}
+            />
+          </div>
+
+          {/* Mobile Filter Drawer */}
+          {mobileFilterOpen && (
+            <div className="fixed inset-0 z-50 flex lg:hidden">
+              <div
+                className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+                onClick={() => setMobileFilterOpen(false)}
+              />
+              <div className="relative z-10 h-full w-80 max-w-[85vw] overflow-y-auto bg-background p-4 shadow-xl">
+                <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
+                  <span className="text-sm font-bold text-foreground">
+                    Filters
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFilterOpen(false)}
+                    aria-label="Close filters"
+                    className="cursor-pointer rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <HiX className="size-5" />
+                  </button>
+                </div>
+
+                <FilterSidebar
+                  groups={filterGroups}
+                  active={activeFilters}
+                  onToggleOption={handleToggleOption}
+                  onPriceChange={handlePriceChange}
+                  onReset={handleResetFilters}
+                />
+              </div>
+            </div>
+          )}
 
           {/* Right Main Content Area */}
           <div className="space-y-4 lg:col-span-3">
@@ -115,7 +219,6 @@ export default function ProductListing(props: ProductListingProps) {
               isLoading={!isClientMode && !loadedProductData}
             />
 
-            {/* Product Grid List / States */}
             {currentStatus.state === "loading" ? (
               <ProductGridSkeleton />
             ) : currentStatus.state === "error" ? (
@@ -140,7 +243,6 @@ export default function ProductListing(props: ProductListingProps) {
                 )}
               </div>
             ) : isClientMode ? (
-              /* ক্লায়েন্ট মোডের জন্য সরাসরি গ্রিড রেন্ডার হবে */
               products.length > 0 ? (
                 mode === "build" ? (
                   <ProductGrid
@@ -170,7 +272,6 @@ export default function ProductListing(props: ProductListingProps) {
                 </div>
               )
             ) : (
-              /* সার্ভার বা প্রমিজ মোডের জন্য Suspense ও AsyncProductGrid */
               <Suspense fallback={<ProductGridSkeleton />}>
                 <AsyncProductGrid
                   productsPromise={props.productsPromise}
@@ -181,7 +282,6 @@ export default function ProductListing(props: ProductListingProps) {
               </Suspense>
             )}
 
-            {/* Pagination */}
             {isSuccess && totalProductCount > ITEMS_PER_PAGE && (
               <div className="flex items-center justify-center gap-2 pt-6">
                 <Button

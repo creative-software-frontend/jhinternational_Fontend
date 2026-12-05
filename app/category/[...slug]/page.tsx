@@ -29,6 +29,7 @@ const page = async ({ params }: { params: Promise<{ slug: string[] }> }) => {
     <ProductListing
       title={title}
       breadcrumbs={breadcrumbs}
+      categorySlug={slug.at(-1)}
       // productsPromise={new Promise((resolve) => setTimeout(resolve, 20000))}
       productsPromise={productsPromise}
     />
