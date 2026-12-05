@@ -51,11 +51,11 @@ export default function Footer() {
               <Link href="/" className="flex flex-col rounded-lg bg-card">
                 <Image src={LogoImage} alt="Logo" width={200} height={200} />
               </Link>
-              <p className="text-xs leading-relaxed text-inverse-on-surface/85">
+              <p className="text-base leading-relaxed text-inverse-on-surface/85">
                 Bangladesh&apos;s premier retail destination for high-end gaming
                 Devices and Computer Accessories.
               </p>
-              <div className="flex flex-col gap-2 text-xs">
+              <div className="flex flex-col gap-2 text-base">
                 <div className="flex items-center gap-2">
                   <FaPhoneAlt className="shrink-0 text-inverse-primary" />
                   <span>
@@ -80,10 +80,10 @@ export default function Footer() {
                 key={section.title}
                 className="rounded border border-neutral-400 p-3"
               >
-                <h4 className="mb-4 font-heading text-sm font-bold tracking-wider uppercase">
+                <h4 className="mb-4 font-heading text-xl font-bold tracking-wider uppercase">
                   {section.title}
                 </h4>
-                <ul className="flex flex-col gap-2.5 text-xs">
+                <ul className="flex flex-col gap-2.5 text-base">
                   {section.links.map((link) => (
                     <li key={link.label}>
                       <Link
@@ -101,7 +101,7 @@ export default function Footer() {
           <div className="mt-8 flex flex-col gap-4 sm:flex-row">
             {/* Pay With */}
             <div className="">
-              <h4 className="mb-4 font-heading text-sm font-bold tracking-wider uppercase">
+              <h4 className="mb-4 font-heading text-xl font-bold tracking-wider uppercase">
                 Pay With
               </h4>
               <Image
@@ -114,7 +114,7 @@ export default function Footer() {
             </div>
             {/*Membership */}
             <div>
-              <h4 className="mb-4 font-heading text-sm font-bold tracking-wider uppercase">
+              <h4 className="mb-4 font-heading text-xl font-bold tracking-wider uppercase">
                 Membership
               </h4>
               <Image
@@ -129,7 +129,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar: Copyright & Payment Partners */}
-        <div className="flex flex-col items-center justify-between gap-4 pt-8 text-xs md:flex-row">
+        <div className="flex flex-col items-center justify-between gap-4 pt-8 text-sm font-semibold md:flex-row">
           <p className="text-inverse-on-surface/85">
             &copy; {new Date().getFullYear()} {SITE_CONFIG.legalName}. All
             rights reserved.
