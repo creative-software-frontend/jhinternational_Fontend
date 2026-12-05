@@ -128,7 +128,7 @@ const ProductCard = (props: ProductCardProps) => {
           </div>
         </div>
 
-        <h3 className="line-clamp-2 font-heading text-sm leading-snug font-bold text-foreground transition-colors group-hover:text-primary sm:text-base">
+        <h3 className="line-clamp-2 cursor-pointer font-heading text-sm leading-snug font-bold text-primary transition-colors sm:text-base">
           {product.title}
         </h3>
 

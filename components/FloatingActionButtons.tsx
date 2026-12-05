@@ -74,7 +74,7 @@ export default function FloatingActionButtons() {
         className="group relative flex size-14 min-h-14 min-w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg ring-1 shadow-black/20 ring-white/40 transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#20bd5a] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary active:translate-y-0"
       >
         <span className="pointer-events-none absolute right-full mr-2 rounded-sm bg-slate-900 px-2 py-1 text-sm font-medium whitespace-nowrap text-white opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-          Chat on WhatsApp
+          Chat With Us: {phoneNumber}
         </span>
         <FaWhatsapp className="size-6" aria-hidden="true" />
       </a>

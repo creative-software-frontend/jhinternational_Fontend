@@ -48,9 +48,10 @@ export default function Header() {
   const { openLoginModal } = useAuth()
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-inverse-surface border-b-card bg-inverse-surface shadow-xs backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-50 border-inverse-surface border-b-card bg-black shadow-xs backdrop-blur-md">
       {/* 1. Utility Bar */}
-      <div className="bg-inverse-surface text-inverse-on-surface">
+      {/* bg-inverse-surface */}
+      <div className="text-inverse-on-surface">
         <div className="mx-auto flex h-9 max-w-7xl items-center justify-between gap-2 px-4 text-xs font-medium sm:gap-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <a
@@ -106,9 +107,8 @@ export default function Header() {
           </div>
         </div>
       </div>
-
       {/* 2. Brand, Search and Actions */}
-      <div className="border-b border-inverse-surface/80 bg-inverse-surface text-inverse-on-surface">
+      <div className="border-b border-inverse-surface/80 text-inverse-on-surface">
         <div className="mx-auto flex h-24 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Brand */}
           <Link
@@ -191,7 +191,7 @@ export default function Header() {
               <Button
                 asChild
                 // variant="default"
-                className="hidden border-primary/30 bg-primary text-white sm:inline-flex"
+                className="hidden h-16 rounded-full border-primary/30 bg-primary px-4 text-white sm:inline-flex"
               >
                 <Link href="/flash-deals">
                   <LuGift className="size-4" />
@@ -202,7 +202,7 @@ export default function Header() {
               {/* PC Builder */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button className="hidden border-primary/30 bg-primary text-white sm:inline-flex">
+                  <Button className="hidden h-16 rounded-full border-primary/30 bg-primary px-4 text-white sm:inline-flex">
                     <FaScrewdriverWrench className="size-4" />
                     System Builder
                     <FaChevronDown className="ml-1 size-3" />
@@ -238,7 +238,7 @@ export default function Header() {
               </DropdownMenu>
 
               {/* Compare */}
-              <Button asChild variant="ghost" size="icon" className="relative">
+              {/* <Button asChild variant="ghost" size="icon" className="relative">
                 <Link href="/compare" aria-label="Compare products">
                   <FaArrowRightArrowLeft className="size-5" />
                   {compareItemsCount > 0 && (
@@ -247,7 +247,7 @@ export default function Header() {
                     </Badge>
                   )}
                 </Link>
-              </Button>
+              </Button> */}
 
               {/* favorite list */}
               {/* <Button asChild variant="ghost" size="icon" className="relative">
@@ -287,7 +287,6 @@ export default function Header() {
           </div>
         </div>
       </div>
-
       {/* 3. Categories and Navigation */}
       <div className="relative border-b bg-card shadow-xs">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
