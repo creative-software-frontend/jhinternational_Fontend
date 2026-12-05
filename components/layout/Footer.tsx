@@ -165,7 +165,7 @@ export default function Footer() {
                 </a>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex justify-between gap-2">
                 <Link
                   href="/stores"
                   className="inline-flex items-center gap-1 rounded border border-inverse-primary px-2.5 py-2 text-sm text-inverse-primary transition-colors hover:bg-inverse-primary hover:text-inverse-surface"
