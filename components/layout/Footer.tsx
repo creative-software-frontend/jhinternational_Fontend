@@ -27,7 +27,7 @@ export default function Footer() {
   return (
     <footer className="mt-16 border-t border-inverse-surface/80 bg-black pt-6 pb-8 text-inverse-on-surface *:antialiased">
       {/* sm:px-6 lg:px-8 */}
-      <div className="page-shell px-4 pt-8">
+      <div className="page-shell px-6 pt-8">
         {/* socials */}
         {/* <div className="mb-6 flex items-center justify-center gap-2">
           {SITE_CONFIG.socialLinks.map((social) => {
@@ -49,12 +49,12 @@ export default function Footer() {
         <div className="border-b border-border pb-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 *:xl:border-slate-700">
             {/* Col 1: Contact */}
-            <div className="flex flex-col gap-4 py-3 lg:col-span-1 lg:pr-8 xl:pl-6">
+            <div className="flex flex-col gap-4 py-3 lg:col-span-1">
               <h4 className="font-heading text-[22px] font-semibold">
                 Contact Us
               </h4>
 
-              <div className="-mr-8 flex flex-col gap-3 text-base">
+              <div className="flex flex-col gap-3 pr-3 text-base">
                 <a
                   href={`tel:${SITE_CONFIG.contact.hotlineShort}`}
                   className="flex items-center gap-2 transition-opacity hover:opacity-70"
@@ -175,9 +175,9 @@ export default function Footer() {
                 </Link>
                 <Link
                   href="/contact"
-                  className="inline-flex items-center gap-1 rounded border border-inverse-primary px-2.5 py-2 text-sm text-inverse-primary transition-colors hover:bg-inverse-primary hover:text-inverse-surface"
+                  className="inline-flex items-center gap-1 rounded border border-inverse-primary px-3 py-2 text-sm text-inverse-primary transition-colors hover:bg-inverse-primary hover:text-inverse-surface"
                 >
-                  <FaEnvelope />
+                  <FaEnvelope className="-mt-0.5" />
                   Complain Box
                 </Link>
               </div>
