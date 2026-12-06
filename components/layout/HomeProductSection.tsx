@@ -24,7 +24,7 @@ export default function HomeProductSection({
 
   return (
     <section
-      className={`mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 ${className}`}
+      className={`page-shell px-4 py-10 sm:px-6 lg:px-8 ${className}`}
     >
       <div className="flex flex-col items-start justify-between gap-4 pb-6 sm:flex-row sm:items-center">
         <div>

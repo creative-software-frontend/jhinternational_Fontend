@@ -16,7 +16,7 @@ export default function CategoryIndexPage() {
 
   return (
     <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-8">
+      <div className="page-shell space-y-8">
         {/* Top Header & Breadcrumb */}
         <div className="flex flex-col items-start justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
           <div className="space-y-2">

@@ -59,7 +59,7 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Breadcrumb & Hero */}
-      <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 sm:px-6 lg:px-8">
         <div className="mb-6">
           <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
             <Link href="/" className="hover:text-primary">

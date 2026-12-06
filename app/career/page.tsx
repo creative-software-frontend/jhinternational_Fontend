@@ -109,7 +109,7 @@ export default function CareerPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Breadcrumb & Hero */}
-      <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 sm:px-6 lg:px-8">
         <div className="mb-6">
           <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
             <Link href="/" className="hover:text-primary">
@@ -153,7 +153,7 @@ export default function CareerPage() {
       </section>
 
       {/* Benefits */}
-      <section className="mx-auto w-full max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 pt-12 sm:px-6 lg:px-8">
         <div className="mb-6">
           <h2 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
             Why Work With Us
@@ -190,7 +190,7 @@ export default function CareerPage() {
       {/* Openings */}
       <section
         id="openings"
-        className="mx-auto w-full max-w-7xl scroll-mt-44 px-4 pt-12 sm:px-6 lg:px-8"
+        className="page-shell scroll-mt-44 px-4 pt-12 sm:px-6 lg:px-8"
       >
         <div className="mb-6">
           <h2 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
@@ -248,7 +248,7 @@ export default function CareerPage() {
       </section>
 
       {/* Hiring Steps */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 py-12 sm:px-6 lg:px-8">
         <div className="rounded-2xl border border-border bg-surface-container p-6 sm:p-8">
           <h2 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
             How Hiring Works

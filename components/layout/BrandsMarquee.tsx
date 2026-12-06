@@ -22,7 +22,7 @@ export default function BrandsMarquee() {
   const duplicatedBrands = [...brands, ...brands]
 
   return (
-    <section className="mx-auto w-full max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
+    <section className="page-shell px-4 pt-12 sm:px-6 lg:px-8">
       {/* Header Row */}
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>

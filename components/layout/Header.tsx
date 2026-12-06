@@ -109,7 +109,7 @@ export default function Header() {
       </div>
       {/* 2. Brand, Search and Actions */}
       <div className="border-b border-inverse-surface/80 text-inverse-on-surface">
-        <div className="mx-auto flex h-24 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-24 items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Brand */}
           <Link
             href="/"
@@ -143,7 +143,7 @@ export default function Header() {
                   name="q"
                   type="search"
                   placeholder="Search components, laptops, displays..."
-                  className="h-16 rounded-md rounded-r-none border-0 bg-background shadow-none outline-0 focus-visible:ring-0"
+                  className="h-16 rounded-md rounded-r-none border-0 bg-background text-foreground shadow-none outline-0 focus-visible:ring-0"
                 />
 
                 <Button
@@ -277,7 +277,7 @@ export default function Header() {
                 className="hidden sm:flex"
                 aria-label="Account"
               >
-                <Avatar className="size-8">
+                <Avatar className="size-15">
                   <AvatarFallback className="bg-primary text-primary-foreground">
                     <FaUser className="size-4" />
                   </AvatarFallback>

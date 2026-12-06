@@ -41,7 +41,7 @@ export default function FeaturedCategories() {
   ]
 
   return (
-    <section className="mx-auto w-full max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
+    <section className="page-shell px-4 pt-10 sm:px-6 lg:px-8">
       {/* Section Header */}
       <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row">
         <div className="">

@@ -156,7 +156,7 @@ export default function ProductListing(props: ProductListingProps) {
 
   return (
     <div className="min-h-screen bg-background px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="page-shell">
         {/* Breadcrumb & Page Title */}
         <div className="mb-6">
           <BreadcrumbComponent urlList={breadcrumbs} />

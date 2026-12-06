@@ -6,7 +6,7 @@ import Image from "next/image"
 
 export default function HurryUpDeals() {
   return (
-    <section className="mx-auto w-full max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
+    <section className="page-shell px-4 pt-12 sm:px-6 lg:px-8">
       {/* Section Header */}
       <div className="mb-6">
         <h2 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">

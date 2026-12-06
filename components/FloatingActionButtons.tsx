@@ -53,7 +53,7 @@ export default function FloatingActionButtons() {
   return (
     <nav
       aria-label="Quick actions"
-      className="fixed right-4 bottom-20 z-40 flex flex-col items-center gap-2 sm:right-4 sm:bottom-6 print:hidden"
+      className="fixed right-4 bottom-20 z-40 flex flex-col items-center gap-2 sm:right-4 sm:bottom-12 print:hidden"
     >
       {/* sm:bottom-44 */}
       <a

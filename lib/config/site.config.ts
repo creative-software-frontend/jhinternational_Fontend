@@ -90,7 +90,7 @@ export const SITE_CONFIG = {
   socialLinks: [
     { key: "facebook", label: "Facebook", href: "#" },
     { key: "youtube", label: "YouTube", href: "#" },
-    { key: "instagram", label: "Instagram", href: "#" },
+    // { key: "instagram", label: "Instagram", href: "#" },
     { key: "linkedin", label: "LinkedIn", href: "#" },
   ],
   legal: {

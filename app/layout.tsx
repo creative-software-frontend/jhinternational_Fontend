@@ -1,5 +1,5 @@
 import { SITE_CONFIG } from "@/lib/config/site.config"
-import { Geist_Mono, Inter, DM_Sans } from "next/font/google"
+import { Noto_Sans_Bengali } from "next/font/google"
 import "./globals.css"
 import { cn } from "@/lib/utils"
 import CartSidebar from "@/components/CartSidebar"
@@ -14,17 +14,23 @@ import { AuthProvider } from "@/context/AuthContext"
 import BottomNav from "@/components/BottomNav"
 import FloatingActionButtons from "@/components/FloatingActionButtons"
 
-const dmSansHeading = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-heading",
-})
+// const dmSansHeading = DM_Sans({
+//   subsets: ["latin"],
+//   variable: "--font-heading",
+// })
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
-
-const fontMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-noto-bengali",
 })
+// const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
+
+// const fontMono = Geist_Mono({
+//   subsets: ["latin"],
+//   variable: "--font-mono",
+// })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.url),
@@ -102,10 +108,10 @@ export default function RootLayout({
       suppressHydrationWarning
       className={cn(
         "antialiased",
-        fontMono.variable,
-        "font-sans",
-        inter.variable,
-        dmSansHeading.variable
+        // fontMono.variable,
+        notoSansBengali.variable
+        // inter.variable,
+        // dmSansHeading.variable
       )}
     >
       <body>

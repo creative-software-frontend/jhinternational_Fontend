@@ -13,7 +13,7 @@ export default function FlashDeals({
   flashProducts: Product[]
 }) {
   return (
-    <section className="mx-auto w-full max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
+    <section className="page-shell px-4 pt-10 sm:px-6 lg:px-8">
       {/* Header Block with Live Countdown */}
       <Card className="mb-4 rounded-xl border-border bg-card p-6 shadow-sm">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">

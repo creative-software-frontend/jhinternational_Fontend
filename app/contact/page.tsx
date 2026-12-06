@@ -56,7 +56,7 @@ export default function ContactPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Breadcrumb & Hero */}
-      <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 sm:px-6 lg:px-8">
         <div className="mb-6">
           <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
             <Link href="/" className="hover:text-primary">
@@ -120,7 +120,7 @@ export default function ContactPage() {
       </section>
 
       {/* Contact Form + Map */}
-      <section className="mx-auto w-full max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 pt-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Form */}
           <Card className="rounded-xl border-border bg-card py-0 shadow-sm lg:col-span-7">

@@ -110,7 +110,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-screen bg-slate-50/50 px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="page-shell">
         {/* Returning Customer Banner */}
         {!isLoggedIn && (
           <div className="mb-8 flex flex-col items-center justify-between gap-4 rounded-xl border border-sky-100 bg-sky-50/70 p-4 shadow-sm backdrop-blur-sm sm:flex-row sm:p-5">

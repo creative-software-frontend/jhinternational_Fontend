@@ -111,8 +111,7 @@
 }
 
 @theme inline {
-  --font-sans: "Inter", sans-serif;
-  --font-heading: "Plus Jakarta Sans", sans-serif;
+  --font-sans: var(--font-noto-bengali), system-ui, sans-serif;
 
   /* Mapping all DESIGN.md tokens into Tailwind v4 utilities */
   --color-surface: var(--surface);
@@ -191,6 +190,13 @@
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
+}
+
+/* Centralized page container. 96rem = 1536px (Tailwind `screen-2xl`). */
+@utility page-shell {
+  width: 100%;
+  max-inline-size: 96rem;
+  margin-inline: auto;
 }
 
 @layer base {

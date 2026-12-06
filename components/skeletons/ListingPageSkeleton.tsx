@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 export function ListingPageSkeleton() {
   return (
     <div className="min-h-screen bg-background px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-6">
+      <div className="page-shell space-y-6">
         {/* Breadcrumb & Title Skeleton */}
         <div className="space-y-2">
           <Skeleton className="h-4 w-40 rounded bg-muted/40" />
