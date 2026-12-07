@@ -19,7 +19,7 @@ const rawProducts: RawProduct[] = [
     price: 161500,
     oldPrice: 175000,
     rating: 4.9,
-    reviews: 128,
+    reviewsCount: 128,
     stock: "inStock",
     badge: "Flagship",
     sections: ["bestSellers", "featured", "newArrivals"],
@@ -27,6 +27,121 @@ const rawProducts: RawProduct[] = [
     sold: 1240,
     total: 2000,
     image: "/products/macbook-air-m5.webp",
+    sku: "JH-APL-MBA-M5-13-512",
+    model: "MacBook Air 13 (M5, 2026)",
+    warranty: "2 Years Official Apple Warranty",
+    gallery: [
+      "/products/macbook-air-m5.webp",
+      "/products/macbook-air-m5-gallery-2.webp",
+      "/products/macbook-air-m5-gallery-3.webp",
+    ],
+    description:
+      "The Apple MacBook Air 13-inch with the M5 chip delivers desktop-class performance in a fanless, ultra-portable aluminium chassis. The 10-core CPU and 8-core GPU handle everyday multitasking, photo editing and light creative workloads while staying completely silent.\n\nThe 13.6-inch Liquid Retina display brings 2560 × 1664 resolution, True Tone and P3 wide colour to every project. With 16GB unified memory, a 512GB SSD, Touch ID and all-day battery life, it is a dependable companion for students, professionals and creators on the move.",
+    measurements: {
+      dimensions: "30.41 × 21.5 × 1.13 cm",
+      weight: "1.24 kg",
+      screenSize: '13.6" Liquid Retina',
+      formFactor: "Fanless clamshell notebook",
+      extra: [
+        { label: "Colour", value: "Midnight" },
+        { label: "Body", value: "Recycled aluminium" },
+      ],
+    },
+    specGroups: [
+      {
+        group: "Key Specifications",
+        items: [
+          { label: "Processor", value: "Apple M5 (10-core CPU, 8-core GPU)" },
+          { label: "Memory", value: "16GB unified memory" },
+          { label: "Storage", value: "512GB PCIe SSD" },
+          { label: "Display", value: '13.6" Liquid Retina, 2560 × 1664' },
+          { label: "Battery", value: "Up to 18 hours video playback" },
+        ],
+      },
+      {
+        group: "Connectivity & Features",
+        items: [
+          { label: "Wireless", value: "Wi-Fi 6E, Bluetooth 5.3" },
+          {
+            label: "Ports",
+            value: "2x Thunderbolt 4, MagSafe 3, 3.5mm audio",
+          },
+          {
+            label: "Keyboard",
+            value: "Backlit Magic Keyboard with Touch ID",
+          },
+          { label: "Camera", value: "1080p FaceTime HD camera" },
+        ],
+      },
+      {
+        group: "Physical Specification",
+        items: [
+          { label: "Dimensions", value: "30.41 × 21.5 × 1.13 cm" },
+          { label: "Weight", value: "1.24 kg" },
+          { label: "Screen Size", value: '13.6" Liquid Retina' },
+          { label: "Form Factor", value: "Fanless clamshell notebook" },
+        ],
+      },
+      {
+        group: "Warranty Information",
+        items: [
+          { label: "Warranty", value: "2 Years Official Apple Warranty" },
+          {
+            label: "Coverage",
+            value: "Official warranty with JH International support",
+          },
+          { label: "Support", value: "01711976179" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Is the MacBook Air M5 covered by official warranty?",
+        answer:
+          "Yes. Every unit sold by JH International comes with a 2-year official Apple warranty and full after-sales support.",
+      },
+      {
+        question: "Can I use this laptop for video editing?",
+        answer:
+          "The M5 chip, 16GB unified memory and 512GB SSD comfortably handle 4K editing, photo retouching and design work.",
+      },
+      {
+        question: "Does it support EMI payment?",
+        answer:
+          "Yes. You can pay in monthly instalments through our EMI partners. Visit the EMI page for eligibility and plan details.",
+      },
+      {
+        question: "What is included in the box?",
+        answer:
+          "The box includes the MacBook Air, a USB-C to MagSafe 3 cable and a 35W dual USB-C power adapter.",
+      },
+    ],
+    reviews: [
+      {
+        id: "review-1-1",
+        author: "Tanvir Ahmed",
+        rating: 5,
+        date: "2026-10-18",
+        comment:
+          "The M5 chip is incredibly fast and the battery easily lasts a full working day. Delivery from JH International was quick and the box was sealed.",
+      },
+      {
+        id: "review-1-2",
+        author: "Nusrat Jahan",
+        rating: 5,
+        date: "2026-09-07",
+        comment:
+          "Perfect for my design work. The display is sharp, colours are accurate and the fanless design keeps it completely silent.",
+      },
+      {
+        id: "review-1-3",
+        author: "Sabbir Hossain",
+        rating: 4,
+        date: "2026-07-22",
+        comment:
+          "Excellent build quality and very light to carry. I wish it had one more USB-C port, but otherwise it is a superb laptop.",
+      },
+    ],
   },
   {
     id: 2,
@@ -44,7 +159,7 @@ const rawProducts: RawProduct[] = [
     price: 630000,
     oldPrice: 650000,
     rating: 4.8,
-    reviews: 37,
+    reviewsCount: 37,
     stock: "inStock",
     badge: "RTX 5090",
     sections: ["newArrivals", "featured", "bestSellers"],
@@ -52,6 +167,118 @@ const rawProducts: RawProduct[] = [
     sold: 370,
     total: 902,
     image: "/products/msi-raider-18-hx.webp",
+    sku: "JH-MSI-RAIDER18-A2XWJG",
+    model: "Raider 18 HX AI A2XWJG",
+    warranty: "2 Years Official MSI Warranty",
+    gallery: [
+      "/products/msi-raider-18-hx.webp",
+      "/products/msi-raider-18-hx-gallery-2.webp",
+      "/products/msi-raider-18-hx-gallery-3.webp",
+    ],
+    description:
+      "The MSI Raider 18 HX AI is a desktop-replacement gaming laptop built around the Intel Core Ultra 9 285HX and NVIDIA GeForce RTX 5090 graphics. A 24-core CPU, 32GB of DDR5 memory and a 2TB Gen5 SSD make it equally comfortable with ray-traced gaming, 3D rendering and heavy multitasking.\n\nThe 18-inch UHD+ MiniLED panel runs at 120Hz and covers a wide colour gamut for immersive play and accurate creative work. Cooler Boost 5 keeps temperatures in check during long sessions, while Thunderbolt 5, Wi-Fi 7 and a per-key RGB keyboard complete the flagship package.",
+    measurements: {
+      dimensions: "40.0 × 30.7 × 2.4 cm",
+      weight: "3.6 kg",
+      screenSize: '18" UHD+ MiniLED 120Hz',
+      formFactor: "Desktop-replacement gaming laptop",
+      extra: [
+        { label: "Colour", value: "Core Black" },
+        { label: "Cooling", value: "Cooler Boost 5" },
+      ],
+    },
+    specGroups: [
+      {
+        group: "Key Specifications",
+        items: [
+          { label: "Processor", value: "Intel Core Ultra 9 285HX (24 cores)" },
+          { label: "Graphics", value: "NVIDIA GeForce RTX 5090 24GB GDDR7" },
+          { label: "Memory", value: "32GB DDR5 6400MHz" },
+          { label: "Storage", value: "2TB PCIe Gen5 x4 SSD" },
+          { label: "Display", value: '18" UHD+ MiniLED, 120Hz' },
+        ],
+      },
+      {
+        group: "Performance & Connectivity",
+        items: [
+          { label: "AI Performance", value: "Up to 1824 AI TOPS" },
+          { label: "Wireless", value: "Wi-Fi 7, Bluetooth 5.4" },
+          { label: "Ports", value: "Thunderbolt 5, USB 3.2 Gen2, HDMI 2.1" },
+          { label: "Keyboard", value: "Per-key RGB with SteelSeries" },
+        ],
+      },
+      {
+        group: "Physical Specification",
+        items: [
+          { label: "Dimensions", value: "40.0 × 30.7 × 2.4 cm" },
+          { label: "Weight", value: "3.6 kg" },
+          { label: "Screen Size", value: '18" UHD+ MiniLED 120Hz' },
+          {
+            label: "Form Factor",
+            value: "Desktop-replacement gaming laptop",
+          },
+        ],
+      },
+      {
+        group: "Warranty Information",
+        items: [
+          { label: "Warranty", value: "2 Years Official MSI Warranty" },
+          {
+            label: "Coverage",
+            value: "Official warranty with JH International support",
+          },
+          { label: "Support", value: "01711976179" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Can the MSI Raider 18 HX AI run 4K gaming?",
+        answer:
+          "Yes. The RTX 5090 with 24GB GDDR7 memory is designed for high-refresh 4K gaming, ray tracing and demanding creative workloads.",
+      },
+      {
+        question: "Is the RAM and storage upgradeable?",
+        answer:
+          "The laptop supports user-upgradeable DDR5 memory and M.2 storage. Our service team can help with compatible upgrades.",
+      },
+      {
+        question: "Does it come with a local warranty?",
+        answer:
+          "Yes. JH International provides a 2-year official MSI warranty with dedicated after-sales support.",
+      },
+      {
+        question: "Can I use EMI for this laptop?",
+        answer:
+          "Yes. EMI plans are available for eligible cards. Please check the EMI policy page or call our hotline for the latest plan details.",
+      },
+    ],
+    reviews: [
+      {
+        id: "review-2-1",
+        author: "Rafid Karim",
+        rating: 5,
+        date: "2026-09-29",
+        comment:
+          "A genuine desktop replacement. Cyberpunk with ray tracing runs beautifully and the MiniLED screen is stunning.",
+      },
+      {
+        id: "review-2-2",
+        author: "Mehedi Hasan",
+        rating: 5,
+        date: "2026-08-11",
+        comment:
+          "Build quality is excellent and the cooling system handles long rendering sessions. JH International arranged delivery very quickly.",
+      },
+      {
+        id: "review-2-3",
+        author: "Farhan Chowdhury",
+        rating: 4,
+        date: "2026-06-02",
+        comment:
+          "It is heavy, but that is expected for an 18-inch RTX 5090 machine. Performance is outstanding and the keyboard feels great.",
+      },
+    ],
   },
   {
     id: 3,
@@ -67,7 +294,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 57000,
     rating: 4.5,
-    reviews: 64,
+    reviewsCount: 64,
     stock: "inStock",
     sections: ["bestSellers", "topDeals"],
     claimedPercent: 55,
@@ -90,7 +317,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 72500,
     rating: 4.6,
-    reviews: 91,
+    reviewsCount: 91,
     stock: "inStock",
     sections: ["bestSellers", "featured"],
     claimedPercent: 58,
@@ -114,7 +341,7 @@ const rawProducts: RawProduct[] = [
     price: 70000,
     oldPrice: 81000,
     rating: 4.4,
-    reviews: 52,
+    reviewsCount: 52,
     stock: "inStock",
     badge: "Deal",
     sections: ["topDeals", "featured"],
@@ -137,7 +364,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 74500,
     rating: 4.5,
-    reviews: 73,
+    reviewsCount: 73,
     stock: "inStock",
     sections: ["newArrivals", "featured"],
     claimedPercent: 57,
@@ -160,7 +387,7 @@ const rawProducts: RawProduct[] = [
     price: 49500,
     oldPrice: 59500,
     rating: 4.3,
-    reviews: 48,
+    reviewsCount: 48,
     stock: "inStock",
     badge: "Best Value",
     sections: ["topDeals", "bestSellers"],
@@ -183,7 +410,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 74490,
     rating: 4.6,
-    reviews: 59,
+    reviewsCount: 59,
     stock: "inStock",
     sections: ["featured", "newArrivals"],
     claimedPercent: 52,
@@ -208,7 +435,7 @@ const rawProducts: RawProduct[] = [
     price: 17500,
     oldPrice: 20000,
     rating: 4.8,
-    reviews: 214,
+    reviewsCount: 214,
     stock: "inStock",
     badge: "Popular",
     sections: ["bestSellers", "topDeals", "featured"],
@@ -216,6 +443,114 @@ const rawProducts: RawProduct[] = [
     sold: 2140,
     total: 2488,
     image: "/products/intel-i5-14400f.webp",
+    sku: "JH-INT-I5-14400F",
+    model: "Core i5-14400F",
+    warranty: "3 Years Official Intel Warranty",
+    gallery: [
+      "/products/intel-i5-14400f.webp",
+      "/products/intel-i5-14400f-gallery-2.webp",
+      "/products/intel-i5-14400f-gallery-3.webp",
+    ],
+    description:
+      "The Intel Core i5-14400F is a 14th Gen Raptor Lake processor with 10 cores and 16 threads, offering a strong balance of gaming performance and everyday productivity. It reaches up to 4.7GHz with 20MB of Intel Smart Cache and fits the widely available LGA1700 platform.\n\nThe F-series design focuses on discrete graphics setups, making it a cost-effective choice for gaming PCs built around modern NVIDIA or AMD graphics cards. Pair it with a B760 or H610 motherboard and dual-channel DDR5 or DDR4 memory for a responsive all-round build.",
+    measurements: {
+      dimensions: "45 × 37.5 mm",
+      weight: "Approx. 80 g",
+      formFactor: "LGA1700 desktop processor",
+      extra: [
+        { label: "Package", value: "Retail box with stock cooler" },
+        { label: "Base Power", value: "65W (148W turbo)" },
+      ],
+    },
+    specGroups: [
+      {
+        group: "Key Specifications",
+        items: [
+          { label: "Cores / Threads", value: "10 cores / 16 threads" },
+          { label: "Clock Speed", value: "3.5GHz base, up to 4.7GHz turbo" },
+          { label: "Cache", value: "20MB Intel Smart Cache" },
+          { label: "Socket", value: "LGA1700" },
+          { label: "Graphics", value: "Discrete GPU required" },
+        ],
+      },
+      {
+        group: "Platform & Memory",
+        items: [
+          { label: "Memory Support", value: "DDR5 and DDR4" },
+          { label: "PCIe", value: "PCIe 5.0 and 4.0 support" },
+          { label: "Chipset", value: "Intel 700 and 600 series" },
+          { label: "Cooling", value: "Stock cooler included" },
+        ],
+      },
+      {
+        group: "Physical Specification",
+        items: [
+          { label: "Dimensions", value: "45 × 37.5 mm" },
+          { label: "Weight", value: "Approx. 80 g" },
+          { label: "Form Factor", value: "LGA1700 desktop processor" },
+          { label: "Package", value: "Retail box with stock cooler" },
+        ],
+      },
+      {
+        group: "Warranty Information",
+        items: [
+          { label: "Warranty", value: "3 Years Official Intel Warranty" },
+          {
+            label: "Coverage",
+            value: "Official warranty with JH International support",
+          },
+          { label: "Support", value: "01711976179" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Does the i5-14400F include integrated graphics?",
+        answer:
+          "No. The F-series processor requires a discrete graphics card, which makes it a great value choice for gaming builds.",
+      },
+      {
+        question: "Which motherboard should I pair with it?",
+        answer:
+          "It works with LGA1700 motherboards such as B760, H770 or Z790. A B760 board is the sweet spot for most gaming and productivity builds.",
+      },
+      {
+        question: "Is a cooler included in the box?",
+        answer:
+          "Yes. The retail package includes Intel's stock cooler, which is adequate for normal use. A tower cooler is recommended for sustained loads.",
+      },
+      {
+        question: "Is this processor covered by warranty?",
+        answer:
+          "Yes. It comes with a 3-year official Intel warranty backed by JH International after-sales support.",
+      },
+    ],
+    reviews: [
+      {
+        id: "review-9-1",
+        author: "Arafat Rahman",
+        rating: 5,
+        date: "2026-10-02",
+        comment:
+          "Excellent value for a gaming build. It stays cool with a budget tower cooler and handles modern titles without bottlenecking my GPU.",
+      },
+      {
+        id: "review-9-2",
+        author: "Shakil Mahmud",
+        rating: 5,
+        date: "2026-08-19",
+        comment:
+          "Upgraded from an older i3 and the difference is huge. Multitasking is smooth and the retail box arrived sealed.",
+      },
+      {
+        id: "review-9-3",
+        author: "Imran Hossain",
+        rating: 4,
+        date: "2026-05-30",
+        comment:
+          "Great processor for the price. Remember that you need a graphics card because there is no integrated GPU.",
+      },
+    ],
   },
   {
     id: 10,
@@ -232,7 +567,7 @@ const rawProducts: RawProduct[] = [
     price: 29500,
     oldPrice: 33500,
     rating: 4.9,
-    reviews: 143,
+    reviewsCount: 143,
     stock: "inStock",
     sections: ["bestSellers", "featured"],
     claimedPercent: 84,
@@ -255,7 +590,7 @@ const rawProducts: RawProduct[] = [
     price: 47500,
     oldPrice: 53000,
     rating: 4.9,
-    reviews: 118,
+    reviewsCount: 118,
     stock: "inStock",
     badge: "Enthusiast",
     sections: ["bestSellers", "topDeals", "featured"],
@@ -279,7 +614,7 @@ const rawProducts: RawProduct[] = [
     price: 55800,
     oldPrice: 58000,
     rating: 4.9,
-    reviews: 89,
+    reviewsCount: 89,
     stock: "inStock",
     badge: "Flagship",
     sections: ["newArrivals", "featured"],
@@ -303,7 +638,7 @@ const rawProducts: RawProduct[] = [
     price: 13900,
     oldPrice: 16500,
     rating: 4.6,
-    reviews: 176,
+    reviewsCount: 176,
     stock: "inStock",
     sections: ["topDeals", "bestSellers"],
     claimedPercent: 80,
@@ -328,7 +663,7 @@ const rawProducts: RawProduct[] = [
     price: 62000,
     oldPrice: 70000,
     rating: 4.7,
-    reviews: 66,
+    reviewsCount: 66,
     stock: "inStock",
     badge: "RTX 50 Series",
     sections: ["topDeals", "newArrivals", "featured", "bestSellers"],
@@ -336,6 +671,117 @@ const rawProducts: RawProduct[] = [
     sold: 660,
     total: 971,
     image: "/products/zotac-rtx-5060-amp.webp",
+    sku: "JH-ZOT-RTX5060-AMP",
+    model: "GeForce RTX 5060 AMP 8GB",
+    warranty: "3 Years Official ZOTAC Warranty",
+    gallery: [
+      "/products/zotac-rtx-5060-amp.webp",
+      "/products/zotac-rtx-5060-amp-gallery-2.webp",
+      "/products/zotac-rtx-5060-amp-gallery-3.webp",
+    ],
+    description:
+      "The ZOTAC GeForce RTX 5060 AMP brings next-generation Blackwell architecture to a compact 8GB GDDR7 graphics card. With 3840 CUDA cores, a 2550MHz engine clock and PCIe 5.0 x8 connectivity, it is built for high-frame-rate 1080p and 1440p gaming with ray tracing enabled.\n\nIceStorm 2.0 cooling and a metal backplate keep the card quiet and stable under load, while DisplayPort 2.1b and HDMI outputs support high-refresh monitors and DSC displays. It is an excellent foundation for a modern, power-efficient gaming PC.",
+    measurements: {
+      dimensions: "23.5 × 12.1 × 4.2 cm",
+      weight: "1.05 kg",
+      formFactor: "Dual-slot PCIe 5.0 graphics card",
+      extra: [
+        { label: "Cooling", value: "IceStorm 2.0 triple fan" },
+        { label: "Power Connector", value: "1x 8-pin PCIe" },
+      ],
+    },
+    specGroups: [
+      {
+        group: "Key Specifications",
+        items: [
+          { label: "GPU", value: "NVIDIA GeForce RTX 5060" },
+          { label: "Memory", value: "8GB GDDR7" },
+          { label: "CUDA Cores", value: "3840" },
+          { label: "Engine Clock", value: "2550MHz" },
+          { label: "Interface", value: "PCIe 5.0 x8" },
+        ],
+      },
+      {
+        group: "Outputs & Power",
+        items: [
+          { label: "Display Outputs", value: "3x DisplayPort 2.1b, 1x HDMI" },
+          { label: "Max Resolution", value: "8K 165Hz with DSC" },
+          { label: "Power Connector", value: "1x 8-pin PCIe" },
+          { label: "Recommended PSU", value: "550W or higher" },
+        ],
+      },
+      {
+        group: "Physical Specification",
+        items: [
+          { label: "Dimensions", value: "23.5 × 12.1 × 4.2 cm" },
+          { label: "Weight", value: "1.05 kg" },
+          {
+            label: "Form Factor",
+            value: "Dual-slot PCIe 5.0 graphics card",
+          },
+          { label: "Cooling", value: "IceStorm 2.0 triple fan" },
+        ],
+      },
+      {
+        group: "Warranty Information",
+        items: [
+          { label: "Warranty", value: "3 Years Official ZOTAC Warranty" },
+          {
+            label: "Coverage",
+            value: "Official warranty with JH International support",
+          },
+          { label: "Support", value: "01711976179" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Is the RTX 5060 AMP suitable for 1440p gaming?",
+        answer:
+          "Yes. With 8GB GDDR7 memory and DLSS 4 support, it handles 1440p gaming well in most modern titles, especially with upscaling enabled.",
+      },
+      {
+        question: "What power supply do I need?",
+        answer:
+          "ZOTAC recommends a quality 550W or higher PSU with one 8-pin PCIe power connector.",
+      },
+      {
+        question: "Does it support ray tracing and DLSS?",
+        answer:
+          "Yes. It supports hardware ray tracing, DLSS 4 and the latest NVIDIA AI features.",
+      },
+      {
+        question: "Is the card covered by warranty?",
+        answer:
+          "Yes. It comes with a 3-year official ZOTAC warranty and JH International after-sales support.",
+      },
+    ],
+    reviews: [
+      {
+        id: "review-14-1",
+        author: "Sajid Islam",
+        rating: 5,
+        date: "2026-09-25",
+        comment:
+          "Runs cool and quiet in my mATX build. 1080p high-refresh gaming is smooth and DLSS makes newer titles look great.",
+      },
+      {
+        id: "review-14-2",
+        author: "Arifuzzaman",
+        rating: 5,
+        date: "2026-08-03",
+        comment:
+          "Great performance per taka. The card arrived well packed and was plug-and-play with my B650 system.",
+      },
+      {
+        id: "review-14-3",
+        author: "Naimur Rahman",
+        rating: 4,
+        date: "2026-06-17",
+        comment:
+          "Solid 1080p card with modern features. 8GB memory is enough for my needs, though future AAA titles may prefer more.",
+      },
+    ],
   },
   {
     id: 15,
@@ -352,7 +798,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 134900,
     rating: 4.8,
-    reviews: 41,
+    reviewsCount: 41,
     stock: "inStock",
     badge: "New",
     sections: ["newArrivals", "featured"],
@@ -376,7 +822,7 @@ const rawProducts: RawProduct[] = [
     price: 39900,
     oldPrice: 42900,
     rating: 4.5,
-    reviews: 154,
+    reviewsCount: 154,
     stock: "inStock",
     sections: ["topDeals", "bestSellers"],
     claimedPercent: 79,
@@ -401,13 +847,122 @@ const rawProducts: RawProduct[] = [
     price: 36000,
     oldPrice: 37000,
     rating: 4.7,
-    reviews: 82,
+    reviewsCount: 82,
     stock: "inStock",
     sections: ["bestSellers", "topDeals"],
     claimedPercent: 61,
     sold: 820,
     total: 1344,
     image: "/products/gigabyte-gs27qa.webp",
+    sku: "JH-GIG-GS27QA",
+    model: "GS27QA",
+    warranty: "3 Years Official Gigabyte Warranty",
+    gallery: [
+      "/products/gigabyte-gs27qa.webp",
+      "/products/gigabyte-gs27qa-gallery-2.webp",
+      "/products/gigabyte-gs27qa-gallery-3.webp",
+    ],
+    description:
+      "The Gigabyte GS27QA is a 27-inch QHD gaming monitor built for smooth, detailed gameplay. Its IPS panel delivers 2560 × 1440 resolution at a 180Hz refresh rate with a 1ms MPRT response, making fast-paced titles feel fluid while keeping colours accurate for everyday work.\n\nHDR Ready support, Flicker-Free technology and multiple HDMI and DisplayPort inputs make it easy to connect a PC and console. The clean three-sided bezel design suits multi-monitor setups, and the built-in black equaliser and crosshair features give competitive players an extra edge.",
+    measurements: {
+      dimensions: "61.4 × 45.0 × 22.0 cm (with stand)",
+      weight: "5.1 kg",
+      screenSize: '27" QHD IPS',
+      formFactor: "Flat gaming monitor",
+      extra: [
+        { label: "VESA Mount", value: "100 × 100 mm" },
+        { label: "Tilt", value: "-5° to 20°" },
+      ],
+    },
+    specGroups: [
+      {
+        group: "Key Specifications",
+        items: [
+          { label: "Panel Size", value: '27" IPS' },
+          { label: "Resolution", value: "2560 × 1440 (QHD)" },
+          { label: "Refresh Rate", value: "180Hz" },
+          { label: "Response Time", value: "1ms MPRT" },
+          { label: "HDR", value: "HDR Ready" },
+        ],
+      },
+      {
+        group: "Display & Connectivity",
+        items: [
+          { label: "Brightness", value: "300 nits" },
+          { label: "Contrast Ratio", value: "1000:1" },
+          { label: "Inputs", value: "2x HDMI 2.0, 1x DisplayPort 1.4" },
+          { label: "Audio", value: "1x 3.5mm audio jack" },
+        ],
+      },
+      {
+        group: "Physical Specification",
+        items: [
+          { label: "Dimensions", value: "61.4 × 45.0 × 22.0 cm (with stand)" },
+          { label: "Weight", value: "5.1 kg" },
+          { label: "Screen Size", value: '27" QHD IPS' },
+          { label: "Form Factor", value: "Flat gaming monitor" },
+        ],
+      },
+      {
+        group: "Warranty Information",
+        items: [
+          { label: "Warranty", value: "3 Years Official Gigabyte Warranty" },
+          {
+            label: "Coverage",
+            value: "Official warranty with JH International support",
+          },
+          { label: "Support", value: "01711976179" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Does the GS27QA support 180Hz over HDMI?",
+        answer:
+          "For the full 180Hz refresh rate, use the DisplayPort 1.4 connection. HDMI 2.0 supports high refresh rates but DisplayPort is recommended for gaming.",
+      },
+      {
+        question: "Is it good for both gaming and office work?",
+        answer:
+          "Yes. The IPS panel provides accurate colours and wide viewing angles for work, while the 180Hz refresh rate and low response time suit fast games.",
+      },
+      {
+        question: "Can I mount it on a monitor arm?",
+        answer:
+          "Yes. It supports a standard 100 × 100 mm VESA mount for monitor arms and wall brackets.",
+      },
+      {
+        question: "Is the monitor covered by warranty?",
+        answer:
+          "Yes. It comes with a 3-year official Gigabyte warranty and support from JH International.",
+      },
+    ],
+    reviews: [
+      {
+        id: "review-17-1",
+        author: "Mahin Sarker",
+        rating: 5,
+        date: "2026-10-09",
+        comment:
+          "The 180Hz QHD panel is a big upgrade from 1080p 60Hz. Colours look great and there is no noticeable motion blur in shooters.",
+      },
+      {
+        id: "review-17-2",
+        author: "Rumana Akter",
+        rating: 5,
+        date: "2026-07-27",
+        comment:
+          "Using it for design work and light gaming. Sharp text, good colour accuracy and the stand is stable.",
+      },
+      {
+        id: "review-17-3",
+        author: "Tahmid Hasan",
+        rating: 4,
+        date: "2026-05-14",
+        comment:
+          "Excellent value for a QHD gaming monitor. The built-in speakers are missing, so plan for external speakers or headphones.",
+      },
+    ],
   },
   {
     id: 18,
@@ -424,7 +979,7 @@ const rawProducts: RawProduct[] = [
     price: 38000,
     oldPrice: 38500,
     rating: 4.8,
-    reviews: 57,
+    reviewsCount: 57,
     stock: "inStock",
     sections: ["newArrivals", "featured"],
     claimedPercent: 53,
@@ -447,7 +1002,7 @@ const rawProducts: RawProduct[] = [
     price: 80999,
     oldPrice: 85000,
     rating: 4.9,
-    reviews: 33,
+    reviewsCount: 33,
     stock: "inStock",
     badge: "OLED",
     sections: ["newArrivals", "topDeals", "featured"],
@@ -455,6 +1010,115 @@ const rawProducts: RawProduct[] = [
     sold: 330,
     total: 550,
     image: "/products/gigabyte-mo27q28g-oled.webp",
+    sku: "JH-GIG-MO27Q28G",
+    model: "MO27Q28G",
+    warranty: "3 Years Official Gigabyte Warranty",
+    gallery: [
+      "/products/gigabyte-mo27q28g-oled.webp",
+      "/products/gigabyte-mo27q28g-oled-gallery-2.webp",
+      "/products/gigabyte-mo27q28g-oled-gallery-3.webp",
+    ],
+    description:
+      "The Gigabyte MO27Q28G takes gaming visuals to another level with a 27-inch QHD OLED panel running at 280Hz. A 0.03ms GTG response time and near-instant pixel transitions deliver exceptional clarity in fast-moving scenes, while OLED contrast produces deep blacks and vibrant highlights.\n\nBuilt-in KVM support lets you control two devices with one keyboard and mouse, making it ideal for mixed work-and-play setups. G-Sync compatibility, Flicker-Free technology and a suite of gaming assist features round out a premium display for enthusiasts.",
+    measurements: {
+      dimensions: "60.9 × 53.0 × 21.0 cm (with stand)",
+      weight: "6.2 kg",
+      screenSize: '27" QHD OLED',
+      formFactor: "Flat OLED gaming monitor",
+      extra: [
+        { label: "VESA Mount", value: "100 × 100 mm" },
+        { label: "Special Feature", value: "Built-in KVM switch" },
+      ],
+    },
+    specGroups: [
+      {
+        group: "Key Specifications",
+        items: [
+          { label: "Panel Size", value: '27" OLED' },
+          { label: "Resolution", value: "2560 × 1440 (QHD)" },
+          { label: "Refresh Rate", value: "280Hz" },
+          { label: "Response Time", value: "0.03ms GTG" },
+          { label: "Adaptive Sync", value: "G-Sync Compatible" },
+        ],
+      },
+      {
+        group: "Display & Connectivity",
+        items: [
+          { label: "Colour Coverage", value: "99% DCI-P3" },
+          { label: "Inputs", value: "2x HDMI, 1x DisplayPort, USB Type-C" },
+          { label: "USB Hub", value: "3x USB ports with KVM" },
+          { label: "HDR", value: "DisplayHDR True Black" },
+        ],
+      },
+      {
+        group: "Physical Specification",
+        items: [
+          { label: "Dimensions", value: "60.9 × 53.0 × 21.0 cm (with stand)" },
+          { label: "Weight", value: "6.2 kg" },
+          { label: "Screen Size", value: '27" QHD OLED' },
+          { label: "Form Factor", value: "Flat OLED gaming monitor" },
+        ],
+      },
+      {
+        group: "Warranty Information",
+        items: [
+          { label: "Warranty", value: "3 Years Official Gigabyte Warranty" },
+          {
+            label: "Coverage",
+            value: "Official warranty with JH International support",
+          },
+          { label: "Support", value: "01711976179" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Is OLED burn-in covered by warranty?",
+        answer:
+          "The monitor includes OLED care features to reduce burn-in risk. Warranty coverage follows Gigabyte's official OLED policy, and our team can assist with any claim.",
+      },
+      {
+        question: "What makes this monitor different from the GS27QA?",
+        answer:
+          "The MO27Q28G uses an OLED panel with a 280Hz refresh rate, 0.03ms response time, deeper contrast and built-in KVM support.",
+      },
+      {
+        question: "Can I connect a laptop and a PC at the same time?",
+        answer:
+          "Yes. The built-in KVM switch lets you share one keyboard, mouse and monitor between two connected devices.",
+      },
+      {
+        question: "Does it support a monitor arm?",
+        answer:
+          "Yes. It has a 100 × 100 mm VESA mount for compatible arms and wall brackets.",
+      },
+    ],
+    reviews: [
+      {
+        id: "review-19-1",
+        author: "Adnan Chowdhury",
+        rating: 5,
+        date: "2026-10-21",
+        comment:
+          "OLED motion clarity is unreal. The 280Hz refresh rate makes competitive shooters feel incredibly responsive.",
+      },
+      {
+        id: "review-19-2",
+        author: "Sadia Rahman",
+        rating: 5,
+        date: "2026-08-16",
+        comment:
+          "The contrast and colours are beautiful for both gaming and photo editing. The KVM feature is a great bonus for my work setup.",
+      },
+      {
+        id: "review-19-3",
+        author: "Rashedul Islam",
+        rating: 4,
+        date: "2026-06-08",
+        comment:
+          "Premium picture quality and very fast. I recommend using the OLED care settings if you leave static windows open for long periods.",
+      },
+    ],
   },
   {
     id: 20,
@@ -471,7 +1135,7 @@ const rawProducts: RawProduct[] = [
     price: 8350,
     oldPrice: 8800,
     rating: 4.4,
-    reviews: 121,
+    reviewsCount: 121,
     stock: "inStock",
     sections: ["topDeals", "bestSellers"],
     claimedPercent: 74,
@@ -495,7 +1159,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 1800,
     rating: 4.4,
-    reviews: 96,
+    reviewsCount: 96,
     stock: "inStock",
     sections: ["bestSellers"],
     claimedPercent: 64,
@@ -518,7 +1182,7 @@ const rawProducts: RawProduct[] = [
     price: 1899,
     oldPrice: 1975,
     rating: 4.5,
-    reviews: 203,
+    reviewsCount: 203,
     stock: "inStock",
     sections: ["bestSellers", "topDeals"],
     claimedPercent: 82,
@@ -540,7 +1204,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 1999,
     rating: 4.6,
-    reviews: 74,
+    reviewsCount: 74,
     stock: "inStock",
     badge: "Mechanical",
     sections: ["newArrivals", "featured"],
@@ -548,6 +1212,114 @@ const rawProducts: RawProduct[] = [
     sold: 740,
     total: 949,
     image: "/products/thunderobot-kg3089r.webp",
+    sku: "JH-TBR-KG3089R",
+    model: "KG3089R",
+    warranty: "1 Year Official Warranty",
+    gallery: [
+      "/products/thunderobot-kg3089r.webp",
+      "/products/thunderobot-kg3089r-gallery-2.webp",
+      "/products/thunderobot-kg3089r-gallery-3.webp",
+    ],
+    description:
+      "The Thunderobot KG3089R is a compact 89-key mechanical keyboard built for gamers who want a smaller footprint without losing important keys. Linear Red switches offer a smooth, fast actuation that works well for both gaming and long typing sessions.\n\nA detachable USB Type-C cable makes the keyboard easy to transport, while dynamic RGB lighting and anti-ghosting circuitry add a polished gaming feel. The 50-million-keystroke lifecycle and sturdy chassis make it a dependable daily driver.",
+    measurements: {
+      dimensions: "35.5 × 13.0 × 3.8 cm",
+      weight: "780 g",
+      formFactor: "89-key compact mechanical keyboard",
+      extra: [
+        { label: "Switch Type", value: "Linear Red mechanical" },
+        { label: "Cable", value: "Detachable USB Type-C" },
+      ],
+    },
+    specGroups: [
+      {
+        group: "Key Specifications",
+        items: [
+          { label: "Layout", value: "89 keys" },
+          { label: "Switch", value: "Linear Red mechanical" },
+          { label: "Connectivity", value: "Wired USB Type-C" },
+          { label: "Backlight", value: "Dynamic RGB" },
+          { label: "Lifecycle", value: "50 million keystrokes" },
+        ],
+      },
+      {
+        group: "Switch & Build",
+        items: [
+          { label: "Anti-Ghosting", value: "Full-key rollover" },
+          { label: "Keycap Profile", value: "OEM profile" },
+          { label: "Cable", value: "Detachable, braided Type-C" },
+          { label: "Chassis", value: "Reinforced plastic" },
+        ],
+      },
+      {
+        group: "Physical Specification",
+        items: [
+          { label: "Dimensions", value: "35.5 × 13.0 × 3.8 cm" },
+          { label: "Weight", value: "780 g" },
+          { label: "Form Factor", value: "89-key compact mechanical keyboard" },
+          { label: "Switch Type", value: "Linear Red mechanical" },
+        ],
+      },
+      {
+        group: "Warranty Information",
+        items: [
+          { label: "Warranty", value: "1 Year Official Warranty" },
+          {
+            label: "Coverage",
+            value: "Official warranty with JH International support",
+          },
+          { label: "Support", value: "01711976179" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Is this keyboard good for typing as well as gaming?",
+        answer:
+          "Yes. Linear Red switches provide a smooth, light keystroke that works well for both fast gaming inputs and everyday typing.",
+      },
+      {
+        question: "Does it have a detachable cable?",
+        answer:
+          "Yes. The keyboard uses a detachable USB Type-C cable, which makes storage and travel easier.",
+      },
+      {
+        question: "Can I customise the RGB lighting?",
+        answer:
+          "Yes. The dynamic RGB lighting can be switched between effects and brightness levels using the keyboard shortcuts.",
+      },
+      {
+        question: "Is the layout compatible with Windows and Mac?",
+        answer:
+          "It works with Windows and macOS for basic typing and gaming. Some media shortcuts may differ by operating system.",
+      },
+    ],
+    reviews: [
+      {
+        id: "review-23-1",
+        author: "Sifat Ullah",
+        rating: 5,
+        date: "2026-09-12",
+        comment:
+          "The linear switches feel smooth and the compact layout leaves more room for my mouse. RGB looks great without being too loud.",
+      },
+      {
+        id: "review-23-2",
+        author: "Jubayer Alam",
+        rating: 5,
+        date: "2026-07-30",
+        comment:
+          "Solid build for the price. The detachable cable is useful and the anti-ghosting works perfectly in games.",
+      },
+      {
+        id: "review-23-3",
+        author: "Fahim Reza",
+        rating: 4,
+        date: "2026-05-19",
+        comment:
+          "Great budget mechanical keyboard. It is a little loud compared to silent switches, but the typing feel is excellent.",
+      },
+    ],
   },
   {
     id: 24,
@@ -563,7 +1335,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 2100,
     rating: 4.5,
-    reviews: 68,
+    reviewsCount: 68,
     stock: "inStock",
     sections: ["newArrivals", "featured"],
     claimedPercent: 57,
@@ -588,13 +1360,124 @@ const rawProducts: RawProduct[] = [
     ],
     price: 32500,
     rating: 4.8,
-    reviews: 62,
+    reviewsCount: 62,
     stock: "inStock",
     sections: ["newArrivals", "featured"],
     claimedPercent: 51,
     sold: 620,
     total: 1216,
     image: "/products/silicon-power-xs70-1tb.webp",
+    sku: "JH-SP-XS70-1TB",
+    model: "XPOWER XS70 1TB",
+    warranty: "5 Years Official Silicon Power Warranty",
+    gallery: [
+      "/products/silicon-power-xs70-1tb.webp",
+      "/products/silicon-power-xs70-1tb-gallery-2.webp",
+      "/products/silicon-power-xs70-1tb-gallery-3.webp",
+    ],
+    description:
+      "The Silicon Power XPOWER XS70 is a high-performance 1TB M.2 NVMe SSD built on the PCIe Gen4 x4 interface. Sequential reads up to 7300MB/s and writes up to 6000MB/s make it ideal for fast Windows boots, large game libraries and high-resolution video editing.\n\nA built-in DRAM cache improves sustained performance and endurance, while the included aluminium heatsink helps maintain optimal temperatures in gaming PCs and compact builds. It fits the standard M.2 2280 slot found on most modern motherboards and laptops.",
+    measurements: {
+      dimensions: "80 × 22 × 3.5 mm",
+      weight: "Approx. 10 g",
+      formFactor: "M.2 2280 NVMe SSD",
+      extra: [
+        { label: "Interface", value: "PCIe Gen4 x4" },
+        { label: "Heatsink", value: "Aluminium heatsink included" },
+      ],
+    },
+    specGroups: [
+      {
+        group: "Key Specifications",
+        items: [
+          { label: "Capacity", value: "1TB" },
+          { label: "Form Factor", value: "M.2 2280" },
+          { label: "Interface", value: "PCIe Gen4 x4, NVMe" },
+          { label: "Sequential Read", value: "Up to 7300MB/s" },
+          { label: "Sequential Write", value: "Up to 6000MB/s" },
+        ],
+      },
+      {
+        group: "Performance & Reliability",
+        items: [
+          { label: "Cache", value: "Built-in DRAM cache" },
+          { label: "Cooling", value: "Aluminium heatsink" },
+          { label: "Endurance", value: "High TBW for daily workloads" },
+          { label: "Compatibility", value: "Desktop and laptop M.2 slots" },
+        ],
+      },
+      {
+        group: "Physical Specification",
+        items: [
+          { label: "Dimensions", value: "80 × 22 × 3.5 mm" },
+          { label: "Weight", value: "Approx. 10 g" },
+          { label: "Form Factor", value: "M.2 2280 NVMe SSD" },
+          { label: "Interface", value: "PCIe Gen4 x4" },
+        ],
+      },
+      {
+        group: "Warranty Information",
+        items: [
+          {
+            label: "Warranty",
+            value: "5 Years Official Silicon Power Warranty",
+          },
+          {
+            label: "Coverage",
+            value: "Official warranty with JH International support",
+          },
+          { label: "Support", value: "01711976179" },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: "Is this SSD compatible with my motherboard?",
+        answer:
+          "It uses the standard M.2 2280 form factor and PCIe Gen4 x4 interface. Most modern motherboards and laptops with an M.2 slot support it, and it is backward compatible with Gen3 slots.",
+      },
+      {
+        question: "Does the heatsink fit under a motherboard cover?",
+        answer:
+          "The included heatsink adds some height. If your motherboard has a built-in M.2 heatsink or cover, you can remove the SSD heatsink and use the motherboard cooling instead.",
+      },
+      {
+        question: "Is it good for PS5 storage expansion?",
+        answer:
+          "The XS70 meets the speed requirements for PS5 expansion, but Sony requires a compatible heatsink. Please confirm clearance before installing.",
+      },
+      {
+        question: "What warranty is included?",
+        answer:
+          "It comes with a 5-year official Silicon Power warranty backed by JH International support.",
+      },
+    ],
+    reviews: [
+      {
+        id: "review-25-1",
+        author: "Zahid Hasan",
+        rating: 5,
+        date: "2026-10-05",
+        comment:
+          "Windows boots in seconds and game load times dropped dramatically. The heatsink keeps temperatures low during large file transfers.",
+      },
+      {
+        id: "review-25-2",
+        author: "Tanjila Islam",
+        rating: 5,
+        date: "2026-08-22",
+        comment:
+          "Using it for video editing and the sustained write speed is excellent. Installation was simple and the drive was detected immediately.",
+      },
+      {
+        id: "review-25-3",
+        author: "Rony Ahmed",
+        rating: 4,
+        date: "2026-06-11",
+        comment:
+          "Fast and reliable Gen4 SSD. Check your motherboard clearance if you plan to keep the heatsink installed.",
+      },
+    ],
   },
   {
     id: 26,
@@ -610,7 +1493,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 25500,
     rating: 4.7,
-    reviews: 108,
+    reviewsCount: 108,
     stock: "inStock",
     badge: "Popular",
     sections: ["bestSellers", "featured"],
@@ -633,7 +1516,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 14500,
     rating: 4.6,
-    reviews: 87,
+    reviewsCount: 87,
     stock: "inStock",
     sections: ["bestSellers", "topDeals"],
     claimedPercent: 66,
@@ -656,7 +1539,7 @@ const rawProducts: RawProduct[] = [
     price: 3200,
     oldPrice: 3700,
     rating: 4.4,
-    reviews: 241,
+    reviewsCount: 241,
     stock: "inStock",
     sections: ["topDeals", "bestSellers"],
     claimedPercent: 88,
@@ -681,7 +1564,7 @@ const rawProducts: RawProduct[] = [
     price: 3100,
     oldPrice: 3549,
     rating: 4.7,
-    reviews: 312,
+    reviewsCount: 312,
     stock: "inStock",
     badge: "Best Seller",
     sections: ["bestSellers", "topDeals", "featured"],
@@ -705,7 +1588,7 @@ const rawProducts: RawProduct[] = [
     price: 5997,
     oldPrice: 6590,
     rating: 4.8,
-    reviews: 128,
+    reviewsCount: 128,
     stock: "inStock",
     badge: "Wi-Fi 6",
     sections: ["newArrivals", "topDeals", "featured"],
@@ -729,7 +1612,7 @@ const rawProducts: RawProduct[] = [
     price: 8325,
     oldPrice: 9049,
     rating: 4.8,
-    reviews: 94,
+    reviewsCount: 94,
     stock: "inStock",
     sections: ["newArrivals", "topDeals"],
     claimedPercent: 69,
@@ -752,7 +1635,7 @@ const rawProducts: RawProduct[] = [
     price: 5580,
     oldPrice: 6000,
     rating: 4.6,
-    reviews: 76,
+    reviewsCount: 76,
     stock: "inStock",
     sections: ["topDeals", "bestSellers"],
     claimedPercent: 63,
@@ -777,7 +1660,7 @@ const rawProducts: RawProduct[] = [
     price: 4899,
     oldPrice: 5700,
     rating: 4.6,
-    reviews: 143,
+    reviewsCount: 143,
     stock: "inStock",
     sections: ["topDeals", "bestSellers"],
     claimedPercent: 71,
@@ -800,7 +1683,7 @@ const rawProducts: RawProduct[] = [
     price: 5999,
     oldPrice: 6700,
     rating: 4.7,
-    reviews: 187,
+    reviewsCount: 187,
     stock: "inStock",
     badge: "Best Seller",
     sections: ["bestSellers", "topDeals", "featured"],
@@ -823,7 +1706,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 13500,
     rating: 4.9,
-    reviews: 71,
+    reviewsCount: 71,
     stock: "inStock",
     badge: "80+ Gold",
     sections: ["newArrivals", "featured"],
@@ -849,7 +1732,7 @@ const rawProducts: RawProduct[] = [
     price: 19900,
     oldPrice: 21500,
     rating: 4.9,
-    reviews: 128,
+    reviewsCount: 128,
     stock: "inStock",
     badge: "DDR5",
     sections: ["bestSellers", "featured"],
@@ -873,7 +1756,7 @@ const rawProducts: RawProduct[] = [
     price: 25900,
     oldPrice: 27500,
     rating: 4.9,
-    reviews: 94,
+    reviewsCount: 94,
     stock: "inStock",
     sections: ["newArrivals", "featured"],
     claimedPercent: 72,
@@ -896,7 +1779,7 @@ const rawProducts: RawProduct[] = [
     price: 10900,
     oldPrice: 11900,
     rating: 4.8,
-    reviews: 156,
+    reviewsCount: 156,
     stock: "inStock",
     sections: ["bestSellers", "topDeals"],
     claimedPercent: 82,
@@ -919,7 +1802,7 @@ const rawProducts: RawProduct[] = [
     price: 7900,
     oldPrice: 8900,
     rating: 4.8,
-    reviews: 312,
+    reviewsCount: 312,
     stock: "inStock",
     badge: "DDR4",
     sections: ["bestSellers", "topDeals", "featured"],
@@ -943,7 +1826,7 @@ const rawProducts: RawProduct[] = [
     price: 6900,
     oldPrice: 7500,
     rating: 4.7,
-    reviews: 276,
+    reviewsCount: 276,
     stock: "inStock",
     sections: ["bestSellers", "topDeals"],
     claimedPercent: 86,
@@ -968,7 +1851,7 @@ const rawProducts: RawProduct[] = [
     price: 21900,
     oldPrice: 23900,
     rating: 4.8,
-    reviews: 87,
+    reviewsCount: 87,
     stock: "inStock",
     badge: "DDR5",
     sections: ["bestSellers", "featured"],
@@ -991,7 +1874,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 19500,
     rating: 4.7,
-    reviews: 64,
+    reviewsCount: 64,
     stock: "inStock",
     sections: ["newArrivals", "featured"],
     claimedPercent: 58,
@@ -1016,7 +1899,7 @@ const rawProducts: RawProduct[] = [
     price: 3200,
     oldPrice: 3800,
     rating: 4.8,
-    reviews: 213,
+    reviewsCount: 213,
     stock: "inStock",
     badge: "Popular",
     sections: ["bestSellers", "topDeals", "featured"],
@@ -1039,7 +1922,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 4900,
     rating: 4.9,
-    reviews: 176,
+    reviewsCount: 176,
     stock: "inStock",
     sections: ["newArrivals", "featured", "bestSellers"],
     claimedPercent: 80,
@@ -1064,7 +1947,7 @@ const rawProducts: RawProduct[] = [
     price: 6800,
     oldPrice: 7500,
     rating: 4.7,
-    reviews: 98,
+    reviewsCount: 98,
     stock: "inStock",
     sections: ["bestSellers", "topDeals"],
     claimedPercent: 67,
@@ -1086,7 +1969,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 5500,
     rating: 4.6,
-    reviews: 72,
+    reviewsCount: 72,
     stock: "inStock",
     sections: ["newArrivals", "featured"],
     claimedPercent: 55,
@@ -1110,7 +1993,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 8500,
     rating: 4.7,
-    reviews: 42,
+    reviewsCount: 42,
     stock: "inStock",
     sections: [],
     claimedPercent: 0,
@@ -1131,7 +2014,7 @@ const rawProducts: RawProduct[] = [
     price: 6200,
     oldPrice: 7000,
     rating: 4.5,
-    reviews: 87,
+    reviewsCount: 87,
     stock: "inStock",
     badge: "Popular",
     sections: [],
@@ -1154,7 +2037,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 18500,
     rating: 4.8,
-    reviews: 34,
+    reviewsCount: 34,
     stock: "inStock",
     sections: [],
     claimedPercent: 0,
@@ -1174,7 +2057,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 24000,
     rating: 4.6,
-    reviews: 21,
+    reviewsCount: 21,
     stock: "inStock",
     sections: [],
     claimedPercent: 0,
@@ -1194,7 +2077,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 3200,
     rating: 4.5,
-    reviews: 56,
+    reviewsCount: 56,
     stock: "inStock",
     sections: [],
     claimedPercent: 0,
@@ -1214,7 +2097,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 1800,
     rating: 4.3,
-    reviews: 29,
+    reviewsCount: 29,
     stock: "inStock",
     sections: [],
     claimedPercent: 0,
@@ -1234,7 +2117,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 1500,
     rating: 4.7,
-    reviews: 118,
+    reviewsCount: 118,
     stock: "inStock",
     sections: [],
     claimedPercent: 0,
@@ -1254,7 +2137,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 950,
     rating: 4.2,
-    reviews: 16,
+    reviewsCount: 16,
     stock: "inStock",
     sections: [],
     claimedPercent: 0,
@@ -1274,7 +2157,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 12500,
     rating: 4.6,
-    reviews: 63,
+    reviewsCount: 63,
     stock: "inStock",
     sections: [],
     claimedPercent: 0,
@@ -1294,7 +2177,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 9800,
     rating: 4.6,
-    reviews: 45,
+    reviewsCount: 45,
     stock: "inStock",
     sections: [],
     claimedPercent: 0,
@@ -1314,7 +2197,7 @@ const rawProducts: RawProduct[] = [
     ],
     price: 16500,
     rating: 4.7,
-    reviews: 38,
+    reviewsCount: 38,
     stock: "inStock",
     sections: [],
     claimedPercent: 0,

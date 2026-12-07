@@ -1,0 +1,771 @@
+"use client"
+
+import Image from "next/image"
+import Link from "next/link"
+import { useState, type KeyboardEvent } from "react"
+import { cn } from "cn"
+import {
+  FaBolt,
+  FaCheck,
+  FaCheckCircle,
+  FaHeadset,
+  FaMinus,
+  FaPlus,
+  FaShieldAlt,
+  FaShoppingCart,
+  FaStar,
+  FaTruck,
+} from "react-icons/fa"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
+import { SITE_CONFIG } from "@/lib/config/site.config"
+import { useShop } from "@/context/ShopContext"
+import { formatBdt } from "@/lib/data/products.data"
+import type {
+  Product,
+  ProductMeasurement,
+  ProductReview,
+  ProductSpecGroup,
+} from "@/lib/data/types"
+import {
+  getMeasurementItems,
+  getProductReviewCount,
+  type ResolvedProductDetails,
+} from "@/lib/utils/product-detail"
+import { toast } from "sonner"
+
+type DetailTab = "specification" | "description" | "faqs" | "reviews"
+
+type ProductDetailViewProps = {
+  product: Product
+  details: ResolvedProductDetails
+}
+
+function getStockLabel(stock: Product["stock"]): string {
+  switch (stock) {
+    case "inStock":
+      return "In Stock"
+    case "outOfStock":
+      return "Out of Stock"
+    case "upComing":
+      return "Upcoming"
+    case "preOrder":
+      return "Pre-Order"
+  }
+}
+
+function formatReviewDate(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date)
+}
+
+function RatingStars({
+  rating,
+  className,
+}: {
+  rating: number
+  className?: string
+}) {
+  const roundedRating = Math.round(rating)
+
+  return (
+    <span
+      role="img"
+      aria-label={`Rated ${rating} out of 5`}
+      className={cn("inline-flex items-center gap-0.5", className)}
+    >
+      {Array.from({ length: 5 }).map((_, index) => (
+        <FaStar
+          key={index}
+          aria-hidden="true"
+          className={cn(
+            "size-3",
+            index < roundedRating ? "text-primary" : "text-border"
+          )}
+        />
+      ))}
+    </span>
+  )
+}
+
+function buildRatingDistribution(reviews: ProductReview[], total: number) {
+  const stars = [5, 4, 3, 2, 1]
+  const sampleTotal = reviews.length
+
+  const distribution = stars.map((star) => {
+    const sampleCount = reviews.filter(
+      (review) => Math.round(review.rating) === star
+    ).length
+
+    return {
+      star,
+      count:
+        sampleTotal > 0 ? Math.round((sampleCount / sampleTotal) * total) : 0,
+    }
+  })
+
+  const assigned = distribution.reduce((sum, item) => sum + item.count, 0)
+  const difference = total - assigned
+
+  if (distribution.length > 0 && difference !== 0) {
+    distribution[0] = {
+      ...distribution[0],
+      count: Math.max(0, distribution[0].count + difference),
+    }
+  }
+
+  return distribution
+}
+
+function SpecificationPanel({
+  measurements,
+  specGroups,
+}: {
+  measurements: ProductMeasurement
+  specGroups: ProductSpecGroup[]
+}) {
+  const measurementItems = getMeasurementItems(measurements)
+
+  return (
+    <div className="space-y-4">
+      {measurementItems.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {measurementItems.map((item) => (
+            <div
+              key={`${item.label}-${item.value}`}
+              className="rounded-lg border border-border bg-surface-container-low p-3"
+            >
+              <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                {item.label}
+              </p>
+              <p className="mt-1 text-xs font-bold text-foreground">
+                {item.value}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="space-y-4">
+        {specGroups.map((group) => (
+          <section
+            key={group.group}
+            className="overflow-hidden rounded-lg border border-border"
+          >
+            <h3 className="border-b border-border bg-surface-container-low px-4 py-2.5 text-xs font-extrabold tracking-wide text-foreground uppercase sm:text-sm">
+              {group.group}
+            </h3>
+            <dl className="divide-y divide-border">
+              {group.items.map((item, index) => (
+                <div
+                  key={`${item.label}-${index}`}
+                  className={cn(
+                    "grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3 sm:gap-4",
+                    index % 2 === 1 && "bg-muted/30"
+                  )}
+                >
+                  <dt className="text-xs font-semibold text-muted-foreground">
+                    {item.label}
+                  </dt>
+                  <dd className="text-xs font-medium text-foreground sm:col-span-2">
+                    {item.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function DescriptionPanel({
+  description,
+  warranty,
+}: {
+  description: string
+  warranty: string
+}) {
+  const paragraphs = description
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-3">
+        {paragraphs.map((paragraph) => (
+          <p
+            key={paragraph}
+            className="text-xs leading-relaxed text-muted-foreground sm:text-sm"
+          >
+            {paragraph}
+          </p>
+        ))}
+      </div>
+
+      <div className="rounded-xl border border-border bg-surface-container-low p-4">
+        <h3 className="text-sm font-extrabold text-foreground">
+          Why Buy from {SITE_CONFIG.name}
+        </h3>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-lg border border-border bg-card p-3">
+            <FaShieldAlt className="text-primary" />
+            <p className="mt-2 text-xs font-bold text-foreground">
+              Genuine Products
+            </p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Sourced through official distribution channels with full warranty
+              coverage.
+            </p>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3">
+            <FaCheckCircle className="text-primary" />
+            <p className="mt-2 text-xs font-bold text-foreground">{warranty}</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              After-sales support from our dedicated service team for the entire
+              warranty period.
+            </p>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3">
+            <FaHeadset className="text-primary" />
+            <p className="mt-2 text-xs font-bold text-foreground">
+              Expert Support
+            </p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Call {SITE_CONFIG.contact.hotlineShort} for product advice,
+              delivery updates and installation help.
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground">
+          <FaTruck className="text-primary" />
+          Nationwide delivery with secure packaging.
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function FaqsPanel({ faqs }: { faqs: ResolvedProductDetails["faqs"] }) {
+  return (
+    <Accordion
+      type="single"
+      collapsible
+      className="rounded-xl border border-border bg-card"
+    >
+      {faqs.map((faq, index) => (
+        <AccordionItem
+          key={`${faq.question}-${index}`}
+          value={`faq-${index}`}
+          className="border-border"
+        >
+          <AccordionTrigger>{faq.question}</AccordionTrigger>
+          <AccordionContent className="text-muted-foreground">
+            {faq.answer}
+          </AccordionContent>
+        </AccordionItem>
+      ))}
+    </Accordion>
+  )
+}
+
+function ReviewsPanel({
+  reviews,
+  reviewCount,
+  rating,
+}: {
+  reviews: ProductReview[]
+  reviewCount: number
+  rating: number
+}) {
+  const distribution = buildRatingDistribution(reviews, reviewCount)
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-surface-container-low p-4 sm:grid-cols-[auto_1fr] sm:items-center">
+        <div className="text-center sm:px-4">
+          <div className="text-4xl font-black text-primary">
+            {rating.toFixed(1)}
+          </div>
+          <RatingStars rating={rating} className="mt-1 justify-center" />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Based on {reviewCount} reviews
+          </p>
+        </div>
+
+        <div className="space-y-1.5">
+          {distribution.map(({ star, count }) => (
+            <div key={star} className="flex items-center gap-2">
+              <span className="w-7 shrink-0 text-xs font-semibold text-muted-foreground">
+                {star}★
+              </span>
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{
+                    width: `${reviewCount > 0 ? (count / reviewCount) * 100 : 0}%`,
+                  }}
+                />
+              </div>
+              <span className="w-7 shrink-0 text-right text-xs text-muted-foreground">
+                {count}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {reviews.length === 0 ? (
+        <div className="rounded-xl border border-border bg-card p-6 text-center">
+          <p className="text-sm font-semibold text-foreground">
+            No reviews yet
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Be the first to share your experience with this product.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {reviews.map((review) => (
+            <article
+              key={review.id}
+              className="rounded-xl border border-border bg-card p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-extrabold text-primary">
+                    {review.author.charAt(0)}
+                  </span>
+                  <div>
+                    <p className="text-xs font-bold text-foreground">
+                      {review.author}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <RatingStars rating={review.rating} />
+                      <time
+                        dateTime={review.date}
+                        className="text-[10px] text-muted-foreground"
+                      >
+                        {formatReviewDate(review.date)}
+                      </time>
+                    </div>
+                  </div>
+                </div>
+                <Badge
+                  variant="outline"
+                  className="border-primary/30 bg-primary/10 text-[10px] text-primary"
+                >
+                  Verified Purchase
+                </Badge>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                {review.comment}
+              </p>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function ProductDetailView({
+  product,
+  details,
+}: ProductDetailViewProps) {
+  const { addToCart, openBuyNow } = useShop()
+  const [activeImageIndex, setActiveImageIndex] = useState(0)
+  const [quantity, setQuantity] = useState(1)
+  const [isAdded, setIsAdded] = useState(false)
+  const [activeTab, setActiveTab] = useState<DetailTab>("specification")
+
+  const isOutOfStock = product.stock !== "inStock"
+  const saveAmount =
+    product.oldPrice && product.oldPrice > product.price
+      ? product.oldPrice - product.price
+      : 0
+  const reviewCount = getProductReviewCount(product)
+  const gallery = details.gallery
+  const activeImage = gallery[activeImageIndex] ?? product.image
+  const emiMonthly = Math.ceil(product.price / 36)
+  const stockLabel = getStockLabel(product.stock)
+
+  const measurementHighlights = [
+    details.measurements.dimensions
+      ? { label: "Dimensions", value: details.measurements.dimensions }
+      : null,
+    details.measurements.weight
+      ? { label: "Weight", value: details.measurements.weight }
+      : null,
+  ].filter((item): item is { label: string; value: string } => item !== null)
+
+  const tabs: { key: DetailTab; label: string }[] = [
+    { key: "specification", label: "Specification" },
+    { key: "description", label: "Description" },
+    { key: "faqs", label: "FAQs" },
+    { key: "reviews", label: `Reviews (${reviewCount})` },
+  ]
+
+  const handleAddToCart = () => {
+    if (isOutOfStock) return
+
+    addToCart(
+      {
+        id: product.id,
+        name: product.title,
+        price: product.price,
+        image: product.image,
+        spec: product.specs[0],
+      },
+      quantity
+    )
+    setIsAdded(true)
+    toast.success(`${product.title} added to cart`)
+    window.setTimeout(() => setIsAdded(false), 1500)
+  }
+
+  const handleBuyNow = () => {
+    if (isOutOfStock) return
+
+    openBuyNow({
+      id: product.id,
+      name: product.title,
+      price: product.price,
+      image: product.image,
+      spec: product.specs[0],
+    })
+  }
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return
+
+    event.preventDefault()
+    const currentIndex = tabs.findIndex((tab) => tab.key === activeTab)
+    const direction = event.key === "ArrowRight" ? 1 : -1
+    const nextIndex = (currentIndex + direction + tabs.length) % tabs.length
+    const nextTab = tabs[nextIndex]
+
+    setActiveTab(nextTab.key)
+    document.getElementById(`product-tab-${nextTab.key}`)?.focus()
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card className="gap-0 rounded-xl p-4 shadow-sm sm:p-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+          <div className="md:col-span-5">
+            <div className="relative overflow-hidden rounded-xl border border-border bg-muted/40">
+              <div className="relative aspect-square w-full">
+                <Image
+                  src={activeImage}
+                  alt={product.title}
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 100vw, 40vw"
+                  className="object-contain p-4 mix-blend-multiply"
+                />
+              </div>
+              {saveAmount > 0 && (
+                <span className="absolute top-3 left-3 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow-sm">
+                  Save: {formatBdt(saveAmount)}
+                </span>
+              )}
+            </div>
+
+            {gallery.length > 1 && (
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                {gallery.map((image, index) => (
+                  <button
+                    key={image}
+                    type="button"
+                    onClick={() => setActiveImageIndex(index)}
+                    aria-label={`View image ${index + 1} of ${gallery.length}`}
+                    aria-pressed={activeImageIndex === index}
+                    className={cn(
+                      "relative size-16 shrink-0 overflow-hidden rounded-lg border-2 bg-muted/40 p-1 transition-colors",
+                      activeImageIndex === index
+                        ? "border-primary"
+                        : "border-border hover:border-primary/50"
+                    )}
+                  >
+                    <Image
+                      src={image}
+                      alt={`${product.title} view ${index + 1}`}
+                      width={80}
+                      height={80}
+                      className="h-full w-full object-contain"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="md:col-span-7">
+            <h1 className="text-xl font-black text-foreground sm:text-2xl">
+              {product.title}
+            </h1>
+
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <RatingStars rating={product.rating} />
+              <span className="text-sm font-bold text-foreground">
+                {product.rating.toFixed(1)}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                ({reviewCount} Reviews)
+              </span>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Badge
+                variant="outline"
+                className={cn(
+                  "gap-1",
+                  isOutOfStock
+                    ? "border-destructive/30 bg-destructive/10 text-destructive"
+                    : "border-primary/30 bg-primary/10 text-primary"
+                )}
+              >
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    isOutOfStock ? "bg-destructive" : "bg-primary"
+                  )}
+                />
+                Stock: {stockLabel}
+              </Badge>
+              <Badge variant="outline">PID: {product.id}</Badge>
+              <Badge variant="outline">SKU: {details.sku}</Badge>
+              <Badge variant="outline">Brand: {product.brand}</Badge>
+              <Badge variant="outline">Model: {details.model}</Badge>
+              <Badge variant="outline">Warranty: {details.warranty}</Badge>
+            </div>
+
+            <ul className="mt-4 space-y-2">
+              {product.specs.map((spec, index) => (
+                <li
+                  key={`${spec}-${index}`}
+                  className="flex items-start gap-2 text-xs text-muted-foreground sm:text-sm"
+                >
+                  <FaCheckCircle className="mt-0.5 shrink-0 text-primary" />
+                  <span>{spec}</span>
+                </li>
+              ))}
+            </ul>
+
+            {measurementHighlights.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {measurementHighlights.map((item) => (
+                  <span
+                    key={item.label}
+                    className="rounded-lg bg-surface-container-low px-2.5 py-1 text-[11px] text-muted-foreground"
+                  >
+                    <span className="font-semibold text-foreground">
+                      {item.label}:
+                    </span>{" "}
+                    {item.value}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-border bg-surface-container-low p-3">
+                <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                  Regular / Discount Price
+                </span>
+                <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                  <span className="text-2xl font-black text-primary">
+                    {formatBdt(product.price)}
+                  </span>
+                  {saveAmount > 0 && product.oldPrice && (
+                    <span className="text-xs text-muted-foreground line-through">
+                      {formatBdt(product.oldPrice)}
+                    </span>
+                  )}
+                  {product.discount > 0 && (
+                    <Badge className="bg-primary text-primary-foreground">
+                      -{product.discount}%
+                    </Badge>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border bg-surface-container-low p-3">
+                <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                  EMI Start From*
+                </span>
+                <div className="mt-1 flex items-baseline gap-1">
+                  <span className="text-xl font-black text-primary">
+                    {formatBdt(emiMonthly)}
+                  </span>
+                  <span className="text-xs text-muted-foreground">/mo</span>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Up to 36 months
+                </p>
+                <Button
+                  asChild
+                  variant="link"
+                  className="mt-0.5 h-auto p-0 text-[11px] font-semibold"
+                >
+                  <Link href="/emi-policy">View EMI Plans</Link>
+                </Button>
+              </div>
+            </div>
+
+            <Separator className="my-5" />
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+              <div
+                role="group"
+                aria-label="Quantity"
+                className="flex items-center justify-between rounded-lg border border-border bg-muted/40 sm:justify-start"
+              >
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Decrease quantity"
+                  onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+                  disabled={isOutOfStock || quantity <= 1}
+                  className="rounded-none text-muted-foreground hover:text-foreground"
+                >
+                  <FaMinus />
+                </Button>
+                <span
+                  aria-live="polite"
+                  className="min-w-9 text-center text-sm font-bold text-foreground"
+                >
+                  {quantity}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Increase quantity"
+                  onClick={() =>
+                    setQuantity((value) => Math.min(99, value + 1))
+                  }
+                  disabled={isOutOfStock || quantity >= 99}
+                  className="rounded-none text-muted-foreground hover:text-foreground"
+                >
+                  <FaPlus />
+                </Button>
+              </div>
+
+              <Button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={isOutOfStock}
+                className={cn(
+                  "flex-1 font-bold",
+                  isAdded
+                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                    : "bg-secondary text-secondary-foreground hover:bg-secondary/90"
+                )}
+              >
+                {isAdded ? (
+                  <>
+                    <FaCheck />
+                    Added
+                  </>
+                ) : (
+                  <>
+                    <FaShoppingCart />
+                    Add to Cart
+                  </>
+                )}
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleBuyNow}
+                disabled={isOutOfStock}
+                className="flex-1 border-primary font-bold text-primary hover:bg-primary/10"
+              >
+                <FaBolt />
+                Buy Now
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="gap-0 rounded-xl p-4 shadow-sm sm:p-6">
+        <div
+          role="tablist"
+          aria-label="Product details"
+          onKeyDown={handleTabKeyDown}
+          className="flex gap-1 overflow-x-auto border-b border-border"
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              id={`product-tab-${tab.key}`}
+              aria-controls="product-panel"
+              aria-selected={activeTab === tab.key}
+              tabIndex={activeTab === tab.key ? 0 : -1}
+              onClick={() => setActiveTab(tab.key)}
+              className={cn(
+                "-mb-px shrink-0 cursor-pointer border-b-2 px-3 py-2.5 text-xs font-bold whitespace-nowrap transition-colors sm:px-4 sm:text-sm",
+                activeTab === tab.key
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div
+          role="tabpanel"
+          id="product-panel"
+          aria-labelledby={`product-tab-${activeTab}`}
+          className="pt-4"
+        >
+          {activeTab === "specification" && (
+            <SpecificationPanel
+              measurements={details.measurements}
+              specGroups={details.specGroups}
+            />
+          )}
+          {activeTab === "description" && (
+            <DescriptionPanel
+              description={details.description}
+              warranty={details.warranty}
+            />
+          )}
+          {activeTab === "faqs" && <FaqsPanel faqs={details.faqs} />}
+          {activeTab === "reviews" && (
+            <ReviewsPanel
+              reviews={details.reviews}
+              reviewCount={reviewCount}
+              rating={product.rating}
+            />
+          )}
+        </div>
+      </Card>
+    </div>
+  )
+}

@@ -3,6 +3,37 @@ export type ProductSection =
 
 export type StockStatus = "inStock" | "outOfStock" | "upComing" | "preOrder"
 
+export interface ProductSpecItem {
+  label: string
+  value: string
+}
+
+export interface ProductSpecGroup {
+  group: string
+  items: ProductSpecItem[]
+}
+
+export interface ProductMeasurement {
+  dimensions?: string
+  weight?: string
+  screenSize?: string
+  formFactor?: string
+  extra?: ProductSpecItem[]
+}
+
+export interface ProductFaq {
+  question: string
+  answer: string
+}
+
+export interface ProductReview {
+  id: string
+  author: string
+  rating: number
+  date: string
+  comment: string
+}
+
 export interface Product {
   id: number
   slug?: string
@@ -14,7 +45,7 @@ export interface Product {
   oldPrice?: number
   discount: number
   rating: number
-  reviews: number
+  reviewsCount: number
   stock: StockStatus
   badge?: string
   sections: ProductSection[]
@@ -23,6 +54,15 @@ export interface Product {
   sold?: number
   total?: number
   save?: number
+  sku?: string
+  model?: string
+  warranty?: string
+  gallery?: string[]
+  description?: string
+  measurements?: ProductMeasurement
+  specGroups?: ProductSpecGroup[]
+  faqs?: ProductFaq[]
+  reviews?: ProductReview[]
 }
 
 export interface Brand {

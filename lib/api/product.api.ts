@@ -4,10 +4,61 @@ import {
   products,
   topDeals,
 } from "../data/products.data"
+import type { Product } from "../data/types"
 
 // fetch all products
 export async function getAllProducts() {
   return products
+}
+
+// fetch a single product by its slug or numeric id
+export async function getProductBySlugOrId(
+  slugOrId: string
+): Promise<Product | undefined> {
+  const lookup = slugOrId.trim().toLowerCase()
+
+  return products.find(
+    (product) =>
+      product.slug?.toLowerCase() === lookup ||
+      String(product.id) === lookup
+  )
+}
+
+// fetch related products, prioritising the same category then the same brand
+export async function getRelatedProducts(
+  product: Product,
+  limit = 5
+): Promise<Product[]> {
+  const sameCategory = products.filter(
+    (item) => item.id !== product.id && item.category === product.category
+  )
+  const sameBrand = products.filter(
+    (item) =>
+      item.id !== product.id &&
+      item.brand === product.brand &&
+      item.category !== product.category
+  )
+  const featured = products.filter(
+    (item) => item.id !== product.id && item.sections.includes("featured")
+  )
+
+  const result: Product[] = []
+  const seenIds = new Set<number>()
+
+  for (const candidate of [
+    ...sameCategory,
+    ...sameBrand,
+    ...featured,
+    ...products,
+  ]) {
+    if (result.length >= limit) break
+    if (candidate.id === product.id || seenIds.has(candidate.id)) continue
+
+    seenIds.add(candidate.id)
+    result.push(candidate)
+  }
+
+  return result
 }
 
 // fetch latest products
@@ -17,12 +68,12 @@ export async function getLatestProducts() {
 
 // fetch exclusive deal products
 export async function getExclusiveDealProducts() {
-  return [...topDeals].slice(0, 4)
+  return [...topDeals].slice(0, 6)
 }
 
 // fetch featured products
 export async function getFeaturedProducts() {
-  return [...featuredProducts].slice(0, 4)
+  return [...featuredProducts].slice(0, 6)
 }
 
 // fetch products by id

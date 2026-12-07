@@ -1,13 +1,13 @@
 "use client"
 
-import { Button } from "./button"
+import Link from "next/link"
 import { Card } from "./card"
 import { Product } from "@/lib/data/types"
 import { formatBdt } from "@/lib/data/products.data"
 import Image from "next/image"
-import { FaHeart, FaRegHeart, FaStar } from "react-icons/fa"
-import { useShop } from "@/context/ShopContext"
-import { FaArrowRightArrowLeft } from "react-icons/fa6"
+// import { FaHeart, FaRegHeart } from "react-icons/fa"
+// import { useShop } from "@/context/ShopContext"
+// import { FaArrowRightArrowLeft } from "react-icons/fa6"
 import { BuilderActions } from "../product-card/actions/BuilderActions"
 import { GrabDealAction } from "../product-card/actions/GrabDealAction"
 import { DefaultActions } from "../product-card/actions/DefaultActions"
@@ -22,34 +22,37 @@ type ProductCardProps =
 
 // export type ProductCardMode = "default" | "builder" | "graph"
 const ProductCard = (props: ProductCardProps) => {
-  const { toggleFavorite, isFavorite, toggleCompare, isInCompare } = useShop()
+  // const { toggleFavorite, isFavorite, toggleCompare, isInCompare } = useShop()
   const product = props.product
-  const liked = isFavorite(product.id)
-  const compared = isInCompare(product.id)
+  // const liked = isFavorite(product.id)
+  // const compared = isInCompare(product.id)
 
   // toggle to compare list
-  const handleToggleCompare = () => {
-    toggleCompare({
-      id: product.id,
-      name: product.title,
-      price: product.price,
-      image: product.image,
-      // spec: product.spec || product.description,
-      // wattage: product.,
-      category: product.category,
-    })
-  }
+  // const handleToggleCompare = () => {
+  //   toggleCompare({
+  //     id: product.id,
+  //     name: product.title,
+  //     price: product.price,
+  //     image: product.image,
+  //     category: product.category,
+  //   })
+  // }
 
   // toggle to favorite list
-  const handleToggleFavorite = () => {
-    toggleFavorite({
-      id: product.id,
-      name: product.title,
-      price: product.price,
-      image: product.image,
-      // spec: product.specs || product.description,
-    })
-  }
+  // const handleToggleFavorite = () => {
+  //   toggleFavorite({
+  //     id: product.id,
+  //     name: product.title,
+  //     price: product.price,
+  //     image: product.image,
+  //   })
+  // }
+
+  const productHref = `/product/${product.slug ?? product.id}`
+  const saveAmount =
+    product.oldPrice && product.oldPrice > product.price
+      ? product.oldPrice - product.price
+      : 0
 
   // action buttons
 
@@ -67,15 +70,18 @@ const ProductCard = (props: ProductCardProps) => {
   return (
     <Card
       key={product.id}
-      className="group relative flex flex-col justify-between rounded-xl border-border bg-card p-4 shadow-sm transition-all duration-200 hover:shadow-md"
+      className="group relative flex flex-col justify-between rounded-xl border-border bg-card p-3 shadow-sm transition-all duration-200 hover:shadow-md"
     >
       <div className="flex grow flex-col">
-        <div className="relative mb-3 flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-muted p-2">
-          <span className="absolute top-2 left-2 z-10 rounded bg-tertiary-fixed px-2 py-0.5 text-xs font-extrabold text-on-tertiary-fixed uppercase">
-            {product.discount}% OFF
-          </span>
+        <div className="relative mb-3 flex h-32 items-center justify-center overflow-hidden rounded-lg bg-muted p-2 sm:h-36">
+          {saveAmount > 0 && (
+            <span className="absolute top-2 left-2 z-10 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white sm:text-xs">
+              Save: {formatBdt(saveAmount)}
+            </span>
+          )}
+
+          {/* Wishlist & Compare controls temporarily disabled for Phase 1
           <div className="absolute top-2 right-2 z-10 flex flex-col gap-1">
-            {/* <div className="absolute top-2 right-2 z-10 flex flex-col gap-1 opacity-0 transition-opacity group-hover:opacity-100"> */}
             <Button
               size="icon"
               onClick={handleToggleFavorite}
@@ -103,33 +109,29 @@ const ProductCard = (props: ProductCardProps) => {
               )}
             </Button>
           </div>
-          <Image
-            width={400}
-            height={400}
-            src={product.image}
-            alt={product.title}
-            className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
-          />
+          */}
+
+          <Link
+            href={productHref}
+            className="flex h-full w-full items-center justify-center"
+          >
+            <Image
+              width={400}
+              height={400}
+              src={product.image}
+              alt={product.title}
+              className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
+            />
+          </Link>
         </div>
 
-        <div className="mb-1 flex items-center gap-2">
-          <span className="text-xs font-bold text-muted-foreground uppercase">
-            {product.brand}
-          </span>
-          <span className="text-muted-foreground">·</span>
-          <div className="flex items-center text-xs text-amber-500">
-            <FaStar />
-            <span className="ml-0.5 font-bold text-foreground">
-              {product.rating}
-            </span>
-            <span title="Reviews" className="ml-0.5 text-muted-foreground">
-              ({product.reviews})
-            </span>
-          </div>
-        </div>
-
-        <h3 className="line-clamp-2 cursor-pointer font-heading text-sm leading-snug font-bold text-primary transition-colors sm:text-base">
-          {product.title}
+        <h3 className="font-heading min-h-[2.5rem] text-center text-xs leading-snug font-bold">
+          <Link
+            href={productHref}
+            className="line-clamp-2 text-foreground transition-colors hover:text-primary"
+          >
+            {product.title}
+          </Link>
         </h3>
 
         {/* <div className="mt-2 flex flex-wrap gap-1">
@@ -144,7 +146,7 @@ const ProductCard = (props: ProductCardProps) => {
         </div> */}
 
         {/* Stock Progress Indicator */}
-        <div className="mt-auto">
+        <div className="mt-auto pt-3">
           {/* <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
             <div
               className="h-full rounded-full bg-tertiary"
@@ -163,18 +165,13 @@ const ProductCard = (props: ProductCardProps) => {
             </span>
           </div> */}
 
-          <div className="mt-4 flex items-baseline gap-2 pt-2">
-            <span className="text-lg font-extrabold text-foreground">
+          <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1">
+            <span className="text-sm font-extrabold text-primary">
               {formatBdt(product.price)}
             </span>
-            {product.oldPrice && (
+            {product.oldPrice && product.oldPrice > product.price && (
               <span className="text-xs text-muted-foreground line-through">
                 {formatBdt(product.oldPrice)}
-              </span>
-            )}
-            {product.save && (
-              <span className="ml-auto text-xs font-semibold text-emerald-600">
-                Save {formatBdt(product.save)}
               </span>
             )}
           </div>

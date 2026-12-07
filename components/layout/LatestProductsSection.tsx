@@ -3,7 +3,7 @@ import HomeProductSection from "./HomeProductSection"
 
 export default async function LatestProductsSection() {
   const allLatest = await getLatestProducts()
-  const previewProducts = allLatest.slice(0, 4)
+  const previewProducts = allLatest.slice(0, 6)
   return (
     <HomeProductSection
       title="New Arrivals & Latest"

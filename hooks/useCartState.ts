@@ -88,17 +88,26 @@ export default function useCartState() {
   const closeCart = () => setIsCartOpen(false)
   const toggleCart = () => setIsCartOpen(!isCartOpen)
 
-  const addToCart = (product: Omit<CartItem, "quantity">) => {
+  const addToCart = (
+    product: Omit<CartItem, "quantity">,
+    quantity = 1
+  ) => {
+    const safeQuantity = Number.isFinite(quantity)
+      ? Math.max(1, Math.floor(quantity))
+      : 1
     const existingIndex = cartItems.findIndex((item) => item.id === product.id)
 
-    let updatedCart
+    let updatedCart: CartItem[]
     // increase quantity
     if (existingIndex > -1) {
-      updatedCart = [...cartItems]
-      updatedCart[existingIndex].quantity += 1
+      updatedCart = cartItems.map((item, index) =>
+        index === existingIndex
+          ? { ...item, quantity: item.quantity + safeQuantity }
+          : item
+      )
     } else {
       // add new product to cart
-      updatedCart = [...cartItems, { ...product, quantity: 1 }]
+      updatedCart = [...cartItems, { ...product, quantity: safeQuantity }]
     }
 
     saveToLocalStorage(updatedCart)

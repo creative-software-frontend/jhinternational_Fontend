@@ -15,12 +15,17 @@ type ProductGridProps =
 export default function ProductGrid(props: ProductGridProps) {
   const { visibleItems, hasMore, sentinelRef } = useInfiniteScroll(
     props.products,
-    { initialCount: 6, step: 4 }
+    { initialCount: 8, step: 4 }
   )
+
+  const gridClassName =
+    props.mode === "build"
+      ? "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      : "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className={gridClassName}>
         {visibleItems.map((product) =>
           props.mode === "build" ? (
             <ProductCard
