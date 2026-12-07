@@ -52,7 +52,7 @@ export default function Header() {
       {/* 1. Utility Bar */}
       {/* bg-inverse-surface */}
       <div className="text-inverse-on-surface">
-        <div className="mx-auto flex h-9 max-w-7xl items-center justify-between gap-2 px-4 text-xs font-medium sm:gap-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-9 items-center justify-between gap-2 px-4 text-xs font-medium sm:gap-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <a
               href={`tel:${SITE_CONFIG.contact.hotlineShort}`}
@@ -289,7 +289,7 @@ export default function Header() {
       </div>
       {/* 3. Categories and Navigation */}
       <div className="relative border-b bg-card shadow-xs">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center">
             {/* Categories Navigation Bar (Desktop & Mobile) */}
             <CategoriesSidebar />
