@@ -47,7 +47,11 @@ export default function HomeProductSection({
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {products.map((product) => (
-          <ProductCard product={product} key={product.id} />
+          <ProductCard
+            product={product}
+            variant="compact"
+            key={product.id}
+          />
         ))}
       </div>
     </section>
