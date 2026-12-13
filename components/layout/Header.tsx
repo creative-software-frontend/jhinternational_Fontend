@@ -10,29 +10,30 @@ import {
   FaTruck,
   FaMagnifyingGlass,
   FaScrewdriverWrench,
-  FaArrowRightArrowLeft,
   FaUser,
   FaChevronDown,
   FaDesktop,
   FaVideo,
+  FaHeart,
+  FaRightFromBracket,
 } from "react-icons/fa6"
 
 import { Button } from "../ui/button"
 import { Input } from "../ui/input"
-import { Badge } from "../ui/badge"
 import { Separator } from "../ui/separator"
 import { Avatar, AvatarFallback } from "../ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu"
 import CategoriesSidebar from "./CategoriesSidebar"
 import Image from "next/image"
 import LogoImage from "@/public/images/logo.png"
-import { useShop } from "@/context/ShopContext"
 import { useAuth } from "@/context/AuthContext"
+import { logout as logoutSession } from "@/lib/api/auth.api"
 import { LuGift } from "react-icons/lu"
 
 // const trendingKeywords: string[] = [
@@ -43,9 +44,21 @@ import { LuGift } from "react-icons/lu"
 // ]
 
 export default function Header() {
-  // const { favoriteItemCount, compareItemsCount } = useShop()
-  const { compareItemsCount } = useShop()
-  const { openLoginModal } = useAuth()
+  const { user, openLoginModal, logout } = useAuth()
+
+  const initials =
+    user?.name
+      ?.trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join("") || "U"
+
+  const handleLogout = () => {
+    void logoutSession()
+      .catch(() => undefined)
+      .finally(logout)
+  }
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-inverse-surface border-b-card bg-black shadow-xs backdrop-blur-md">
@@ -268,21 +281,79 @@ export default function Header() {
               {/* <HeaderCartButton /> */}
 
               {/* User */}
-
-              <Button
-                asChild
-                variant="ghost"
-                onClick={() => openLoginModal("login")}
-                size="icon"
-                className="hidden sm:flex"
-                aria-label="Account"
-              >
-                <Avatar className="size-15">
-                  <AvatarFallback className="bg-primary text-primary-foreground">
-                    <FaUser className="size-4" />
-                  </AvatarFallback>
-                </Avatar>
-              </Button>
+              {user ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="hidden sm:flex"
+                      aria-label="Account menu"
+                    >
+                      <Avatar className="size-9">
+                        <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
+                          {initials}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" sideOffset={8} className="w-56">
+                    <div className="px-2.5 py-2">
+                      <p className="truncate text-xs font-bold text-foreground">
+                        {user.name}
+                      </p>
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {user.identifier}
+                      </p>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      asChild
+                      className="cursor-pointer gap-2 px-2.5 py-1.5"
+                    >
+                      <Link href="/favorites">
+                        <FaHeart className="size-4" />
+                        <span className="text-xs font-semibold">
+                          My Favorites
+                        </span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      asChild
+                      className="cursor-pointer gap-2 px-2.5 py-1.5"
+                    >
+                      <Link href="/track-order">
+                        <FaTruck className="size-4" />
+                        <span className="text-xs font-semibold">
+                          Track Order
+                        </span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onSelect={handleLogout}
+                      className="cursor-pointer gap-2 px-2.5 py-1.5 text-destructive focus:text-destructive"
+                    >
+                      <FaRightFromBracket className="size-4" />
+                      <span className="text-xs font-semibold">Logout</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Button
+                  variant="ghost"
+                  onClick={() => openLoginModal("login")}
+                  size="icon"
+                  className="hidden sm:flex"
+                  aria-label="Login or register"
+                >
+                  <Avatar className="size-9">
+                    <AvatarFallback className="bg-primary text-primary-foreground">
+                      <FaUser className="size-4" />
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              )}
             </div>
           </div>
         </div>

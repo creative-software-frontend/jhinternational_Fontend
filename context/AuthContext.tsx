@@ -1,6 +1,10 @@
 "use client"
 
 import React, { createContext, useContext, useState, useEffect } from "react"
+import { STORAGE_KEYS } from "@/lib/storageKeys"
+
+const LEGACY_AUTH_USER_KEY = "tech_core_user"
+const LEGACY_AUTH_TOKEN_KEY = "tech_core_token"
 
 export type User = {
   id: string
@@ -25,6 +29,29 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+/**
+ * Reads the persisted user from the current storage key. If only the legacy
+ * `tech_core_*` keys exist, they are migrated to the namespaced keys once and
+ * removed so the app has a single source of truth.
+ */
+function readStoredUser(): User | null {
+  const storedUser = localStorage.getItem(STORAGE_KEYS.AUTH_USER)
+  if (storedUser) return JSON.parse(storedUser) as User
+
+  const legacyUser = localStorage.getItem(LEGACY_AUTH_USER_KEY)
+  if (!legacyUser) return null
+
+  const legacyToken = localStorage.getItem(LEGACY_AUTH_TOKEN_KEY)
+  localStorage.setItem(STORAGE_KEYS.AUTH_USER, legacyUser)
+  if (legacyToken) {
+    localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, legacyToken)
+  }
+  localStorage.removeItem(LEGACY_AUTH_USER_KEY)
+  localStorage.removeItem(LEGACY_AUTH_TOKEN_KEY)
+
+  return JSON.parse(legacyUser) as User
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(true)
@@ -36,9 +63,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const checkAuthUser = () => {
       try {
-        const storedUser = localStorage.getItem("tech_core_user")
+        const storedUser = readStoredUser()
         if (storedUser) {
-          setUser(JSON.parse(storedUser))
+          setUser(storedUser)
         }
       } catch (error) {
         console.error("Failed to parse user from localStorage", error)
@@ -60,22 +87,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = (userData: User, token: string) => {
     setUser(userData)
-    localStorage.setItem("tech_core_user", JSON.stringify(userData))
-    localStorage.setItem("tech_core_token", token)
+    localStorage.setItem(STORAGE_KEYS.AUTH_USER, JSON.stringify(userData))
+    localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token)
+    localStorage.removeItem(LEGACY_AUTH_USER_KEY)
+    localStorage.removeItem(LEGACY_AUTH_TOKEN_KEY)
     closeLoginModal() // সফলভাবে লগইন হলে মডাল বন্ধ হয়ে যাবে
   }
 
   const logout = () => {
     setUser(null)
-    localStorage.removeItem("tech_core_user")
-    localStorage.removeItem("tech_core_token")
+    localStorage.removeItem(STORAGE_KEYS.AUTH_USER)
+    localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN)
+    localStorage.removeItem(LEGACY_AUTH_USER_KEY)
+    localStorage.removeItem(LEGACY_AUTH_TOKEN_KEY)
   }
 
   const updateUser = (userData: Partial<User>) => {
     setUser((prev) => {
       if (!prev) return null
       const updated = { ...prev, ...userData }
-      localStorage.setItem("tech_core_user", JSON.stringify(updated))
+      localStorage.setItem(STORAGE_KEYS.AUTH_USER, JSON.stringify(updated))
       return updated
     })
   }

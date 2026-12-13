@@ -35,7 +35,7 @@ export interface ProductReview {
 }
 
 export interface Product {
-  id: number
+  id: string | number
   slug?: string
   brand: string
   title: string
@@ -57,6 +57,7 @@ export interface Product {
   sku?: string
   model?: string
   warranty?: string
+  wattage?: number
   gallery?: string[]
   description?: string
   measurements?: ProductMeasurement

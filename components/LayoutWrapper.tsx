@@ -11,7 +11,9 @@ export default function LayoutWrapper({
 }) {
   const pathname = usePathname()
 
-  const isPrintPage = pathname.startsWith("/pc-builder/print")
+  const isPrintPage =
+    pathname.startsWith("/pc-builder/print") ||
+    pathname.startsWith("/cc-builder/print")
 
   if (isPrintPage) {
     return <main className="min-h-screen bg-background">{children}</main>

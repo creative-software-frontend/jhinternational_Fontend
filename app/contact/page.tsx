@@ -1,13 +1,12 @@
 import { SITE_CONFIG } from "@/lib/config/site.config"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import ContactForm from "@/components/contact/ContactForm"
 import {
   FaPhoneAlt,
   FaEnvelope,
   FaMapMarkerAlt,
   FaArrowRight,
-  FaPaperPlane,
 } from "react-icons/fa"
 import {
   FaFacebookF,
@@ -133,71 +132,7 @@ export default function ContactPage() {
                 hours.
               </p>
 
-              <form className="mt-6 space-y-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-foreground">
-                      Full Name
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Your name"
-                      className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-foreground">
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
-                      placeholder="name@example.com"
-                      className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-foreground">
-                      Phone (Optional)
-                    </label>
-                    <input
-                      type="tel"
-                      placeholder="01XXXXXXXXX"
-                      className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold text-foreground">
-                      Subject
-                    </label>
-                    <select className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs font-medium text-foreground focus:ring-1 focus:ring-primary focus:outline-none">
-                      <option>Order Support</option>
-                      <option>Custom PC Build Quote</option>
-                      <option>Warranty & Returns</option>
-                      <option>Wholesale / Business</option>
-                      <option>Other</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-foreground">
-                    Message
-                  </label>
-                  <textarea
-                    rows={5}
-                    placeholder="Tell us how we can help..."
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:outline-none"
-                  />
-                </div>
-
-                <Button className="bg-primary px-6 text-xs font-bold text-primary-foreground hover:bg-primary/90">
-                  <FaPaperPlane />
-                  <span>Send Message</span>
-                </Button>
-              </form>
+              <ContactForm />
             </CardContent>
           </Card>
 

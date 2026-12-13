@@ -1,18 +1,19 @@
 "use client"
 
-import { useState, useMemo, Suspense } from "react"
+import { Suspense, use, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { HiX } from "react-icons/hi"
 import { Product } from "@/lib/data/types"
+import type { ActiveFilters } from "@/lib/types/filter"
 import BreadcrumbComponent, { ListingBreadcrumb } from "./BreadCrumb"
 import ProductToolbar from "./listing/ProductToolbar"
 import { ProductGridSkeleton } from "./skeletons/ProductGridSkeleton"
-import { AsyncProductGrid } from "./AsyncProductGrid"
 import ProductGrid from "./listing/ProductGrid"
 import FilterSidebar from "@/components/filters/FilterSidebar"
 import { getMockFiltersByCategory } from "@/lib/mocks/category-filters.mock"
 import { buildFilterParams, parseFilterParams } from "@/lib/utils/filter-params"
+import { applyProductQuery } from "@/lib/utils/product-query"
 
 const ITEMS_PER_PAGE = 36
 
@@ -44,6 +45,22 @@ type ProductListingProps = ProductListingBaseProps &
       }
   )
 
+type ProductListingMode = "default" | "grab" | "build"
+
+type ProductResultsProps = {
+  products: Product[]
+  mode?: ProductListingMode
+  onSelect?: (product: Product) => void
+  status?: ProductListingStatus
+  sortValue: string
+  onSortChange: (value: string) => void
+  onOpenFilters: () => void
+  activeFilters: ActiveFilters
+  pageParam: number
+  onPageChange: (page: number) => void
+  queryKey: string
+}
+
 function resolveCategorySlug(pathname: string, explicitSlug?: string): string {
   if (explicitSlug) return explicitSlug
   const parts = pathname.split("/").filter(Boolean)
@@ -53,17 +70,182 @@ function resolveCategorySlug(pathname: string, explicitSlug?: string): string {
   return "default"
 }
 
+function EmptyState() {
+  return (
+    <div
+      role="status"
+      className="rounded-xl border border-border bg-card px-6 py-16 text-center shadow-sm"
+    >
+      <h2 className="text-lg font-bold text-foreground">No products found</h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        There are no products to display right now.
+      </p>
+    </div>
+  )
+}
+
+function ProductResults({
+  products,
+  mode,
+  onSelect,
+  status,
+  sortValue,
+  onSortChange,
+  onOpenFilters,
+  activeFilters,
+  pageParam,
+  onPageChange,
+  queryKey,
+}: ProductResultsProps) {
+  const currentStatus = status ?? { state: "success" as const }
+
+  const filteredProducts = useMemo(
+    () =>
+      applyProductQuery(products, {
+        minPrice: activeFilters.minPrice,
+        maxPrice: activeFilters.maxPrice,
+        availability: activeFilters.values.availability,
+        filters: activeFilters.values,
+        sort: sortValue,
+      }),
+    [products, activeFilters, sortValue]
+  )
+
+  const isSuccess = currentStatus.state === "success"
+  const totalProductCount = isSuccess ? filteredProducts.length : 0
+  const totalPages = Math.max(1, Math.ceil(totalProductCount / ITEMS_PER_PAGE))
+  const safePage =
+    Number.isFinite(pageParam) && pageParam >= 1 ? Math.floor(pageParam) : 1
+  const currentPage = Math.min(safePage, totalPages)
+  const pagedProducts = isSuccess
+    ? filteredProducts.slice(
+        (currentPage - 1) * ITEMS_PER_PAGE,
+        currentPage * ITEMS_PER_PAGE
+      )
+    : []
+
+  return (
+    <>
+      <ProductToolbar
+        productCount={pagedProducts.length}
+        totalProductCount={totalProductCount}
+        onOpenFilters={onOpenFilters}
+        onSortChange={onSortChange}
+        sortValue={sortValue}
+        isLoading={currentStatus.state === "loading"}
+      />
+
+      {currentStatus.state === "loading" ? (
+        <ProductGridSkeleton />
+      ) : currentStatus.state === "error" ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-border bg-card px-6 py-16 text-center shadow-sm"
+        >
+          <h2 className="text-lg font-bold text-foreground">
+            Unable to load products
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {currentStatus.message}
+          </p>
+          {currentStatus.onRetry && (
+            <Button
+              variant="outline"
+              className="mt-4"
+              onClick={currentStatus.onRetry}
+            >
+              Try again
+            </Button>
+          )}
+        </div>
+      ) : pagedProducts.length === 0 ? (
+        <EmptyState />
+      ) : mode === "build" ? (
+        <ProductGrid
+          key={`${queryKey}:${currentPage}`}
+          products={pagedProducts}
+          mode="build"
+          onSelect={onSelect}
+        />
+      ) : (
+        <ProductGrid
+          key={`${queryKey}:${currentPage}`}
+          products={pagedProducts}
+          mode={mode === "grab" ? "grab" : "default"}
+        />
+      )}
+
+      {isSuccess && totalProductCount > ITEMS_PER_PAGE && (
+        <div className="flex items-center justify-center gap-2 pt-6">
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-xs hover:bg-primary/80 hover:text-white"
+            disabled={currentPage === 1}
+            onClick={() => onPageChange(currentPage - 1)}
+          >
+            Previous
+          </Button>
+          {Array.from({ length: totalPages }).map((_, index) => {
+            const pageNumber = index + 1
+            return (
+              <Button
+                key={pageNumber}
+                variant="outline"
+                size="sm"
+                onClick={() => onPageChange(pageNumber)}
+                className={`text-xs hover:bg-primary/80 hover:text-white ${
+                  currentPage === pageNumber
+                    ? "bg-primary text-primary-foreground"
+                    : ""
+                }`}
+              >
+                {pageNumber}
+              </Button>
+            )
+          })}
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-xs hover:bg-primary/80 hover:text-white"
+            disabled={currentPage === totalPages}
+            onClick={() => onPageChange(currentPage + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      )}
+    </>
+  )
+}
+
+function LoadingResults() {
+  return (
+    <div className="space-y-4">
+      <div className="h-16 animate-pulse rounded-xl border border-border bg-card" />
+      <ProductGridSkeleton />
+    </div>
+  )
+}
+
+function AsyncProductResults({
+  productsPromise,
+  ...resultsProps
+}: Omit<ProductResultsProps, "products"> & {
+  productsPromise: Promise<Product[]>
+}) {
+  const resolvedProducts = use(productsPromise)
+
+  return <ProductResults {...resultsProps} products={resolvedProducts} />
+}
+
 export default function ProductListing(props: ProductListingProps) {
   const { title, breadcrumbs, mode, onSelect, categorySlug } = props
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
 
-  const [loadedProductData, setLoadedProducts] = useState<Product[] | null>(
-    "productData" in props ? (props.productData ?? null) : null
-  )
-
   const searchParams = useSearchParams()
   const pathname = usePathname()
-  const { replace } = useRouter()
+  const router = useRouter()
 
   const activeSlug = useMemo(
     () => resolveCategorySlug(pathname, categorySlug),
@@ -80,10 +262,29 @@ export default function ProductListing(props: ProductListingProps) {
     [searchParams]
   )
 
-  const updateUrlFilters = (next: typeof activeFilters) => {
+  const sortValue = searchParams.get("sort") ?? "featured"
+  const queryKey = searchParams.toString()
+
+  const rawPage = Number(searchParams.get("page") ?? "1")
+  const pageParam = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1
+
+  const updateUrl = (params: URLSearchParams) => {
+    const query = params.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    })
+  }
+
+  const updateUrlFilters = (next: ActiveFilters) => {
     const current = new URLSearchParams(searchParams.toString())
     const query = buildFilterParams(current, next)
-    replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+    replaceUrl(query)
+  }
+
+  const replaceUrl = (query: string) => {
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    })
   }
 
   const handleToggleOption = (groupKey: string, value: string) => {
@@ -121,38 +322,36 @@ export default function ProductListing(props: ProductListingProps) {
     })
   }
 
-  const isClientMode = "productData" in props
-  const currentStatus = isClientMode
-    ? (props.status ?? { state: "success" })
-    : { state: "success" as const }
-
-  const rawProducts =
-    "productData" in props
-      ? (props.productData ?? [])
-      : (loadedProductData ?? [])
-
-  const isSuccess = currentStatus.state === "success"
-  const totalProductCount = isSuccess ? rawProducts.length : 0
-  const totalPages = Math.max(1, Math.ceil(totalProductCount / ITEMS_PER_PAGE))
-
-  const rawPage = Number(searchParams.get("page") ?? "1")
-  const currentPage =
-    Number.isNaN(rawPage) || rawPage < 1 ? 1 : Math.min(rawPage, totalPages)
-
-  const products = isSuccess
-    ? rawProducts.slice(
-        (currentPage - 1) * ITEMS_PER_PAGE,
-        currentPage * ITEMS_PER_PAGE
-      )
-    : []
-
-  const handleProductPage = (pageNumber: number) => {
-    const nextPage = Math.min(Math.max(pageNumber, 1), totalPages)
+  const handleSortChange = (nextSort: string) => {
     const params = new URLSearchParams(searchParams.toString())
-    params.set("page", nextPage.toString())
-    const query = params.toString()
-    replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+    if (nextSort && nextSort !== "featured") {
+      params.set("sort", nextSort)
+    } else {
+      params.delete("sort")
+    }
+    params.set("page", "1")
+    updateUrl(params)
   }
+
+  const handlePageChange = (nextPage: number) => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set("page", String(nextPage))
+    updateUrl(params)
+  }
+
+  const resultsProps: Omit<ProductResultsProps, "products"> = {
+    mode,
+    onSelect,
+    sortValue,
+    onSortChange: handleSortChange,
+    onOpenFilters: () => setMobileFilterOpen(true),
+    activeFilters,
+    pageParam,
+    onPageChange: handlePageChange,
+    queryKey,
+  }
+
+  const isClientMode = "productData" in props
 
   return (
     <div className="min-h-screen bg-background px-4 sm:px-6 lg:px-8">
@@ -212,115 +411,21 @@ export default function ProductListing(props: ProductListingProps) {
 
           {/* Right Main Content Area */}
           <div className="space-y-4 lg:col-span-3">
-            <ProductToolbar
-              productCount={products.length}
-              totalProductCount={totalProductCount}
-              onOpenFilters={() => setMobileFilterOpen(true)}
-              isLoading={!isClientMode && !loadedProductData}
-            />
-
-            {currentStatus.state === "loading" ? (
-              <ProductGridSkeleton />
-            ) : currentStatus.state === "error" ? (
-              <div
-                role="alert"
-                className="rounded-xl border border-border bg-card px-6 py-16 text-center shadow-sm"
-              >
-                <h2 className="text-lg font-bold text-foreground">
-                  Unable to load products
-                </h2>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {currentStatus.message}
-                </p>
-                {currentStatus.onRetry && (
-                  <Button
-                    variant="outline"
-                    className="mt-4"
-                    onClick={currentStatus.onRetry}
-                  >
-                    Try again
-                  </Button>
-                )}
-              </div>
-            ) : isClientMode ? (
-              products.length > 0 ? (
-                mode === "build" ? (
-                  <ProductGrid
-                    key={currentPage}
-                    products={products}
-                    mode="build"
-                    onSelect={onSelect}
-                  />
-                ) : (
-                  <ProductGrid
-                    key={currentPage}
-                    products={products}
-                    mode={mode ?? "default"}
-                  />
-                )
-              ) : (
-                <div
-                  role="status"
-                  className="rounded-xl border border-border bg-card px-6 py-16 text-center shadow-sm"
-                >
-                  <h2 className="text-lg font-bold text-foreground">
-                    No products found
-                  </h2>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    There are no products to display right now.
-                  </p>
-                </div>
-              )
+            {isClientMode ? (
+              <ProductResults
+                key={queryKey}
+                products={props.productData ?? []}
+                status={props.status}
+                {...resultsProps}
+              />
             ) : (
-              <Suspense fallback={<ProductGridSkeleton />}>
-                <AsyncProductGrid
+              <Suspense fallback={<LoadingResults />}>
+                <AsyncProductResults
+                  key={queryKey}
                   productsPromise={props.productsPromise}
-                  mode={mode}
-                  onSelect={onSelect}
-                  onProductsLoaded={(prods) => setLoadedProducts(prods)}
+                  {...resultsProps}
                 />
               </Suspense>
-            )}
-
-            {isSuccess && totalProductCount > ITEMS_PER_PAGE && (
-              <div className="flex items-center justify-center gap-2 pt-6">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs hover:bg-primary/80 hover:text-white"
-                  disabled={currentPage === 1}
-                  onClick={() => handleProductPage(currentPage - 1)}
-                >
-                  Previous
-                </Button>
-                {Array.from({ length: totalPages }).map((_, i) => {
-                  const pageNum = i + 1
-                  return (
-                    <Button
-                      key={pageNum}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleProductPage(pageNum)}
-                      className={`text-xs hover:bg-primary/80 hover:text-white ${
-                        currentPage === pageNum
-                          ? "bg-primary text-primary-foreground"
-                          : ""
-                      }`}
-                    >
-                      {pageNum}
-                    </Button>
-                  )
-                })}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs hover:bg-primary/80 hover:text-white"
-                  disabled={currentPage === totalPages}
-                  onClick={() => handleProductPage(currentPage + 1)}
-                >
-                  Next
-                </Button>
-              </div>
             )}
           </div>
         </div>

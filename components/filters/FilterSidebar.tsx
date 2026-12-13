@@ -51,7 +51,7 @@ export default function FilterSidebar({
       {groups.map((group) =>
         group.type === "range" ? (
           <PriceSection
-            key={group.key}
+            key={`${group.key}-${group.min}-${group.max}-${active.minPrice ?? ""}-${active.maxPrice ?? ""}`}
             group={group}
             minPrice={active.minPrice}
             maxPrice={active.maxPrice}
@@ -85,8 +85,20 @@ function PriceSection({
   const rangeMax = group.max
   const step = group.step ?? 500
 
-  const [currentMin, setCurrentMin] = useState<number>(minPrice ?? rangeMin)
-  const [currentMax, setCurrentMax] = useState<number>(maxPrice ?? rangeMax)
+  const [currentMin, setCurrentMin] = useState<number>(() =>
+    minPrice !== undefined
+      ? Math.min(Math.max(minPrice, rangeMin), rangeMax)
+      : rangeMin
+  )
+  const [currentMax, setCurrentMax] = useState<number>(() => {
+    const clampedMin =
+      minPrice !== undefined
+        ? Math.min(Math.max(minPrice, rangeMin), rangeMax)
+        : rangeMin
+    return maxPrice !== undefined
+      ? Math.max(Math.min(maxPrice, rangeMax), clampedMin)
+      : rangeMax
+  })
   const [minInput, setMinInput] = useState<string>(
     minPrice !== undefined ? String(minPrice) : ""
   )
@@ -94,23 +106,6 @@ function PriceSection({
     maxPrice !== undefined ? String(maxPrice) : ""
   )
   const [inputDirty, setInputDirty] = useState(false)
-
-  useEffect(() => {
-    const nextMin =
-      minPrice !== undefined
-        ? Math.min(Math.max(minPrice, rangeMin), rangeMax)
-        : rangeMin
-    const nextMax =
-      maxPrice !== undefined
-        ? Math.max(Math.min(maxPrice, rangeMax), nextMin)
-        : rangeMax
-
-    setCurrentMin(nextMin)
-    setCurrentMax(nextMax)
-    setMinInput(minPrice !== undefined ? String(minPrice) : "")
-    setMaxInput(maxPrice !== undefined ? String(maxPrice) : "")
-    setInputDirty(false)
-  }, [minPrice, maxPrice, rangeMin, rangeMax])
 
   const emitRange = useCallback(
     (nextMinVal: number, nextMaxVal: number) => {

@@ -1,6 +1,7 @@
 "use client"
 
 import { SITE_CONFIG } from "@/lib/config/site.config"
+import { formatBdt } from "@/lib/data/products.data"
 import { useState } from "react"
 import Link from "next/link"
 import {
@@ -42,7 +43,6 @@ export default function CartSidebar() {
   const {
     isCartOpen,
     closeCart,
-    itemCount,
     totalAmount,
     updateQuantity,
     cartItems,
@@ -52,9 +52,9 @@ export default function CartSidebar() {
   const [showPromo, setShowPromo] = useState(false)
 
   const freeShippingThreshold = SITE_CONFIG.shipping.freeShippingThreshold
-  const progress = Math.min((itemCount / freeShippingThreshold) * 100, 100)
+  const progress = Math.min((totalAmount / freeShippingThreshold) * 100, 100)
   const remainingForFreeShipping = Math.max(
-    freeShippingThreshold - itemCount,
+    freeShippingThreshold - totalAmount,
     0
   )
 
@@ -104,7 +104,7 @@ export default function CartSidebar() {
               <span className="text-foreground">
                 {remainingForFreeShipping === 0
                   ? "You got Free Shipping!"
-                  : `Add ${remainingForFreeShipping.toFixed(2)}${SITE_CONFIG.currency.symbol} more for Free Shipping`}
+                  : `Add ${formatBdt(remainingForFreeShipping)} more for Free Shipping`}
               </span>
               <span className="text-primary">{Math.round(progress)}%</span>
             </div>
@@ -171,7 +171,7 @@ export default function CartSidebar() {
 
                     <div className="mt-2 flex items-center justify-between">
                       <span className="text-xs font-extrabold text-primary">
-                        {(item.price * item.quantity).toFixed(2)}৳
+                        {formatBdt(item.price * item.quantity)}
                       </span>
 
                       {/* Quantity Controls */}
@@ -265,7 +265,7 @@ export default function CartSidebar() {
                 <div className="flex justify-between">
                   <span>Subtotal</span>
                   <span className="font-semibold text-foreground">
-                    ${totalAmount.toFixed(2)}
+                    {formatBdt(totalAmount)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -275,7 +275,7 @@ export default function CartSidebar() {
                 <div className="flex justify-between border-t border-border pt-1 text-sm font-extrabold text-foreground">
                   <span>Total</span>
                   <span className="text-primary">
-                    ${totalAmount.toFixed(2)}
+                    {formatBdt(totalAmount)}
                   </span>
                 </div>
               </div>

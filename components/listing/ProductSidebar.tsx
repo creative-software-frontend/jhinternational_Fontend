@@ -82,7 +82,7 @@ export default function ProductSidebar({
           {groups.map((group) =>
             group.type === "range" ? (
               <PriceSection
-                key={group.key}
+                key={`${group.key}-${group.min}-${group.max}-${active.minPrice ?? ""}-${active.maxPrice ?? ""}`}
                 group={group}
                 minPrice={active.minPrice}
                 maxPrice={active.maxPrice}
@@ -117,12 +117,6 @@ function PriceSection({
   const [minInput, setMinInput] = useState(minPrice?.toString() ?? "")
   const [maxInput, setMaxInput] = useState(maxPrice?.toString() ?? "")
   const [dirty, setDirty] = useState(false)
-
-  useEffect(() => {
-    setMinInput(minPrice?.toString() ?? "")
-    setMaxInput(maxPrice?.toString() ?? "")
-    setDirty(false)
-  }, [minPrice, maxPrice])
 
   const commit = useCallback(() => {
     const parsedMin = minInput.trim() === "" ? undefined : Number(minInput)

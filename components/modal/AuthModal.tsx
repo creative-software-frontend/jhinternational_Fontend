@@ -5,6 +5,7 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, type SubmitHandler } from "react-hook-form"
+import { toast } from "sonner"
 import { z } from "zod"
 import {
   FaUser,
@@ -20,6 +21,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { useAuth } from "@/context/AuthContext"
+import { ApiError } from "@/lib/api/client"
+import { sendOtp, verifyOtp } from "@/lib/api/auth.api"
 
 const phoneSchema = z
   .string()
@@ -48,8 +51,10 @@ const otpSchema = z.object({
 type AuthRequestValues = z.infer<ReturnType<typeof createRequestSchema>>
 type OtpValues = z.infer<typeof otpSchema>
 
-function createUserId() {
-  return `usr_${Math.random().toString(36).slice(2, 11)}`
+function resolveAuthError(error: unknown): string {
+  if (error instanceof ApiError) return error.message
+  if (error instanceof Error) return error.message
+  return "Something went wrong. Please try again."
 }
 
 export default function AuthModal() {
@@ -63,6 +68,9 @@ export default function AuthModal() {
 
   const [authMethod, setAuthMethod] = useState<"mobile" | "email">("mobile")
   const [step, setStep] = useState<"request" | "verify">("request")
+  const [requestPending, setRequestPending] = useState(false)
+  const [verifyPending, setVerifyPending] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
   const requestSchema = useMemo(
     () => createRequestSchema(authMethod, modalMode),
     [authMethod, modalMode]
@@ -79,26 +87,66 @@ export default function AuthModal() {
   const switchMode = (newMode: "login" | "register") => {
     openLoginModal(newMode)
     setStep("request")
+    setAuthError(null)
     requestForm.reset({ fullName: "", identifier: "" })
     otpForm.reset({ otp: "" })
   }
 
-  const handleSendOtp: SubmitHandler<AuthRequestValues> = () => {
-    otpForm.reset({ otp: "" })
-    setStep("verify")
+  const handleSendOtp: SubmitHandler<AuthRequestValues> = async (values) => {
+    setAuthError(null)
+    setRequestPending(true)
+    try {
+      const result = await sendOtp({
+        method: authMethod,
+        identifier: values.identifier.trim(),
+        mode: modalMode,
+        fullName:
+          modalMode === "register" ? values.fullName.trim() : undefined,
+      })
+      otpForm.reset({ otp: "" })
+      setStep("verify")
+      toast.success(result.message)
+    } catch (error) {
+      setAuthError(resolveAuthError(error))
+    } finally {
+      setRequestPending(false)
+    }
   }
 
-  const handleSubmitAuth: SubmitHandler<OtpValues> = () => {
+  const handleSubmitAuth: SubmitHandler<OtpValues> = async (values) => {
     const requestValues = requestForm.getValues()
-    const userData = {
-      id: createUserId(),
-      name:
-        requestValues.fullName.trim() ||
-        (authMethod === "mobile" ? "Mobile User" : "Valued Customer"),
-      identifier: requestValues.identifier.trim(),
-    }
+    const fullName = requestValues.fullName.trim()
 
-    login(userData, "tech_core_jwt_token_secure")
+    setAuthError(null)
+    setVerifyPending(true)
+    try {
+      const result = await verifyOtp({
+        identifier: requestValues.identifier.trim(),
+        otp: values.otp,
+        fullName: fullName || undefined,
+      })
+      login(
+        {
+          id: result.user.id,
+          name:
+            result.user.name ||
+            fullName ||
+            (authMethod === "mobile" ? "Mobile User" : "Valued Customer"),
+          identifier: result.user.identifier,
+          role: result.user.role,
+        },
+        result.accessToken
+      )
+      toast.success(
+        modalMode === "register"
+          ? "Account created successfully."
+          : "Logged in successfully."
+      )
+    } catch (error) {
+      setAuthError(resolveAuthError(error))
+    } finally {
+      setVerifyPending(false)
+    }
   }
 
   return (
@@ -108,6 +156,7 @@ export default function AuthModal() {
         if (!open) {
           closeLoginModal()
           setAuthMethod("mobile")
+          setAuthError(null)
           setStep("request")
           requestForm.reset({ fullName: "", identifier: "" })
           otpForm.reset({ otp: "" })
@@ -190,6 +239,7 @@ export default function AuthModal() {
                 onClick={() => {
                   setAuthMethod("mobile")
                   setStep("request")
+                  setAuthError(null)
                   requestForm.resetField("identifier")
                   otpForm.reset({ otp: "" })
                 }}
@@ -207,6 +257,7 @@ export default function AuthModal() {
                 onClick={() => {
                   setAuthMethod("email")
                   setStep("request")
+                  setAuthError(null)
                   requestForm.resetField("identifier")
                   otpForm.reset({ otp: "" })
                 }}
@@ -306,12 +357,22 @@ export default function AuthModal() {
                   )}
                 </div>
 
+                {authError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive"
+                  >
+                    {authError}
+                  </p>
+                )}
+
                 <div className="pt-2">
                   <Button
                     type="submit"
+                    disabled={requestPending}
                     className="w-full bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-lg transition-all hover:bg-emerald-700"
                   >
-                    <span>Get OTP Code</span>
+                    <span>{requestPending ? "Sending OTP..." : "Get OTP Code"}</span>
                     <FaCheck className="ml-2 text-[10px]" />
                   </Button>
                 </div>
@@ -330,7 +391,10 @@ export default function AuthModal() {
                     </label>
                     <button
                       type="button"
-                      onClick={() => setStep("request")}
+                      onClick={() => {
+                        setStep("request")
+                        setAuthError(null)
+                      }}
                       className="text-xs font-semibold text-emerald-600 hover:underline"
                     >
                       Change {authMethod}
@@ -380,15 +444,27 @@ export default function AuthModal() {
                   </p>
                 </div>
 
+                {authError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive"
+                  >
+                    {authError}
+                  </p>
+                )}
+
                 <div className="pt-2">
                   <Button
                     type="submit"
+                    disabled={verifyPending}
                     className="w-full bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-lg transition-all hover:bg-emerald-700"
                   >
                     <span>
-                      {modalMode === "login"
-                        ? "Verify & Login Now"
-                        : "Verify & Create Account"}
+                      {verifyPending
+                        ? "Verifying..."
+                        : modalMode === "login"
+                          ? "Verify & Login Now"
+                          : "Verify & Create Account"}
                     </span>
                     <FaCheck className="ml-2 text-[10px]" />
                   </Button>

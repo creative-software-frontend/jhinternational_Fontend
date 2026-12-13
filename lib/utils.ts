@@ -21,6 +21,38 @@ export function findCategoryPath(
   return null
 }
 
+export function findCategoryPathBySlugs(
+  nodes: Category[],
+  slugs: string[]
+): Category[] | null {
+  if (slugs.length === 0) return null
+
+  let level = nodes
+  const path: Category[] = []
+
+  for (const slug of slugs) {
+    const next = level.find(
+      (category) => category.slug.toLowerCase() === slug.toLowerCase()
+    )
+    if (!next) {
+      path.length = 0
+      break
+    }
+    path.push(next)
+    level = next.children ?? []
+  }
+
+  if (path.length === slugs.length) return path
+
+  // Direct links may use a single leaf slug (for example `/category/ssd`).
+  // Resolve those against the full tree so the title and breadcrumbs stay
+  // accurate instead of falling back to the raw URL slug.
+  const lastSlug = slugs.at(-1)?.toLowerCase()
+  if (!lastSlug) return null
+
+  return findCategoryPath(nodes, lastSlug)
+}
+
 export function formatSlug(slug: string) {
   return slug
     .split("-")

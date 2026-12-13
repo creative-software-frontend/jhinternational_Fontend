@@ -6,4 +6,7 @@ export const STORAGE_KEYS = {
   PC_BUILD: `${SITE_CONFIG.storageKeyPrefix}_pc_build`,
   CC_BUILD: `${SITE_CONFIG.storageKeyPrefix}_cc_build`,
   COMPARE: `${SITE_CONFIG.storageKeyPrefix}_compare`,
+  AUTH_USER: `${SITE_CONFIG.storageKeyPrefix}_user`,
+  AUTH_TOKEN: `${SITE_CONFIG.storageKeyPrefix}_token`,
+  MOCK_ORDERS: `${SITE_CONFIG.storageKeyPrefix}_mock_orders`,
 } as const

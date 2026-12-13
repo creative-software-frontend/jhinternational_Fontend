@@ -6,6 +6,7 @@ const RESERVED_KEYS = new Set([
   "sort",
   "min_price",
   "max_price",
+  "q",
 ])
 
 export function parseFilterParams(
@@ -39,8 +40,10 @@ export function buildFilterParams(
 
   const sort = current.get("sort")
   const limit = current.get("limit")
+  const q = current.get("q")
   if (sort) params.set("sort", sort)
   if (limit) params.set("limit", limit)
+  if (q) params.set("q", q)
 
   if (next.minPrice !== undefined)
     params.set("min_price", String(next.minPrice))
@@ -53,4 +56,25 @@ export function buildFilterParams(
 
   params.set("page", "1")
   return params.toString()
+}
+
+/**
+ * Converts the awaited Next.js `searchParams` object into URLSearchParams so
+ * server pages can reuse the same parsing helpers as the client.
+ */
+export function toSearchParams(
+  input: Record<string, string | string[] | undefined>
+): URLSearchParams {
+  const params = new URLSearchParams()
+
+  for (const [key, value] of Object.entries(input)) {
+    if (value === undefined) continue
+    if (Array.isArray(value)) {
+      value.forEach((item) => params.append(key, item))
+    } else {
+      params.set(key, value)
+    }
+  }
+
+  return params
 }

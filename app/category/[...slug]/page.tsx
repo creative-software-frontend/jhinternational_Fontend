@@ -1,23 +1,46 @@
+import { Suspense } from "react"
 import { ListingBreadcrumb } from "@/components/BreadCrumb"
 import ProductListing from "@/components/ProductListing"
-import { getProductsByCategory } from "@/lib/api/product.api"
+import { ListingPageSkeleton } from "@/components/skeletons/ListingPageSkeleton"
+import { queryProducts } from "@/lib/api/product.api"
 import { categories } from "@/lib/data/Categories.data"
-import { findCategoryPath, formatSlug } from "@/lib/utils"
+import {
+  findCategoryPathBySlugs,
+  formatSlug,
+} from "@/lib/utils"
+import { parseFilterParams, toSearchParams } from "@/lib/utils/filter-params"
 
-const page = async ({ params }: { params: Promise<{ slug: string[] }> }) => {
+type CategoryPageProps = {
+  params: Promise<{ slug: string[] }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
   const { slug } = await params
+  const resolvedSearchParams = await searchParams
+  const urlParams = toSearchParams(resolvedSearchParams)
+  const filters = parseFilterParams(urlParams)
 
-  // ডেটা ফেচিং প্রমিজ তৈরি করা (await করা হচ্ছে না, যাতে ব্লক না করে)
-  const productsPromise = getProductsByCategory(slug)
+  const productsPromise = queryProducts({
+    categorySlug: slug,
+    q: urlParams.get("q")?.trim() || undefined,
+    sort: urlParams.get("sort") ?? "featured",
+    minPrice: filters.minPrice,
+    maxPrice: filters.maxPrice,
+    availability: filters.values.availability,
+    filters: filters.values,
+  })
 
-  const categoryHref = `/category/${slug.join("/")}`
-  const categoryPath = findCategoryPath(categories, categoryHref)
+  const categoryPath = findCategoryPathBySlugs(categories, slug)
   const title =
     categoryPath?.at(-1)?.name ?? formatSlug(slug.at(-1) ?? "products")
   const breadcrumbs: ListingBreadcrumb[] = categoryPath
     ? categoryPath.map((category, index) => ({
         name: category.name,
-        url: category.slug,
+        url: `/category/${categoryPath
+          .slice(0, index + 1)
+          .map((item) => item.slug)
+          .join("/")}`,
         active: index === categoryPath.length - 1,
       }))
     : [
@@ -26,14 +49,15 @@ const page = async ({ params }: { params: Promise<{ slug: string[] }> }) => {
       ]
 
   return (
-    <ProductListing
-      title={title}
-      breadcrumbs={breadcrumbs}
-      categorySlug={slug.at(-1)}
-      // productsPromise={new Promise((resolve) => setTimeout(resolve, 20000))}
-      productsPromise={productsPromise}
-    />
+    <Suspense fallback={<ListingPageSkeleton />}>
+      <ProductListing
+        title={title}
+        breadcrumbs={breadcrumbs}
+        categorySlug={slug.at(-1)}
+        productsPromise={productsPromise}
+      />
+    </Suspense>
   )
 }
 
-export default page
+export default CategoryPage

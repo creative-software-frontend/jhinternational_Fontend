@@ -118,6 +118,8 @@ export default function useCartState() {
     saveToLocalStorage(updatedCart)
   }
 
+  const clearCart = () => saveToLocalStorage([])
+
   const updateQuantity = (id: string | number, delta: number) => {
     const updatedCart = cartItems.map((item) => {
       if (item.id === id) {
@@ -153,6 +155,7 @@ export default function useCartState() {
     addMultipleToCart,
     addToCart,
     removeFromCart,
+    clearCart,
     closeBuyNow,
     openCart,
     closeCart,

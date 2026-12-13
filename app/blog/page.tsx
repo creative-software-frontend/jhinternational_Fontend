@@ -15,7 +15,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import BreadcrumbComponent from "@/components/BreadCrumb"
 import Image from "next/image"
-import FilterTabs from "@/components/FilterTabs"
 import { blogPosts } from "@/lib/data/blogPosts.data"
 
 const categories = [

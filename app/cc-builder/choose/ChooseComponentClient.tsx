@@ -26,7 +26,7 @@ export default function ChooseCcComponentClient({
       price: product.price,
       image: product.image,
       spec: product.specs.join(", ") || "Standard Spec",
-      wattage: 65,
+      wattage: product.wattage ?? 65,
     })
     router.push("/cc-builder")
   }
