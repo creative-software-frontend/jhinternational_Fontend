@@ -40,6 +40,7 @@ export interface Product {
   brand: string
   title: string
   category: string
+  subcategory?: string
   specs: string[]
   price: number
   oldPrice?: number

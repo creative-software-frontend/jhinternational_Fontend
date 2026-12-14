@@ -6,6 +6,8 @@ import { queryProducts } from "@/lib/api/product.api"
 import { SITE_CONFIG } from "@/lib/config/site.config"
 import { parseFilterParams, toSearchParams } from "@/lib/utils/filter-params"
 
+export const dynamic = "force-dynamic"
+
 type SearchPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }

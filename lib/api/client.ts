@@ -7,21 +7,53 @@ import { STORAGE_KEYS } from "@/lib/storageKeys"
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ?? ""
 
-export const isApiConfigured = (): boolean => Boolean(API_BASE_URL)
+/**
+ * Data mode for local development.
+ * - "live" (default): use the real backend API.
+ * - "mock": use bundled demo data (development/test only).
+ */
+export const DATA_MODE =
+  process.env.NEXT_PUBLIC_DATA_MODE?.trim().toLowerCase() ?? "live"
+
+export function isMockMode(): boolean {
+  if (process.env.NODE_ENV === "production") {
+    if (DATA_MODE === "mock") {
+      throw new Error(
+        "NEXT_PUBLIC_DATA_MODE=mock is forbidden in production. Use the live API."
+      )
+    }
+    return false
+  }
+  return DATA_MODE === "mock"
+}
+
+/**
+ * Live API is the default. Mock mode is only allowed outside production.
+ * Missing NEXT_PUBLIC_API_BASE_URL in live mode is a hard error (no silent mock fallback).
+ */
+export const isApiConfigured = (): boolean => !isMockMode()
 
 export interface PaginationMeta {
-  page: number
-  limit: number
-  total: number
-  totalPages: number
+  current_page?: number
+  per_page?: number
+  last_page?: number
+  total?: number
+  from?: number | null
+  to?: number | null
+  // Legacy fields kept for compatibility with existing callers.
+  page?: number
+  limit?: number
+  totalPages?: number
   hasNextPage?: boolean
   hasPrevPage?: boolean
 }
 
 export interface ApiResponse<T> {
-  success: boolean
+  success?: boolean
+  message?: string
   data: T
   meta?: PaginationMeta
+  links?: unknown
 }
 
 export class ApiError extends Error {
@@ -107,6 +139,13 @@ export async function apiFetch<T>(
   path: string,
   options: ApiFetchOptions = {}
 ): Promise<ApiResponse<T>> {
+  if (!API_BASE_URL) {
+    throw new ApiError(
+      500,
+      "NEXT_PUBLIC_API_BASE_URL is not configured. Set it in .env.local (e.g. https://app.nextgenitsolutionbd.com/api/v1)."
+    )
+  }
+
   const { query, requiresAuth = false, headers, body, ...rest } = options
 
   const requestHeaders = new Headers(headers)

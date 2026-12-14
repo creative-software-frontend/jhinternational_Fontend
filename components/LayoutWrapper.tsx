@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation"
 import Header from "./layout/Header"
 import Footer from "./layout/Footer"
+import MockModeBanner from "./MockModeBanner"
 
 export default function LayoutWrapper({
   children,
@@ -22,6 +23,7 @@ export default function LayoutWrapper({
   return (
     <>
       <Header />
+      <MockModeBanner />
       <main className="min-h-screen pt-48">{children}</main>
       <Footer />
     </>

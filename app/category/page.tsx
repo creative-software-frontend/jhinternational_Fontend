@@ -1,18 +1,15 @@
-"use client"
-
 import Link from "next/link"
+import Image from "next/image"
 import { FaArrowRight } from "react-icons/fa"
 import { Badge } from "@/components/ui/badge"
 import BreadcrumbComponent from "@/components/BreadCrumb"
-import { categories, Category } from "@/lib/data/Categories.data"
-import Image from "next/image"
-import { useInfiniteScroll } from "@/hooks/useInfiniteScroll"
+import { getCategories } from "@/lib/api/category.api"
+import type { Category } from "@/lib/data/Categories.data"
 
-export default function CategoryIndexPage() {
-  const { visibleItems, hasMore, sentinelRef } = useInfiniteScroll(categories, {
-    initialCount: 1,
-    step: 1,
-  })
+export const dynamic = "force-dynamic"
+
+export default async function CategoryIndexPage() {
+  const categories = await getCategories()
 
   return (
     <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
@@ -29,7 +26,7 @@ export default function CategoryIndexPage() {
                 variant="outline"
                 className="border-primary px-3 py-1 text-xs font-extrabold text-primary"
               >
-                {visibleItems?.length || 0} Categories
+                {categories?.length || 0} Categories
               </Badge>
             </h1>
           </div>
@@ -42,7 +39,7 @@ export default function CategoryIndexPage() {
 
         {/* Categories Grid (Responsive & Production Grade) */}
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {visibleItems.map((category: Category) => (
+          {categories.map((category: Category) => (
             <Link
               key={category.id || category.slug}
               href={`/category/${category.slug}`}
@@ -59,7 +56,6 @@ export default function CategoryIndexPage() {
                     width={300}
                     src={
                       category.image ||
-                      //   category.icon ||
                       "/images/latest-products/placeholder.webp"
                     }
                     alt={category.name}
@@ -74,7 +70,6 @@ export default function CategoryIndexPage() {
                     </h3>
                   </div>
                   <p className="line-clamp-2 text-xs text-muted-foreground">
-                    {/* category.description || */}
                     {"Explore high-performance items under this category."}
                   </p>
                 </div>
@@ -94,9 +89,6 @@ export default function CategoryIndexPage() {
             </Link>
           ))}
         </div>
-        {hasMore && (
-          <div ref={sentinelRef} className="h-10 w-full" aria-hidden="true" />
-        )}
       </div>
     </div>
   )

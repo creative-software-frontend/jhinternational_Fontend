@@ -4,6 +4,8 @@ import { ListingPageSkeleton } from "@/components/skeletons/ListingPageSkeleton"
 import { parseFilterParams, toSearchParams } from "@/lib/utils/filter-params"
 import LatestProductsClient from "./LatestProductsClient"
 
+export const dynamic = "force-dynamic"
+
 type LatestProductsPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }

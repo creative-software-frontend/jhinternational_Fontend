@@ -6,13 +6,13 @@ import {
 } from "../data/products.data"
 import { categories, type Category } from "../data/Categories.data"
 import type { Product } from "../data/types"
-import type { FilterGroup } from "../types/filter"
 import {
   applyProductQuery,
   tokenizeWords,
   type ProductFilterQuery,
 } from "../utils/product-query"
-import { ApiError, apiFetch, isApiConfigured } from "./client"
+import { ApiError, apiFetch, isMockMode } from "./client"
+import { adaptLiveProductList } from "./adapters/product.adapter"
 
 export interface ProductQueryParams extends ProductFilterQuery {
   categorySlug?: string[]
@@ -21,17 +21,44 @@ export interface ProductQueryParams extends ProductFilterQuery {
   limit?: number
 }
 
-interface ProductListApiData {
-  items: Product[]
-  filters?: FilterGroup[]
+type ProductListResponse = unknown
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null
 }
 
-type ProductListResponse = Product[] | ProductListApiData
+function extractProductItems(payload: unknown): unknown[] {
+  if (Array.isArray(payload)) return payload
+  if (!isRecord(payload)) return []
 
-function isProductListData(
-  data: ProductListResponse
-): data is ProductListApiData {
-  return !Array.isArray(data) && Array.isArray(data.items)
+  // Laravel paginator style: { data: [...], meta: {...} }
+  if (Array.isArray(payload.data)) return payload.data
+
+  // Some APIs: { items: [...] }
+  if (Array.isArray(payload.items)) return payload.items
+
+  // Nested: { data: { data: [...] } } or { data: { items: [...] } }
+  if (isRecord(payload.data)) {
+    if (Array.isArray(payload.data.data)) return payload.data.data
+    if (Array.isArray(payload.data.items)) return payload.data.items
+  }
+
+  return []
+}
+
+function normalizePerPage(limit: number | undefined, fallback: number): number {
+  const value = limit ?? fallback
+  if (!Number.isFinite(value) || value <= 0) return fallback
+  return Math.min(50, Math.floor(value))
+}
+
+function toSlug(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
 }
 
 function findPathToSlug(
@@ -209,15 +236,13 @@ function buildApiQuery(
 
   const query: Record<string, string | number | boolean | undefined> = {
     page: params.page,
-    limit: params.limit,
+    per_page: normalizePerPage(params.limit, 36),
     sort: params.sort,
-    q: params.q,
-    category: params.categorySlug?.at(-1),
+    search: params.q,
     brand: params.brand ?? params.filters?.brand?.join(","),
     min_price: params.minPrice,
     max_price: params.maxPrice,
     availability: availability.length > 0 ? availability.join(",") : undefined,
-    section: params.section,
   }
 
   for (const [key, values] of Object.entries(params.filters ?? {})) {
@@ -228,22 +253,41 @@ function buildApiQuery(
   return query
 }
 
+async function fetchLiveProductList(
+  path: string,
+  query: Record<string, string | number | boolean | undefined>
+): Promise<Product[]> {
+  const response = await apiFetch<ProductListResponse>(path, { query })
+  return adaptLiveProductList(extractProductItems(response.data))
+}
+
 /**
  * Unified product query used by listings, search and category routes.
  *
- * - API mode: calls `GET /products` through `apiFetch`.
- * - Mock mode: performs hierarchical category matching, faceted filtering,
- *   free-text search and sorting against the bundled product data.
+ * - Live mode (default): calls Laravel API endpoints.
+ * - Mock mode (development only): filters bundled product data.
  */
 export async function queryProducts(
   params: ProductQueryParams = {}
 ): Promise<Product[]> {
-  if (isApiConfigured()) {
-    const response = await apiFetch<ProductListResponse>("/products", {
-      query: buildApiQuery(params),
-    })
-    const data = response.data
-    return isProductListData(data) ? data.items : data
+  if (!isMockMode()) {
+    const lastSlug = params.categorySlug?.at(-1)
+    const query = buildApiQuery(params)
+
+    if (lastSlug) {
+      return fetchLiveProductList(
+        `/product-categories/${encodeURIComponent(lastSlug)}/products`,
+        query
+      )
+    }
+
+    // NOTE: `section` is not a confirmed backend filter. Callers should use
+    // explicit collection helpers when possible.
+    if (params.section) {
+      query.section = params.section
+    }
+
+    return fetchLiveProductList("/products", query)
   }
 
   let result = products
@@ -261,20 +305,11 @@ export async function queryProducts(
   return applyProductQuery(result, params)
 }
 
-async function fetchProductCollection(
-  path: string,
-  limit?: number
-): Promise<Product[]> {
-  const response = await apiFetch<Product[]>(path, {
-    query: limit !== undefined ? { limit } : undefined,
-  })
-  return response.data
-}
-
 // fetch all products
 export async function getAllProducts(): Promise<Product[]> {
-  if (isApiConfigured()) {
-    return queryProducts({ limit: 100 })
+  if (!isMockMode()) {
+    // Bounded fetch for safety (no 50+ page dumps by default).
+    return queryProducts({ limit: 50 })
   }
   return products
 }
@@ -283,12 +318,13 @@ export async function getAllProducts(): Promise<Product[]> {
 export async function getProductBySlugOrId(
   slugOrId: string
 ): Promise<Product | undefined> {
-  if (isApiConfigured()) {
+  if (!isMockMode()) {
     try {
-      const response = await apiFetch<Product>(
+      const response = await apiFetch<unknown>(
         `/products/${encodeURIComponent(slugOrId)}`
       )
-      return response.data
+      const adapted = adaptLiveProductList([response.data])
+      return adapted[0]
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) return undefined
       throw error
@@ -309,13 +345,32 @@ export async function getRelatedProducts(
   product: Product,
   limit = 5
 ): Promise<Product[]> {
-  if (isApiConfigured()) {
-    const identifier = product.slug ?? String(product.id)
-    const response = await apiFetch<Product[]>(
-      `/products/${encodeURIComponent(identifier)}/related`,
-      { query: { limit } }
-    )
-    return response.data
+  if (!isMockMode()) {
+    const perPage = normalizePerPage(limit + 1, 6)
+    const categorySlug = toSlug(product.subcategory || product.category)
+
+    if (categorySlug) {
+      try {
+        const items = await fetchLiveProductList(
+          `/product-categories/${encodeURIComponent(categorySlug)}/products`,
+          { per_page: perPage }
+        )
+        const filtered = items.filter(
+          (item) => String(item.id) !== String(product.id)
+        )
+        if (filtered.length > 0) return filtered.slice(0, limit)
+      } catch (error) {
+        // If category endpoint is missing/mismatched, fall back to generic products.
+        if (!(error instanceof ApiError) || error.status !== 404) {
+          throw error
+        }
+      }
+    }
+
+    const fallback = await fetchLiveProductList("/products", { per_page: perPage })
+    return fallback
+      .filter((item) => String(item.id) !== String(product.id))
+      .slice(0, limit)
   }
 
   const sameCategory = products.filter(
@@ -352,26 +407,27 @@ export async function getRelatedProducts(
 
 // fetch latest products
 export async function getLatestProducts(): Promise<Product[]> {
-  if (isApiConfigured()) {
-    return fetchProductCollection("/products/latest")
+  if (!isMockMode()) {
+    // TODO(backend): replace with /products/latest or /products?sort=latest when available.
+    return fetchLiveProductList("/products", { per_page: 6 })
   }
   return [...newArrivals]
 }
 
 // fetch exclusive deal products
 export async function getExclusiveDealProducts(): Promise<Product[]> {
-  if (isApiConfigured()) {
-    const deals = await fetchProductCollection("/products/exclusive-deals", 6)
-    return deals.slice(0, 6)
+  if (!isMockMode()) {
+    // TODO(backend): replace with /products/exclusive-deals (or section filter) when available.
+    return (await fetchLiveProductList("/products", { per_page: 6 })).slice(0, 6)
   }
   return [...topDeals].slice(0, 6)
 }
 
 // fetch featured products
 export async function getFeaturedProducts(): Promise<Product[]> {
-  if (isApiConfigured()) {
-    const featured = await fetchProductCollection("/products/featured", 6)
-    return featured.slice(0, 6)
+  if (!isMockMode()) {
+    // TODO(backend): replace with /products/featured when available.
+    return (await fetchLiveProductList("/products", { per_page: 6 })).slice(0, 6)
   }
   return [...featuredProducts].slice(0, 6)
 }
@@ -387,10 +443,12 @@ export async function getProductsByCategory(
 export async function getFlashDealProducts(
   category?: string
 ): Promise<Product[]> {
-  if (isApiConfigured()) {
-    const deals = await fetchProductCollection("/products/flash-deals", 4)
-    if (!category || category.toLowerCase().includes("all")) return deals
-    return deals.filter(
+  if (!isMockMode()) {
+    // TODO(backend): replace with /products/flash-deals when available.
+    const deals = await fetchLiveProductList("/products", { per_page: 6 })
+    const limited = deals.slice(0, 4)
+    if (!category || category.toLowerCase().includes("all")) return limited
+    return limited.filter(
       (product) => product.category.toLowerCase() === category.toLowerCase()
     )
   }

@@ -1,4 +1,4 @@
-import { apiFetch, isApiConfigured } from "./client"
+import { apiFetch, isMockMode } from "./client"
 
 export const CONTACT_SUBJECTS = [
   "Order Support",
@@ -31,17 +31,42 @@ export interface ContactResponse {
 export async function submitContact(
   payload: ContactPayload
 ): Promise<ContactResponse> {
-  if (!isApiConfigured()) {
+  if (isMockMode()) {
     return {
       ticketId: `msg_${Math.random().toString(36).slice(2, 11)}`,
       message: "Thanks! Our team will reply within 24 hours.",
     }
   }
 
-  const response = await apiFetch<ContactResponse>("/contact", {
+  const response = await apiFetch<unknown>("/contact", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      name: payload.fullName,
+      email: payload.email,
+      phone: payload.phone,
+      subject: payload.subject,
+      message: payload.message,
+    }),
   })
 
-  return response.data
+  const data = response.data
+  if (data && typeof data === "object") {
+    const record = data as Record<string, unknown>
+    const ticketId =
+      typeof record.ticketId === "string"
+        ? record.ticketId
+        : typeof record.ticket_id === "string"
+          ? record.ticket_id
+          : `contact_${Date.now().toString(36)}`
+    const message =
+      typeof record.message === "string" && record.message.trim()
+        ? record.message
+        : "Thanks! Our team will reply within 24 hours."
+    return { ticketId, message }
+  }
+
+  return {
+    ticketId: `contact_${Date.now().toString(36)}`,
+    message: "Thanks! Our team will reply within 24 hours.",
+  }
 }

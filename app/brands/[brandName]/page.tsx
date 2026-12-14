@@ -6,6 +6,8 @@ import { brands } from "@/lib/data/brands.data"
 import { notFound } from "next/navigation"
 import { parseFilterParams, toSearchParams } from "@/lib/utils/filter-params"
 
+export const dynamic = "force-dynamic"
+
 interface RouteProps {
   params: Promise<{ brandName: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>

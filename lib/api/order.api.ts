@@ -1,4 +1,4 @@
-import { ApiError, apiFetch, isApiConfigured } from "@/lib/api/client"
+import { ApiError, apiFetch, isMockMode } from "@/lib/api/client"
 import { SITE_CONFIG } from "@/lib/config/site.config"
 import { formatBdt, products } from "@/lib/data/products.data"
 import type { OrderDetails, Product } from "@/lib/data/types"
@@ -525,16 +525,12 @@ function buildMockOrder(
  * Falls back to the local Bangladesh dataset when the API is not configured.
  */
 export async function getShippingZones(): Promise<ShippingZonesResponse> {
-  if (!isApiConfigured()) return FALLBACK_SHIPPING_ZONES
+  if (isMockMode()) return FALLBACK_SHIPPING_ZONES
 
-  const response = await apiFetch<ShippingZonesResponse>("/shipping/zones")
-  const data = response.data
-
-  return {
-    freeShippingThreshold:
-      data.freeShippingThreshold ?? SITE_CONFIG.shipping.freeShippingThreshold,
-    cities: data.cities?.length ? data.cities : BD_SHIPPING_CITIES,
-  }
+  // Live backend currently does not expose /shipping/methods or /shipping/zones
+  // (returns 404 as of this integration). Use local BD delivery config to keep
+  // checkout functional; switch to /shipping/methods once deployed.
+  return FALLBACK_SHIPPING_ZONES
 }
 
 /**
@@ -547,21 +543,36 @@ export async function validateCoupon(
   const code = payload.code.trim().toUpperCase()
   const subtotal = getSubtotalFromItems(payload.items)
 
-  if (isApiConfigured()) {
-    const response = await apiFetch<ApiCouponData>("/coupons/validate", {
-      method: "POST",
-      body: JSON.stringify({ code, subtotal }),
-    })
-    const data = response.data
+  if (!isMockMode()) {
+    try {
+      const response = await apiFetch<ApiCouponData>("/coupons/validate", {
+        method: "POST",
+        body: JSON.stringify({ code, subtotal }),
+      })
+      const data = response.data
+      const discountAmount = typeof data.discountAmount === "number" ? data.discountAmount : 0
+      const valid = discountAmount >= 0 && (data.code ?? code).length > 0
 
-    return {
-      valid: true,
-      code: data.code ?? code,
-      discountAmount: data.discountAmount,
-      message: data.message ?? "Coupon applied",
-      type: data.type,
-      value: data.value,
-      minimumSubtotal: data.minimumSubtotal,
+      return {
+        valid,
+        code: data.code ?? code,
+        discountAmount,
+        message: data.message ?? (valid ? "Coupon applied" : "Invalid coupon code"),
+        type: data.type,
+        value: data.value,
+        minimumSubtotal: data.minimumSubtotal,
+      }
+    } catch (error) {
+      // Backend validation errors (e.g. invalid/expired coupon) should not crash checkout.
+      if (error instanceof ApiError && (error.status === 404 || error.status === 409 || error.status === 422)) {
+        return {
+          valid: false,
+          code,
+          discountAmount: 0,
+          message: error.message || "Invalid coupon code",
+        }
+      }
+      throw error
     }
   }
 
@@ -575,11 +586,12 @@ export async function validateCoupon(
 export async function createOrder(
   payload: CreateOrderPayload
 ): Promise<CreateOrderResponse> {
-  if (isApiConfigured()) {
+  if (!isMockMode()) {
     const response = await apiFetch<ApiCreateOrderData>("/orders", {
       method: "POST",
       body: JSON.stringify(payload),
-      requiresAuth: true,
+      // TODO(backend): enable when /orders requires auth on live.
+      requiresAuth: false,
     })
     const data = response.data
     const orderNumber = data.orderNumber ?? data.orderId
@@ -650,7 +662,8 @@ export async function trackOrder(
 ): Promise<OrderDetails> {
   const normalized = orderNumber.trim().toUpperCase()
 
-  if (isApiConfigured()) {
+  if (!isMockMode()) {
+    // Live mode must never serve mock TC-* orders.
     const response = await apiFetch<OrderDetails>(
       `/orders/track/${encodeURIComponent(normalized)}`,
       { query: phone ? { phone } : undefined }

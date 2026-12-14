@@ -2,10 +2,18 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useState, type KeyboardEvent } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react"
 import { cn } from "cn"
 import {
   FaBolt,
+  FaChevronLeft,
+  FaChevronRight,
   FaCheck,
   FaCheckCircle,
   FaHeadset,
@@ -394,6 +402,11 @@ export default function ProductDetailView({
   const [quantity, setQuantity] = useState(1)
   const [isAdded, setIsAdded] = useState(false)
   const [activeTab, setActiveTab] = useState<DetailTab>("specification")
+  const galleryScrollRef = useRef<HTMLDivElement>(null)
+  const galleryTrackRef = useRef<HTMLDivElement>(null)
+  const [hasGalleryOverflow, setHasGalleryOverflow] = useState(false)
+  const [canScrollGalleryLeft, setCanScrollGalleryLeft] = useState(false)
+  const [canScrollGalleryRight, setCanScrollGalleryRight] = useState(false)
 
   const isOutOfStock = product.stock !== "inStock"
   const saveAmount =
@@ -405,6 +418,43 @@ export default function ProductDetailView({
   const activeImage = gallery[activeImageIndex] ?? product.image
   const emiMonthly = Math.ceil(product.price / 36)
   const stockLabel = getStockLabel(product.stock)
+
+  useLayoutEffect(() => {
+    const galleryElement = galleryScrollRef.current
+    const galleryTrack = galleryTrackRef.current
+    if (!galleryElement || !galleryTrack) return
+
+    const updateScrollState = () => {
+      const maxScrollLeft =
+        galleryElement.scrollWidth - galleryElement.clientWidth
+
+      setHasGalleryOverflow(maxScrollLeft > 1)
+      setCanScrollGalleryLeft(galleryElement.scrollLeft > 1)
+      setCanScrollGalleryRight(
+        maxScrollLeft > 1 && galleryElement.scrollLeft < maxScrollLeft - 1
+      )
+    }
+
+    updateScrollState()
+    galleryElement.addEventListener("scroll", updateScrollState)
+
+    const resizeObserver = new ResizeObserver(updateScrollState)
+    resizeObserver.observe(galleryElement)
+    resizeObserver.observe(galleryTrack)
+
+    return () => {
+      galleryElement.removeEventListener("scroll", updateScrollState)
+      resizeObserver.disconnect()
+    }
+  }, [gallery.length])
+
+  const scrollGallery = (direction: -1 | 1) => {
+    const galleryElement = galleryScrollRef.current
+    galleryElement?.scrollBy({
+      left: direction * Math.max(galleryElement.clientWidth * 0.7, 120),
+      behavior: "smooth",
+    })
+  }
 
   const measurementHighlights = [
     details.measurements.dimensions
@@ -489,30 +539,83 @@ export default function ProductDetailView({
             </div>
 
             {gallery.length > 1 && (
-              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                {gallery.map((image, index) => (
-                  <button
-                    key={image}
+              <div className="mt-3 flex min-w-0 items-center gap-2">
+                {hasGalleryOverflow && (
+                  <Button
                     type="button"
-                    onClick={() => setActiveImageIndex(index)}
-                    aria-label={`View image ${index + 1} of ${gallery.length}`}
-                    aria-pressed={activeImageIndex === index}
-                    className={cn(
-                      "relative size-16 shrink-0 overflow-hidden rounded-lg border-2 bg-muted/40 p-1 transition-colors",
-                      activeImageIndex === index
-                        ? "border-primary"
-                        : "border-border hover:border-primary/50"
-                    )}
+                    variant="outline"
+                    size="icon"
+                    onClick={() => scrollGallery(-1)}
+                    disabled={!canScrollGalleryLeft}
+                    aria-label="Scroll gallery left"
+                    className="size-7 shrink-0 rounded-full border-border/80 bg-background/95 shadow-sm enabled:hover:bg-primary enabled:hover:text-primary-foreground"
                   >
-                    <Image
-                      src={image}
-                      alt={`${product.title} view ${index + 1}`}
-                      width={80}
-                      height={80}
-                      className="h-full w-full object-contain"
+                    <FaChevronLeft className="size-3" />
+                  </Button>
+                )}
+
+                <div className="relative min-w-0 flex-1">
+                  <div
+                    ref={galleryScrollRef}
+                    className="snap-x snap-mandatory overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                  >
+                    <div
+                      ref={galleryTrackRef}
+                      className="inline-flex min-w-max gap-2"
+                    >
+                      {gallery.map((image, index) => (
+                        <button
+                          key={image}
+                          type="button"
+                          onClick={() => setActiveImageIndex(index)}
+                          aria-label={`View image ${index + 1} of ${gallery.length}`}
+                          aria-pressed={activeImageIndex === index}
+                          className={cn(
+                            "relative size-16 shrink-0 snap-start overflow-hidden rounded-lg border-2 bg-muted/40 p-1 transition-colors",
+                            activeImageIndex === index
+                              ? "border-primary"
+                              : "border-border hover:border-primary/50"
+                          )}
+                        >
+                          <Image
+                            src={image}
+                            alt={`${product.title} view ${index + 1}`}
+                            width={80}
+                            height={80}
+                            className="h-full w-full object-contain"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {canScrollGalleryLeft && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 z-10 w-5 bg-gradient-to-r from-card via-card/80 to-transparent"
                     />
-                  </button>
-                ))}
+                  )}
+                  {canScrollGalleryRight && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 right-0 z-10 w-5 bg-gradient-to-l from-card via-card/80 to-transparent"
+                    />
+                  )}
+                </div>
+
+                {hasGalleryOverflow && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={() => scrollGallery(1)}
+                    disabled={!canScrollGalleryRight}
+                    aria-label="Scroll gallery right"
+                    className="size-7 shrink-0 rounded-full border-border/80 bg-background/95 shadow-sm enabled:hover:bg-primary enabled:hover:text-primary-foreground"
+                  >
+                    <FaChevronRight className="size-3" />
+                  </Button>
+                )}
               </div>
             )}
           </div>

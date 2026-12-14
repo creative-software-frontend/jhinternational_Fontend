@@ -2,13 +2,12 @@ import { Suspense } from "react"
 import { ListingBreadcrumb } from "@/components/BreadCrumb"
 import ProductListing from "@/components/ProductListing"
 import { ListingPageSkeleton } from "@/components/skeletons/ListingPageSkeleton"
+import { getCategories } from "@/lib/api/category.api"
 import { queryProducts } from "@/lib/api/product.api"
-import { categories } from "@/lib/data/Categories.data"
-import {
-  findCategoryPathBySlugs,
-  formatSlug,
-} from "@/lib/utils"
+import { findCategoryPathBySlugs, formatSlug } from "@/lib/utils"
 import { parseFilterParams, toSearchParams } from "@/lib/utils/filter-params"
+
+export const dynamic = "force-dynamic"
 
 type CategoryPageProps = {
   params: Promise<{ slug: string[] }>
@@ -21,15 +20,18 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
   const urlParams = toSearchParams(resolvedSearchParams)
   const filters = parseFilterParams(urlParams)
 
-  const productsPromise = queryProducts({
-    categorySlug: slug,
-    q: urlParams.get("q")?.trim() || undefined,
-    sort: urlParams.get("sort") ?? "featured",
-    minPrice: filters.minPrice,
-    maxPrice: filters.maxPrice,
-    availability: filters.values.availability,
-    filters: filters.values,
-  })
+  const [categories, products] = await Promise.all([
+    getCategories(),
+    queryProducts({
+      categorySlug: slug,
+      q: urlParams.get("q")?.trim() || undefined,
+      sort: urlParams.get("sort") ?? "featured",
+      minPrice: filters.minPrice,
+      maxPrice: filters.maxPrice,
+      availability: filters.values.availability,
+      filters: filters.values,
+    }),
+  ])
 
   const categoryPath = findCategoryPathBySlugs(categories, slug)
   const title =
@@ -54,7 +56,7 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
         title={title}
         breadcrumbs={breadcrumbs}
         categorySlug={slug.at(-1)}
-        productsPromise={productsPromise}
+        productsPromise={Promise.resolve(products)}
       />
     </Suspense>
   )

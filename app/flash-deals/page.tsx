@@ -7,6 +7,8 @@ import { FlashProductsListing } from "./FlashProductsListing"
 import { Suspense } from "react"
 import ProductCardSkeleton from "@/components/skeletons/ProductCardSkeleton"
 
+export const dynamic = "force-dynamic"
+
 const categoriesFilter = [
   "All Deals",
   "Graphics Cards",

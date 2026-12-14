@@ -1,5 +1,5 @@
 import { blogPosts } from "../data/blogPosts.data"
-import { ApiError, apiFetch, isApiConfigured } from "./client"
+import { ApiError, apiFetch, isMockMode } from "./client"
 
 export interface BlogPost {
   id: string
@@ -31,7 +31,7 @@ export async function getBlogs(
   const category = params.category?.trim()
   const query = params.q?.trim()
 
-  if (isApiConfigured()) {
+  if (!isMockMode()) {
     const response = await apiFetch<BlogPost[]>("/blogs", {
       query: {
         category: category || undefined,
@@ -65,7 +65,7 @@ export async function getBlogs(
 export async function getBlogBySlug(
   slug: string
 ): Promise<BlogPost | undefined> {
-  if (isApiConfigured()) {
+  if (!isMockMode()) {
     try {
       const response = await apiFetch<BlogPost>(
         `/blogs/${encodeURIComponent(slug)}`

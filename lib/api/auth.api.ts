@@ -1,4 +1,4 @@
-import { ApiError, apiFetch, isApiConfigured } from "./client"
+import { ApiError, apiFetch, isMockMode } from "./client"
 
 export type OtpMode = "login" | "register"
 export type OtpMethod = "mobile" | "email"
@@ -62,17 +62,28 @@ function createMockUserId(): string {
 export async function sendOtp(
   payload: SendOtpPayload
 ): Promise<SendOtpResponse> {
-  if (!isApiConfigured()) {
+  if (isMockMode()) {
     return {
       expiresInSeconds: 120,
       message: "Demo OTP ready (enter any 4 digits).",
     }
   }
 
-  const response = await apiFetch<ApiSendOtpData>("/auth/otp/send", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  })
+  let response;
+  try {
+    response = await apiFetch<ApiSendOtpData>("/auth/otp/send", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      throw new ApiError(
+        501,
+        "OTP authentication endpoint is not available on the server yet. Please contact support or try again later."
+      )
+    }
+    throw error
+  }
   const data = response.data
 
   return {
@@ -90,7 +101,7 @@ export async function sendOtp(
 export async function verifyOtp(
   payload: VerifyOtpPayload
 ): Promise<VerifyOtpResponse> {
-  if (!isApiConfigured()) {
+  if (isMockMode()) {
     return {
       user: {
         id: createMockUserId(),
@@ -101,10 +112,21 @@ export async function verifyOtp(
     }
   }
 
-  const response = await apiFetch<ApiVerifyOtpData>("/auth/otp/verify", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  })
+  let response;
+  try {
+    response = await apiFetch<ApiVerifyOtpData>("/auth/otp/verify", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      throw new ApiError(
+        501,
+        "OTP authentication endpoint is not available on the server yet. Please contact support or try again later."
+      )
+    }
+    throw error
+  }
   const data = response.data
   const accessToken = data.accessToken ?? data.token
 
@@ -123,7 +145,7 @@ export async function verifyOtp(
  * Mock mode has no server session, so it returns `null`.
  */
 export async function getMe(): Promise<AuthUser | null> {
-  if (!isApiConfigured()) return null
+  if (isMockMode()) return null
 
   const response = await apiFetch<AuthUser>("/auth/me", { requiresAuth: true })
   return response.data
@@ -134,7 +156,7 @@ export async function getMe(): Promise<AuthUser | null> {
  * Mock mode is a safe no-op because the local AuthContext clears storage.
  */
 export async function logout(): Promise<void> {
-  if (!isApiConfigured()) return
+  if (isMockMode()) return
 
   await apiFetch<ApiLogoutData>("/auth/logout", {
     method: "POST",

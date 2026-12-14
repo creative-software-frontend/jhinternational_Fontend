@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useState, useCallback, useRef, useEffect, useTransition } from "react"
-import { FaBars, FaChevronLeft, FaChevronRight, FaTimes } from "react-icons/fa"
+import { FaBars, FaChevronRight, FaTimes } from "react-icons/fa"
 
 import {
   Accordion,
@@ -20,7 +20,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { categories, type Category } from "@/lib/data/Categories.data"
+import { categories as staticCategories, type Category } from "@/lib/data/Categories.data"
 import { cn } from "@/lib/utils"
 
 /* ==========================================================================
@@ -260,7 +260,7 @@ function getDropdownWidth(category: Category): number {
    - লেফট/রাইট অ্যারো বাটনে ক্লিক করে স্মুথলি স্ক্রল করা যায়
    - ড্রপডাউন স্ক্রল কন্টেইনারের বাইরে রেন্ডার হওয়ায় কোনো ক্লিপিং হয় না
    ========================================================================== */
-function DesktopCategoryNav() {
+function DesktopCategoryNav({ categories }: { categories: Category[] }) {
   const pathname = usePathname()
 
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -273,8 +273,6 @@ function DesktopCategoryNav() {
     null
   )
   const [dropdownLeft, setDropdownLeft] = useState<number>(0)
-  const [canScrollLeft, setCanScrollLeft] = useState(false)
-  const [canScrollRight, setCanScrollRight] = useState(false)
 
   const clearCloseTimer = useCallback(() => {
     if (closeTimeoutRef.current) {
@@ -289,27 +287,7 @@ function DesktopCategoryNav() {
     }
   }, [clearCloseTimer])
 
-  // স্ক্রল অ্যারো বাটন ভিজিবিলিটি চেক
-  const checkScroll = useCallback(() => {
-    const el = scrollRef.current
-    if (!el) return
-    setCanScrollLeft(el.scrollLeft > 6)
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 6)
-  }, [])
-
-  useEffect(() => {
-    checkScroll()
-    const el = scrollRef.current
-    if (!el) return
-
-    el.addEventListener("scroll", checkScroll, { passive: true })
-    window.addEventListener("resize", checkScroll)
-
-    return () => {
-      el.removeEventListener("scroll", checkScroll)
-      window.removeEventListener("resize", checkScroll)
-    }
-  }, [checkScroll])
+  // Scroll arrows are intentionally omitted to keep the nav stable.
 
   // ড্রপডাউন ক্লোজ হ্যান্ডলার
   const handleClose = useCallback(() => {
@@ -388,19 +366,6 @@ function DesktopCategoryNav() {
     }, 120)
   }
 
-  // বামে স্ক্রল করার ফাংশন
-  const scrollLeftAction = () => {
-    if (!scrollRef.current) return
-    handleClose()
-    scrollRef.current.scrollBy({ left: -260, behavior: "smooth" })
-  }
-
-  // ডানে স্ক্রল করার ফাংশন
-  const scrollRightAction = () => {
-    if (!scrollRef.current) return
-    handleClose()
-    scrollRef.current.scrollBy({ left: 260, behavior: "smooth" })
-  }
 
   return (
     <div
@@ -579,7 +544,7 @@ function MobileCategoryLinks({
 /* ==========================================================================
    ৪. MobileCategoryNav (মোবাইল ড্রয়ার কম্পোনেন্ট)
    ========================================================================== */
-function MobileCategoryNav() {
+function MobileCategoryNav({ categories }: { categories: Category[] }) {
   const [isOpen, setIsOpen] = useState(false)
 
   return (
@@ -638,17 +603,21 @@ function MobileCategoryNav() {
    - ডেস্কটপে: স্মুথ হরাইজন্টাল স্লাইডার উইথ লেফট ও রাইট অ্যারো + ক্যাসকেডিং ৩-লেভেল মেনু
    - মোবাইলে: রেসপনসিভ ক্যাটেগরি ড্রয়ার
    ========================================================================== */
-export default function CategoriesSidebar() {
+export default function CategoriesSidebar({
+  categories = staticCategories,
+}: {
+  categories?: Category[]
+}) {
   return (
     <>
       {/* Desktop view */}
       <div className="hidden w-full min-w-0 items-center md:flex">
-        <DesktopCategoryNav />
+        <DesktopCategoryNav categories={categories} />
       </div>
 
       {/* Mobile view */}
       <div className="md:hidden">
-        <MobileCategoryNav />
+        <MobileCategoryNav categories={categories} />
       </div>
     </>
   )

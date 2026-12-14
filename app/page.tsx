@@ -3,7 +3,6 @@ import BrandsMarquee from "@/components/layout/BrandsMarquee"
 import FeaturedCategories from "@/components/layout/FeaturedCategories"
 import ExclusiveDeals from "@/components/layout/ExclusiveDeals"
 import FeaturedProducts from "@/components/layout/FeaturedProducts"
-import FlashDeals from "@/components/layout/FlashDeals"
 import HeroSection from "@/components/layout/HeroSection"
 import HurryUpDeals from "@/components/layout/HurryUpDeals"
 import LatestProductsSection from "@/components/layout/LatestProductsSection"
@@ -11,10 +10,11 @@ import ValuePillars from "@/components/layout/ValuePillars"
 import {
   getExclusiveDealProducts,
   getFeaturedProducts,
-  getFlashDealProducts,
 } from "@/lib/api/product.api"
 import type { Metadata } from "next"
 import { Suspense } from "react"
+
+export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: "JH International",
@@ -22,12 +22,10 @@ export const metadata: Metadata = {
 }
 
 export default async function Page() {
-  const [flashProducts, exclusiveProducts, featuredProducts] =
-    await Promise.all([
-      getFlashDealProducts(),
-      getExclusiveDealProducts(),
-      getFeaturedProducts(),
-    ])
+  const [exclusiveProducts, featuredProducts] = await Promise.all([
+    getExclusiveDealProducts(),
+    getFeaturedProducts(),
+  ])
   return (
     <>
       <HeroSection />

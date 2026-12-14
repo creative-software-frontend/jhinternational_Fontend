@@ -126,7 +126,7 @@ export default function Footer() {
                     <FaYoutube className="text-lg" />
                   </a>
                 )}
-                {/* {SITE_CONFIG.socialLinks.find(
+                {SITE_CONFIG.socialLinks.find(
                   (item) => item.key === "instagram"
                 ) && (
                   <a
@@ -140,7 +140,7 @@ export default function Footer() {
                   >
                     <FaInstagram className="text-lg" />
                   </a>
-                )} */}
+                )}
                 {SITE_CONFIG.socialLinks.find(
                   (item) => item.key === "linkedin"
                 ) && (

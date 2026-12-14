@@ -15,6 +15,8 @@ import {
   resolveProductDetails,
 } from "@/lib/utils/product-detail"
 
+export const dynamic = "force-dynamic"
+
 type ProductPageProps = {
   params: Promise<{ slug: string }>
 }
