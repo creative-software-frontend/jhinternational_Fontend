@@ -8,6 +8,8 @@ export interface CartItem {
   image: string
   quantity: number
   spec?: string
+  variantId?: string | number
+  variantName?: string
 }
 
 export interface BuyNowProduct {
@@ -17,6 +19,8 @@ export interface BuyNowProduct {
   image: string
   quantity: number
   spec?: string
+  variantId?: string | number
+  variantName?: string
 }
 
 const storageKey = STORAGE_KEYS.CART
@@ -59,6 +63,13 @@ export default function useCartState() {
   }
 
   // (Bulk Add)
+  const matchesCartItem = (
+    item: Pick<CartItem, "id" | "variantId">,
+    product: Pick<CartItem, "id" | "variantId">
+  ) =>
+    String(item.id) === String(product.id) &&
+    String(item.variantId ?? "") === String(product.variantId ?? "")
+
   const addMultipleToCart = (products: Omit<CartItem, "quantity">[]) => {
     if (typeof window === "undefined") return
     try {
@@ -68,8 +79,8 @@ export default function useCartState() {
       const updatedCart = [...currentItems]
 
       products.forEach((product) => {
-        const existingIndex = updatedCart.findIndex(
-          (item) => item.id === product.id
+        const existingIndex = updatedCart.findIndex((item) =>
+          matchesCartItem(item, product)
         )
         if (existingIndex > -1) {
           updatedCart[existingIndex].quantity += 1
@@ -95,7 +106,9 @@ export default function useCartState() {
     const safeQuantity = Number.isFinite(quantity)
       ? Math.max(1, Math.floor(quantity))
       : 1
-    const existingIndex = cartItems.findIndex((item) => item.id === product.id)
+    const existingIndex = cartItems.findIndex((item) =>
+      matchesCartItem(item, product)
+    )
 
     let updatedCart: CartItem[]
     // increase quantity
@@ -113,16 +126,22 @@ export default function useCartState() {
     saveToLocalStorage(updatedCart)
   }
 
-  const removeFromCart = (id: string | number) => {
-    const updatedCart = cartItems.filter((item) => item.id !== id)
+  const removeFromCart = (id: string | number, variantId?: string | number) => {
+    const updatedCart = cartItems.filter(
+      (item) => !matchesCartItem(item, { id, variantId })
+    )
     saveToLocalStorage(updatedCart)
   }
 
   const clearCart = () => saveToLocalStorage([])
 
-  const updateQuantity = (id: string | number, delta: number) => {
+  const updateQuantity = (
+    id: string | number,
+    delta: number,
+    variantId?: string | number
+  ) => {
     const updatedCart = cartItems.map((item) => {
-      if (item.id === id) {
+      if (matchesCartItem(item, { id, variantId })) {
         const newQty = item.quantity + delta
         return newQty > 0 ? { ...item, quantity: newQty } : item
       }

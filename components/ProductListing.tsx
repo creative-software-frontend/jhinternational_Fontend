@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { HiX } from "react-icons/hi"
 import { Product } from "@/lib/data/types"
-import type { ActiveFilters } from "@/lib/types/filter"
+import type { ActiveFilters, FilterGroup } from "@/lib/types/filter"
 import BreadcrumbComponent, { ListingBreadcrumb } from "./BreadCrumb"
 import ProductToolbar from "./listing/ProductToolbar"
 import { ProductGridSkeleton } from "./skeletons/ProductGridSkeleton"
@@ -26,6 +26,7 @@ type ProductListingBaseProps = {
   title: string
   breadcrumbs: ListingBreadcrumb[]
   categorySlug?: string
+  filterGroups?: FilterGroup[]
 } & (
   | { mode?: "default" | "grab"; onSelect?: never }
   | { mode: "build"; onSelect: (product: Product) => void }
@@ -240,7 +241,7 @@ function AsyncProductResults({
 }
 
 export default function ProductListing(props: ProductListingProps) {
-  const { title, breadcrumbs, mode, onSelect, categorySlug } = props
+  const { title, breadcrumbs, mode, onSelect, categorySlug, filterGroups: providedFilterGroups } = props
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
 
   const searchParams = useSearchParams()
@@ -253,8 +254,8 @@ export default function ProductListing(props: ProductListingProps) {
   )
 
   const filterGroups = useMemo(
-    () => getMockFiltersByCategory(activeSlug),
-    [activeSlug]
+    () => providedFilterGroups ?? getMockFiltersByCategory(activeSlug),
+    [providedFilterGroups, activeSlug]
   )
 
   const activeFilters = useMemo(

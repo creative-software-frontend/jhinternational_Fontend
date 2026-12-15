@@ -3,7 +3,6 @@
 import Image from "next/image"
 import Link from "next/link"
 import {
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -398,26 +397,50 @@ export default function ProductDetailView({
   details,
 }: ProductDetailViewProps) {
   const { addToCart, openBuyNow } = useShop()
+  const hasVariants = Array.isArray(product.variants) && product.variants.length > 0
+  const initialVariantId = (() => {
+    if (!hasVariants) return null
+    const inStock = product.variants?.find((v) => v.stockQuantity > 0)
+    return (inStock ?? product.variants?.[0])?.id ?? null
+  })()
+
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [quantity, setQuantity] = useState(1)
   const [isAdded, setIsAdded] = useState(false)
   const [activeTab, setActiveTab] = useState<DetailTab>("specification")
+  const [selectedVariantId, setSelectedVariantId] = useState<string | number | null>(initialVariantId)
   const galleryScrollRef = useRef<HTMLDivElement>(null)
   const galleryTrackRef = useRef<HTMLDivElement>(null)
   const [hasGalleryOverflow, setHasGalleryOverflow] = useState(false)
   const [canScrollGalleryLeft, setCanScrollGalleryLeft] = useState(false)
   const [canScrollGalleryRight, setCanScrollGalleryRight] = useState(false)
 
-  const isOutOfStock = product.stock !== "inStock"
+  const selectedVariant = hasVariants
+    ? product.variants?.find((v) => String(v.id) === String(selectedVariantId)) ?? product.variants?.[0]
+    : undefined
+  const activePrice = selectedVariant?.price ?? product.price
+  const activeOldPrice = selectedVariant && selectedVariant.price !== product.price ? undefined : product.oldPrice
+  const activeSku = selectedVariant?.sku ?? product.sku ?? details.sku
+
+  const isOutOfStock = selectedVariant
+    ? selectedVariant.stockQuantity <= 0
+    : product.stock !== "inStock"
   const saveAmount =
-    product.oldPrice && product.oldPrice > product.price
-      ? product.oldPrice - product.price
+    activeOldPrice && activeOldPrice > activePrice
+      ? activeOldPrice - activePrice
       : 0
   const reviewCount = getProductReviewCount(product)
-  const gallery = details.gallery
+  const baseGallery = details.gallery.length > 0 ? details.gallery : [product.image]
+  const gallery = selectedVariant?.image
+    ? [selectedVariant.image, ...baseGallery.filter((img) => img !== selectedVariant.image)]
+    : baseGallery
   const activeImage = gallery[activeImageIndex] ?? product.image
-  const emiMonthly = Math.ceil(product.price / 36)
-  const stockLabel = getStockLabel(product.stock)
+  const emiMonthly = Math.ceil(activePrice / 36)
+  const stockLabel = selectedVariant
+    ? selectedVariant.stockQuantity > 0
+      ? "In Stock"
+      : "Out of Stock"
+    : getStockLabel(product.stock)
 
   useLayoutEffect(() => {
     const galleryElement = galleryScrollRef.current
@@ -479,14 +502,16 @@ export default function ProductDetailView({
       {
         id: product.id,
         name: product.title,
-        price: product.price,
-        image: product.image,
-        spec: product.specs[0],
+        price: activePrice,
+        image: selectedVariant?.image || product.image,
+        spec: selectedVariant?.name || product.specs[0],
+        variantId: selectedVariant?.id,
+        variantName: selectedVariant?.name,
       },
       quantity
     )
     setIsAdded(true)
-    toast.success(`${product.title} added to cart`)
+    toast.success(`${product.title}${selectedVariant ? ` (${selectedVariant.name})` : ""} added to cart`)
     window.setTimeout(() => setIsAdded(false), 1500)
   }
 
@@ -496,9 +521,11 @@ export default function ProductDetailView({
     openBuyNow({
       id: product.id,
       name: product.title,
-      price: product.price,
-      image: product.image,
-      spec: product.specs[0],
+      price: activePrice,
+      image: selectedVariant?.image || product.image,
+      spec: selectedVariant?.name || product.specs[0],
+      variantId: selectedVariant?.id,
+      variantName: selectedVariant?.name,
     })
   }
 
@@ -654,7 +681,7 @@ export default function ProductDetailView({
                 Stock: {stockLabel}
               </Badge>
               <Badge variant="outline">PID: {product.id}</Badge>
-              <Badge variant="outline">SKU: {details.sku}</Badge>
+              <Badge variant="outline">SKU: {activeSku}</Badge>
               <Badge variant="outline">Brand: {product.brand}</Badge>
               <Badge variant="outline">Model: {details.model}</Badge>
               <Badge variant="outline">Warranty: {details.warranty}</Badge>
@@ -688,6 +715,46 @@ export default function ProductDetailView({
               </div>
             )}
 
+            {hasVariants && (
+              <div className="mt-4">
+                <p className="text-xs font-bold tracking-wide text-foreground uppercase">
+                  Select Variant
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {product.variants?.map((variant) => {
+                    const isSelected = String(variant.id) === String(selectedVariant?.id)
+                    const variantOutOfStock = variant.stockQuantity <= 0
+                    return (
+                      <button
+                        key={String(variant.id)}
+                        type="button"
+                        onClick={() => {
+                          setSelectedVariantId(variant.id)
+                          setActiveImageIndex(0)
+                          setQuantity(1)
+                        }}
+                        className={cn(
+                          "rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors",
+                          isSelected
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-background text-foreground hover:border-primary/50",
+                          variantOutOfStock && !isSelected && "opacity-70"
+                        )}
+                        aria-pressed={isSelected}
+                        aria-label={`Select variant ${variant.name}`}
+                      >
+                        <span className="block">{variant.name}</span>
+                        <span className="mt-0.5 block text-[10px] font-medium text-muted-foreground">
+                          {formatBdt(variant.price)}
+                          {variantOutOfStock ? " • Out of stock" : ` • ${variant.stockQuantity} in stock`}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-border bg-surface-container-low p-3">
                 <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
@@ -695,14 +762,14 @@ export default function ProductDetailView({
                 </span>
                 <div className="mt-1 flex flex-wrap items-baseline gap-2">
                   <span className="text-2xl font-black text-primary">
-                    {formatBdt(product.price)}
+                    {formatBdt(activePrice)}
                   </span>
-                  {saveAmount > 0 && product.oldPrice && (
+                  {saveAmount > 0 && activeOldPrice && (
                     <span className="text-xs text-muted-foreground line-through">
-                      {formatBdt(product.oldPrice)}
+                      {formatBdt(activeOldPrice)}
                     </span>
                   )}
-                  {product.discount > 0 && (
+                  {product.discount > 0 && !selectedVariant && (
                     <Badge className="bg-primary text-primary-foreground">
                       -{product.discount}%
                     </Badge>

@@ -22,6 +22,68 @@ import {
 } from "@/components/ui/sheet"
 import { categories as staticCategories, type Category } from "@/lib/data/Categories.data"
 import { cn } from "@/lib/utils"
+import type { IconType } from "react-icons"
+import {
+  FaBolt,
+  FaCamera,
+  FaDesktop,
+  FaGamepad,
+  FaHdd,
+  FaHeadphones,
+  FaKeyboard,
+  FaLaptop,
+  FaMemory,
+  FaMicrochip,
+  FaMobileAlt,
+  FaNetworkWired,
+  FaPrint,
+  FaServer,
+  FaTag,
+  FaTv,
+  FaWifi,
+} from "react-icons/fa"
+
+const ICON_BY_SLUG: Record<string, IconType> = {
+  laptops: FaLaptop,
+  laptop: FaLaptop,
+  desktops: FaDesktop,
+  desktop: FaDesktop,
+  "computer-components": FaMicrochip,
+  components: FaMicrochip,
+  processors: FaMicrochip,
+  processor: FaMicrochip,
+  motherboard: FaMicrochip,
+  motherboards: FaMicrochip,
+  "graphics-cards": FaGamepad,
+  ram: FaMemory,
+  "power-supply": FaBolt,
+  "power-supplies": FaBolt,
+  "cpu-cooler": FaServer,
+  "cpu-coolers": FaServer,
+  "pc-case": FaDesktop,
+  cases: FaDesktop,
+  ssd: FaHdd,
+  "storage-devices": FaHdd,
+  monitors: FaTv,
+  monitor: FaTv,
+  accessories: FaKeyboard,
+  keyboards: FaKeyboard,
+  keyboard: FaKeyboard,
+  networking: FaNetworkWired,
+  cameras: FaCamera,
+  "cc-camera": FaCamera,
+  "dvr-nvr": FaCamera,
+  ups: FaBolt,
+  "cables-connectors": FaWifi,
+  gadgets: FaMobileAlt,
+  "phone-tab": FaMobileAlt,
+  "office-equipments": FaPrint,
+  headphones: FaHeadphones,
+}
+
+function getCategoryIcon(category: Category): IconType {
+  return category.icon ?? ICON_BY_SLUG[category.slug.toLowerCase()] ?? FaTag
+}
 
 /* ==========================================================================
    ১. CascadingSubMenu (ডেস্কটপ মাল্টি-লেভেল ৩-কলাম ফ্লাইআউট মেনু)
@@ -269,9 +331,6 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
   const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   const [activeCategory, setActiveCategory] = useState<Category | null>(null)
-  const [hoveredCategoryId, setHoveredCategoryId] = useState<string | null>(
-    null
-  )
   const [dropdownLeft, setDropdownLeft] = useState<number>(0)
 
   const clearCloseTimer = useCallback(() => {
@@ -293,14 +352,11 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
   const handleClose = useCallback(() => {
     clearCloseTimer()
     setActiveCategory(null)
-    setHoveredCategoryId(null)
   }, [clearCloseTimer])
 
   // ক্যাটেগরি আইটেমে মাউস প্রবেশ করলে
   const handleMouseEnterItem = (category: Category) => {
     clearCloseTimer()
-
-    setHoveredCategoryId(category.id)
 
     if (!category.children || category.children.length === 0) {
       setActiveCategory(null)
@@ -348,7 +404,6 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
     clearCloseTimer()
     closeTimeoutRef.current = setTimeout(() => {
       setActiveCategory(null)
-      setHoveredCategoryId(null)
     }, 120)
   }
 
@@ -362,7 +417,6 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
     clearCloseTimer()
     closeTimeoutRef.current = setTimeout(() => {
       setActiveCategory(null)
-      setHoveredCategoryId(null)
     }, 120)
   }
 
@@ -395,7 +449,6 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
         className="flex w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto scroll-smooth px-1 py-1 whitespace-nowrap [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         {categories.map((category) => {
-          const isHovered = hoveredCategoryId === category.id
           const isOpen = activeCategory?.id === category.id
 
           return (
@@ -481,7 +534,7 @@ function MobileCategoryLinks({
       className="w-full overflow-visible rounded-none border-0"
     >
       {items.map((category) => {
-        const Icon = category.icon
+        const Icon = getCategoryIcon(category)
         const hasChildren = Boolean(
           category.children && category.children.length > 0
         )

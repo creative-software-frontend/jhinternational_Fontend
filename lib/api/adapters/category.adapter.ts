@@ -32,6 +32,7 @@ export interface LiveCategoryDto {
   sort_order?: number | null
   children?: LiveCategoryDto[]
   product_count?: number | null
+  products_count?: number | null
 }
 
 const ICON_BY_SLUG: Record<string, IconType> = {
@@ -82,14 +83,19 @@ export function adaptLiveCategory(dto: LiveCategoryDto): Category {
     ? dto.children.map(adaptLiveCategory)
     : undefined
 
+  const count =
+    typeof dto.products_count === "number"
+      ? dto.products_count
+      : typeof dto.product_count === "number"
+        ? dto.product_count
+        : undefined
   return {
     id: String(dto.id),
     name: String(dto.name ?? slug),
     slug,
     icon: pickIcon(slug),
     image: dto.cover_image ?? dto.image ?? undefined,
-    productCount:
-      typeof dto.product_count === "number" ? dto.product_count : undefined,
+    productCount: count,
     children: children && children.length > 0 ? children : undefined,
   }
 }

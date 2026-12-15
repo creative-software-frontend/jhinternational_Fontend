@@ -3,6 +3,7 @@ import { ListingBreadcrumb } from "@/components/BreadCrumb"
 import ProductListing from "@/components/ProductListing"
 import { ListingPageSkeleton } from "@/components/skeletons/ListingPageSkeleton"
 import { getCategories } from "@/lib/api/category.api"
+import { getFiltersByCategory } from "@/lib/api/filter.api"
 import { queryProducts } from "@/lib/api/product.api"
 import { findCategoryPathBySlugs, formatSlug } from "@/lib/utils"
 import { parseFilterParams, toSearchParams } from "@/lib/utils/filter-params"
@@ -20,7 +21,7 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
   const urlParams = toSearchParams(resolvedSearchParams)
   const filters = parseFilterParams(urlParams)
 
-  const [categories, products] = await Promise.all([
+  const [categories, products, filterGroups] = await Promise.all([
     getCategories(),
     queryProducts({
       categorySlug: slug,
@@ -31,6 +32,7 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
       availability: filters.values.availability,
       filters: filters.values,
     }),
+    getFiltersByCategory(slug.at(-1)),
   ])
 
   const categoryPath = findCategoryPathBySlugs(categories, slug)
@@ -57,6 +59,7 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
         breadcrumbs={breadcrumbs}
         categorySlug={slug.at(-1)}
         productsPromise={Promise.resolve(products)}
+        filterGroups={filterGroups}
       />
     </Suspense>
   )

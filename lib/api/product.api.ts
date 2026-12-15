@@ -341,14 +341,54 @@ export async function getProductBySlugOrId(
 }
 
 // fetch related products, prioritising the same category then the same brand
+export async function searchProducts(
+  query: string,
+  params: Omit<ProductQueryParams, "q"> = {}
+): Promise<Product[]> {
+  const q = query.trim()
+  if (isMockMode()) {
+    return filterByCategory(
+      applyProductQuery(products, { ...params, q: q || undefined }),
+      params.categorySlug ?? []
+    )
+  }
+  if (!q) return queryProducts(params)
+
+  // Live /search?q=a was observed to redirect (302) on current server; require >=2 chars
+  // to avoid broken redirects while keeping normal searches on the real endpoint.
+  if (q.length < 2) {
+    return queryProducts({ ...params, q })
+  }
+
+  const { search, ...rest } = buildApiQuery({ ...params, q })
+  void search
+  return fetchLiveProductList("/search", { ...rest, q })
+}
+
 export async function getRelatedProducts(
   product: Product,
   limit = 5
 ): Promise<Product[]> {
   if (!isMockMode()) {
     const perPage = normalizePerPage(limit + 1, 6)
-    const categorySlug = toSlug(product.subcategory || product.category)
 
+    // Prefer the dedicated related endpoint when available.
+    if (product.slug) {
+      try {
+        const items = await fetchLiveProductList(
+          `/products/${encodeURIComponent(product.slug)}/related`,
+          { per_page: perPage }
+        )
+        const filtered = items.filter(
+          (item) => String(item.id) !== String(product.id)
+        )
+        if (filtered.length > 0) return filtered.slice(0, limit)
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 404) throw error
+      }
+    }
+
+    const categorySlug = toSlug(product.subcategory || product.category)
     if (categorySlug) {
       try {
         const items = await fetchLiveProductList(
@@ -408,8 +448,7 @@ export async function getRelatedProducts(
 // fetch latest products
 export async function getLatestProducts(): Promise<Product[]> {
   if (!isMockMode()) {
-    // TODO(backend): replace with /products/latest or /products?sort=latest when available.
-    return fetchLiveProductList("/products", { per_page: 6 })
+    return fetchLiveProductList("/products/latest", { per_page: 6 })
   }
   return [...newArrivals]
 }
@@ -417,8 +456,9 @@ export async function getLatestProducts(): Promise<Product[]> {
 // fetch exclusive deal products
 export async function getExclusiveDealProducts(): Promise<Product[]> {
   if (!isMockMode()) {
-    // TODO(backend): replace with /products/exclusive-deals (or section filter) when available.
-    return (await fetchLiveProductList("/products", { per_page: 6 })).slice(0, 6)
+    return (
+      await fetchLiveProductList("/products/exclusive-deals", { per_page: 6 })
+    ).slice(0, 6)
   }
   return [...topDeals].slice(0, 6)
 }
@@ -426,8 +466,10 @@ export async function getExclusiveDealProducts(): Promise<Product[]> {
 // fetch featured products
 export async function getFeaturedProducts(): Promise<Product[]> {
   if (!isMockMode()) {
-    // TODO(backend): replace with /products/featured when available.
-    return (await fetchLiveProductList("/products", { per_page: 6 })).slice(0, 6)
+    return (await fetchLiveProductList("/products/featured", { per_page: 6 })).slice(
+      0,
+      6
+    )
   }
   return [...featuredProducts].slice(0, 6)
 }

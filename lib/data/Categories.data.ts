@@ -20,7 +20,7 @@ export interface Category {
   id: string
   name: string
   slug: string
-  icon: IconType
+  icon?: IconType
   productCount?: number
   image?: string
   children?: Category[]

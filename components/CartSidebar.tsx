@@ -139,7 +139,7 @@ export default function CartSidebar() {
             ) : (
               cartItems.map((item) => (
                 <Card
-                  key={item.id}
+                  key={`${item.id}-${item.variantId ?? "base"}`}
                   size="sm"
                   className="m-2 flex-row items-center gap-3 rounded-xl bg-background/50 p-3 shadow-none transition-colors hover:bg-background"
                 >
@@ -154,14 +154,21 @@ export default function CartSidebar() {
                   </div>
                   <CardContent className="min-w-0 flex-1 p-0">
                     <div className="flex items-start justify-between gap-1">
-                      <h4 className="font-heading text-xs font-bold text-wrap text-foreground">
-                        {item.name}
-                      </h4>
+                      <div className="min-w-0">
+                        <h4 className="font-heading text-xs font-bold text-wrap text-foreground">
+                          {item.name}
+                        </h4>
+                        {item.variantName && (
+                          <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">
+                            Variant: {item.variantName}
+                          </p>
+                        )}
+                      </div>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon-xs"
-                        onClick={() => removeFromCart(item.id)}
+                        onClick={() => removeFromCart(item.id, item.variantId)}
                         aria-label={`Remove ${item.name} from cart`}
                         className="text-muted-foreground hover:text-destructive"
                       >
@@ -180,7 +187,7 @@ export default function CartSidebar() {
                           type="button"
                           variant="ghost"
                           size="icon-xs"
-                          onClick={() => updateQuantity(item.id, -1)}
+                          onClick={() => updateQuantity(item.id, -1, item.variantId)}
                           aria-label={`Decrease quantity of ${item.name}`}
                           className="rounded-none text-muted-foreground hover:text-foreground"
                         >
@@ -193,7 +200,7 @@ export default function CartSidebar() {
                           type="button"
                           variant="ghost"
                           size="icon-xs"
-                          onClick={() => updateQuantity(item.id, 1)}
+                          onClick={() => updateQuantity(item.id, 1, item.variantId)}
                           aria-label={`Increase quantity of ${item.name}`}
                           className="rounded-none text-muted-foreground hover:text-foreground"
                         >

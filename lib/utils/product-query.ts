@@ -28,6 +28,10 @@ const AVAILABILITY_TO_STOCK: Record<string, StockStatus> = {
   preOrder: "preOrder",
   upComing: "upComing",
   outOfStock: "outOfStock",
+  "in stock": "inStock",
+  "out of stock": "outOfStock",
+  "pre-order": "preOrder",
+  "pre order": "preOrder",
 }
 
 /** Lowercases and strips punctuation/spaces so values compare predictably. */

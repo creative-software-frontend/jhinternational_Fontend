@@ -5,12 +5,14 @@ import { adaptLiveCategory, adaptLiveCategoryList } from "./adapters/category.ad
 export async function getCategories(): Promise<Category[]> {
   if (isMockMode()) return staticCategories
 
-  const response = await apiFetch<unknown>("/product-categories")
+  const response = await apiFetch<unknown>("/product-categories", {
+    query: { with_counts: 1 },
+    next: { revalidate: 60 },
+  })
   const items = Array.isArray(response.data)
     ? response.data
     : (response.data as { data?: unknown[] } | null)?.data ?? response.data
-  const adapted = adaptLiveCategoryList(items)
-  return adapted.length > 0 ? adapted : staticCategories
+  return adaptLiveCategoryList(items)
 }
 
 export async function getCategoryBySlug(slug: string): Promise<Category | null> {

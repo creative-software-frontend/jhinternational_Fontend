@@ -1,3 +1,4 @@
+import { getBuilderComponents } from "@/lib/api/builder.api"
 import { getProductsByCategory } from "@/lib/api/product.api"
 import { PC_CATEGORIES } from "@/lib/data/Categories.data"
 import ChooseComponentClient from "./ChooseComponentClient"
@@ -12,7 +13,12 @@ export default async function ChooseComponentPage({
   const matchedCategory = PC_CATEGORIES.find((item) => item.id === category)
   const productSlug = matchedCategory?.slug ?? category
 
-  const productsPromise = getProductsByCategory([productSlug])
+  // Prefer builder components endpoint when it returns real products; fall back to category products.
+  const builderProducts = await getBuilderComponents("pc", productSlug)
+  const productsPromise =
+    builderProducts.length > 0
+      ? Promise.resolve(builderProducts)
+      : getProductsByCategory([productSlug])
 
   return (
     <ChooseComponentClient

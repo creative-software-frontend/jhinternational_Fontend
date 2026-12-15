@@ -13,6 +13,21 @@ import AuthModal from "@/components/modal/AuthModal"
 import { AuthProvider } from "@/context/AuthContext"
 import BottomNav from "@/components/BottomNav"
 import FloatingActionButtons from "@/components/FloatingActionButtons"
+import { getCategories } from "@/lib/api/category.api"
+import type { Category } from "@/lib/data/Categories.data"
+
+function stripCategoryIcons(categories: Category[]): Category[] {
+  return categories.map((category) => {
+    const { icon, children, ...rest } = category
+    void icon
+    return {
+      ...rest,
+      ...(children && children.length > 0
+        ? { children: stripCategoryIcons(children) }
+        : {}),
+    }
+  })
+}
 
 // const dmSansHeading = DM_Sans({
 //   subsets: ["latin"],
@@ -81,7 +96,7 @@ export const metadata: Metadata = {
       "Discover premium computer hardware, custom PC builds, and tech accessories with trusted support and fast delivery across Bangladesh.",
     images: [
       {
-        url: "/icon.png",
+        url: "/images/icon.png",
         width: 512,
         height: 512,
         alt: SITE_CONFIG.name,
@@ -93,15 +108,22 @@ export const metadata: Metadata = {
     title: `${SITE_CONFIG.name} | PC Builder & Computer Store in Bangladesh`,
     description:
       "Build your dream PC with high-performance components and genuine tech products from Bangladesh's trusted computer store.",
-    images: ["/icon.png"],
+    images: ["/images/icon.png"],
   },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const categories = await getCategories()
+    .then((items) => stripCategoryIcons(items))
+    .catch((error) => {
+      console.error("[layout] Failed to load categories:", error)
+      return undefined
+    })
+
   return (
     <html
       lang="en"
@@ -117,7 +139,7 @@ export default function RootLayout({
       <body>
         <AuthProvider>
           <ShopProvider>
-            <LayoutWrapper>{children}</LayoutWrapper>
+            <LayoutWrapper categories={categories}>{children}</LayoutWrapper>
             <CartSidebar />
             <BottomNav />
             <FloatingActionButtons />

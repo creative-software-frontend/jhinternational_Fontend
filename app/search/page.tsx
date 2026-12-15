@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import ProductListing from "@/components/ProductListing"
 import { ListingPageSkeleton } from "@/components/skeletons/ListingPageSkeleton"
-import { queryProducts } from "@/lib/api/product.api"
+import { getFiltersByCategory } from "@/lib/api/filter.api"
+import { searchProducts } from "@/lib/api/product.api"
 import { SITE_CONFIG } from "@/lib/config/site.config"
 import { parseFilterParams, toSearchParams } from "@/lib/utils/filter-params"
 
@@ -32,14 +33,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const filters = parseFilterParams(urlParams)
   const query = urlParams.get("q")?.trim() ?? ""
 
-  const productsPromise = queryProducts({
-    q: query || undefined,
-    sort: urlParams.get("sort") ?? "featured",
-    minPrice: filters.minPrice,
-    maxPrice: filters.maxPrice,
-    availability: filters.values.availability,
-    filters: filters.values,
-  })
+  const [products, filterGroups] = await Promise.all([
+    searchProducts(query, {
+      sort: urlParams.get("sort") ?? "featured",
+      minPrice: filters.minPrice,
+      maxPrice: filters.maxPrice,
+      availability: filters.values.availability,
+      filters: filters.values,
+    }),
+    getFiltersByCategory(undefined),
+  ])
 
   const title = query ? `Search results for "${query}"` : "Search Products"
 
@@ -48,7 +51,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <ProductListing
         title={title}
         breadcrumbs={[{ name: "Search", url: "/search", active: true }]}
-        productsPromise={productsPromise}
+        productsPromise={Promise.resolve(products)}
+        filterGroups={filterGroups}
       />
     </Suspense>
   )

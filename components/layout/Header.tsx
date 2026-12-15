@@ -35,6 +35,7 @@ import LogoImage from "@/public/images/logo.png"
 import { useAuth } from "@/context/AuthContext"
 import { logout as logoutSession } from "@/lib/api/auth.api"
 import { LuGift } from "react-icons/lu"
+import type { Category } from "@/lib/data/Categories.data"
 
 // const trendingKeywords: string[] = [
 //   "RTX 4080 Super",
@@ -43,7 +44,7 @@ import { LuGift } from "react-icons/lu"
 //   "64GB DDR5",
 // ]
 
-export default function Header() {
+export default function Header({ categories }: { categories?: Category[] }) {
   const { user, openLoginModal, logout } = useAuth()
 
   const initials =
@@ -363,7 +364,7 @@ export default function Header() {
         <div className="mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center">
             {/* Categories Navigation Bar (Desktop & Mobile) */}
-            <CategoriesSidebar />
+            <CategoriesSidebar categories={categories} />
           </div>
         </div>
       </div>

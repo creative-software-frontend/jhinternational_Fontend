@@ -13,6 +13,23 @@ export interface ProductSpecGroup {
   items: ProductSpecItem[]
 }
 
+export interface ProductVariant {
+  id: number | string
+  name: string
+  options: Record<string, string>
+  sku?: string | null
+  price: number
+  stockQuantity: number
+  image?: string | null
+}
+
+export interface ProductSpecListItem {
+  name: string
+  slug: string
+  value: string | string[]
+  unit?: string | null
+}
+
 export interface ProductMeasurement {
   dimensions?: string
   weight?: string
@@ -65,6 +82,11 @@ export interface Product {
   specGroups?: ProductSpecGroup[]
   faqs?: ProductFaq[]
   reviews?: ProductReview[]
+  productType?: "single" | "variant" | string
+  stockQuantity?: number
+  variants?: ProductVariant[]
+  specList?: ProductSpecListItem[]
+  priceRange?: string
 }
 
 export interface Brand {
@@ -75,6 +97,7 @@ export interface Brand {
   productCount: number
   category: string
   featured?: boolean
+  bannerImage?: string
 }
 
 export interface OrderItem {

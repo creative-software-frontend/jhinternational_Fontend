@@ -16,13 +16,22 @@ export interface LiveProductSpecification {
   sort_order?: number
 }
 
+export interface LiveProductSpecListItem {
+  name?: string
+  slug?: string
+  value?: string | string[] | null
+  unit?: string | null
+}
+
 export interface LiveProductVariant {
-  id?: number
+  id?: number | string
   product_id?: number
   name?: string
-  sku?: string
+  sku?: string | null
   price?: number | string | null
-  stock_quantity?: number
+  stock_quantity?: number | string | null
+  image?: string | null
+  options?: Record<string, unknown> | null
   attributes?: Record<string, unknown> | null
 }
 
@@ -33,9 +42,9 @@ export interface LiveProductDto {
   slug?: string
   sku?: string | null
   badge?: string | null
-  category?: string | null
-  subcategory?: string | null
-  brand?: string | null
+  category?: string | { name?: string; slug?: string } | null
+  subcategory?: string | { name?: string; slug?: string } | null
+  brand?: string | { name?: string; slug?: string } | null
   section?: string | null
   sections?: ProductSection[]
   short_description?: string | null
@@ -44,14 +53,17 @@ export interface LiveProductDto {
   compare_price?: number | string | null
   discount_percent?: number | string | null
   discount?: number | string | null
+  price_range?: string | null
   stock_quantity?: number | string | null
   in_stock?: boolean
+  availability?: string | null
   stock?: StockStatus
   product_type?: string | null
   is_featured?: boolean
   free_shipping?: boolean
   image?: string | null
   gallery?: string[] | null
+  gallery_images?: string[] | null
   rating?: number | string | null
   reviews_count?: number | string | null
   reviewsCount?: number | string | null
@@ -62,11 +74,13 @@ export interface LiveProductDto {
   warranty?: string | null
   model?: string | null
   specifications?: LiveProductSpecification[] | null
+  spec_list?: LiveProductSpecListItem[] | null
   variants?: LiveProductVariant[] | null
   created_at?: string
   // Allow already-normalized product pass-through.
   specs?: string[]
   specGroups?: ProductSpecGroup[]
+  specList?: Product["specList"]
   faqs?: ProductFaq[]
   reviews?: ProductReview[]
   measurements?: Product["measurements"]
@@ -121,6 +135,47 @@ function decodeHtmlEntities(value: string): string {
     .replace(/&#39;/gi, "'")
 }
 
+function nameFromValue(value: unknown): string {
+  if (typeof value === "string") return value.trim()
+  if (isRecord(value)) {
+    const name = toStringOrEmpty(value.name)
+    if (name) return name
+    const slug = toStringOrEmpty(value.slug)
+    if (slug) return slugToLabel(slug)
+  }
+  return ""
+}
+
+function normalizeAvailabilityLabel(value: string): StockStatus | null {
+  const t = value.trim().toLowerCase()
+  if (!t) return null
+  if (t === "in stock" || t === "instock" || t === "in_stock") return "inStock"
+  if (t === "out of stock" || t === "outofstock" || t === "out_of_stock") return "outOfStock"
+  if (t === "pre-order" || t === "pre order" || t === "preorder" || t === "pre_order") return "preOrder"
+  if (t === "upcoming" || t === "up_coming" || t === "up coming") return "upComing"
+  return null
+}
+
+function formatSpecValue(value: unknown, unit?: string | null): string {
+  let base = ""
+  if (Array.isArray(value)) {
+    base = value
+      .map((v) => (typeof v === "string" ? v.trim() : String(v ?? "").trim()))
+      .filter(Boolean)
+      .join(", ")
+  } else if (typeof value === "string") {
+    base = value.trim()
+  } else if (value !== null && value !== undefined) {
+    base = String(value).trim()
+  }
+  if (!base) return ""
+  const u = typeof unit === "string" ? unit.trim() : ""
+  if (u && !base.toLowerCase().endsWith(u.toLowerCase())) {
+    return `${base} ${u}`
+  }
+  return base
+}
+
 export function stripHtmlToParagraphs(input: unknown): string {
   if (typeof input !== "string") return ""
   const raw = input.trim()
@@ -147,6 +202,8 @@ function normalizeStock(raw: LiveProductDto): StockStatus {
   if (raw.stock === "inStock" || raw.stock === "outOfStock" || raw.stock === "upComing" || raw.stock === "preOrder") {
     return raw.stock
   }
+  const availability = typeof raw.availability === "string" ? normalizeAvailabilityLabel(raw.availability) : null
+  if (availability) return availability
   if (typeof raw.in_stock === "boolean") {
     return raw.in_stock ? "inStock" : "outOfStock"
   }
@@ -174,7 +231,47 @@ function normalizeSections(raw: LiveProductDto): ProductSection[] {
   return Array.from(new Set(sections))
 }
 
-function buildSpecs(raw: LiveProductDto): string[] {
+function normalizeSpecList(raw: LiveProductDto): Product["specList"] {
+  if (Array.isArray(raw.specList) && raw.specList.length > 0) {
+    const cleaned = raw.specList
+      .map((item) => {
+        const name = toStringOrEmpty(item?.name)
+        const slug = toStringOrEmpty(item?.slug) || toStringOrEmpty(item?.name).toLowerCase().replace(/[^a-z0-9]+/g, "-")
+        const value = item?.value
+        if (!name || value === undefined || value === null) return null
+        const normalizedValue = Array.isArray(value)
+          ? value.map((v) => String(v).trim()).filter(Boolean)
+          : String(value).trim()
+        if (Array.isArray(normalizedValue) ? normalizedValue.length === 0 : !normalizedValue) return null
+        return {
+          name,
+          slug,
+          value: normalizedValue,
+          unit: item?.unit ?? null,
+        }
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+    return cleaned.length > 0 ? cleaned : undefined
+  }
+
+  if (!Array.isArray(raw.spec_list) || raw.spec_list.length === 0) return undefined
+  const cleaned = raw.spec_list
+    .map((item) => {
+      const name = toStringOrEmpty(item?.name)
+      const slug = toStringOrEmpty(item?.slug) || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+      const formatted = formatSpecValue(item?.value, item?.unit)
+      if (!name || !formatted) return null
+      const rawValue = item?.value
+      const value = Array.isArray(rawValue)
+        ? rawValue.map((v) => String(v).trim()).filter(Boolean)
+        : formatted
+      return { name, slug, value, unit: item?.unit ?? null }
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+  return cleaned.length > 0 ? cleaned : undefined
+}
+
+function buildSpecs(raw: LiveProductDto, specList?: Product["specList"]): string[] {
   if (Array.isArray(raw.specs)) {
     const cleaned = raw.specs.map((s) => String(s).trim()).filter(Boolean)
     if (cleaned.length > 0) return cleaned
@@ -187,28 +284,34 @@ function buildSpecs(raw: LiveProductDto): string[] {
     specs.push(short.length > 120 ? `${short.slice(0, 117)}...` : short)
   }
 
-  const brand = toStringOrEmpty(raw.brand)
-  const category = toStringOrEmpty(raw.category)
-  const subcategory = toStringOrEmpty(raw.subcategory)
+  const brand = nameFromValue(raw.brand)
+  const category = nameFromValue(raw.category)
+  const subcategory = nameFromValue(raw.subcategory)
   if (brand) specs.push(`Brand: ${brand}`)
   if (subcategory || category) specs.push(`Category: ${subcategory || category}`)
 
-  // If structured specs exist, surface the first few as quick highlights.
-  if (Array.isArray(raw.specifications)) {
+  // Prefer spec_list (newer API) then specifications.
+  if (Array.isArray(specList) && specList.length > 0) {
+    for (const item of specList) {
+      const value = formatSpecValue(item.value, item.unit)
+      if (item.name && value) specs.push(`${item.name}: ${value}`)
+      if (specs.length >= 8) break
+    }
+  } else if (Array.isArray(raw.specifications)) {
     for (const item of raw.specifications) {
       const key = toStringOrEmpty(item?.key)
-      const value = toStringOrEmpty(item?.value)
+      const value = formatSpecValue(item?.value)
       if (key && value) {
         specs.push(`${key}: ${value}`)
       }
-      if (specs.length >= 6) break
+      if (specs.length >= 8) break
     }
   }
 
-  return Array.from(new Set(specs)).slice(0, 6)
+  return Array.from(new Set(specs)).slice(0, 8)
 }
 
-function buildSpecGroups(raw: LiveProductDto): ProductSpecGroup[] | undefined {
+function buildSpecGroups(raw: LiveProductDto, specList?: Product["specList"]): ProductSpecGroup[] | undefined {
   if (Array.isArray(raw.specGroups) && raw.specGroups.length > 0) {
     const cleaned = raw.specGroups
       .map((g) => ({
@@ -226,6 +329,20 @@ function buildSpecGroups(raw: LiveProductDto): ProductSpecGroup[] | undefined {
     return cleaned.length > 0 ? cleaned : undefined
   }
 
+  // Newer API: spec_list [{name,slug,value,unit}]
+  if (Array.isArray(specList) && specList.length > 0) {
+    const items = specList
+      .map((item) => {
+        const label = toStringOrEmpty(item.name)
+        const value = formatSpecValue(item.value, item.unit)
+        return label && value ? { label, value } : null
+      })
+      .filter((i): i is { label: string; value: string } => i !== null)
+    if (items.length > 0) {
+      return [{ group: "Key Specifications", items }]
+    }
+  }
+
   if (!Array.isArray(raw.specifications) || raw.specifications.length === 0) {
     return undefined
   }
@@ -233,7 +350,7 @@ function buildSpecGroups(raw: LiveProductDto): ProductSpecGroup[] | undefined {
   const grouped = new Map<string, { label: string; value: string }[]>()
   for (const item of raw.specifications) {
     const key = toStringOrEmpty(item?.key)
-    const value = toStringOrEmpty(item?.value)
+    const value = formatSpecValue(item?.value)
     if (!key || !value) continue
     const groupName = toStringOrEmpty(item?.group_name) || "Specifications"
     const list = grouped.get(groupName) ?? []
@@ -247,55 +364,86 @@ function buildSpecGroups(raw: LiveProductDto): ProductSpecGroup[] | undefined {
   return groups.length > 0 ? groups : undefined
 }
 
+function normalizeVariants(raw: LiveProductDto, basePrice: number): Product["variants"] {
+  if (!Array.isArray(raw.variants) || raw.variants.length === 0) return undefined
+  const variants = raw.variants
+    .map((v) => {
+      const id = v?.id ?? v?.sku ?? ""
+      if (id === "" || id === null || id === undefined) return null
+      const optionsSource = (isRecord(v?.options) ? v?.options : isRecord(v?.attributes) ? v?.attributes : {}) as Record<string, unknown>
+      const options: Record<string, string> = {}
+      for (const [k, val] of Object.entries(optionsSource)) {
+        if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
+          options[k] = String(val)
+        }
+      }
+      const name = toStringOrEmpty(v?.name) || Object.values(options).join(" / ") || `Variant ${String(id)}`
+      const price = toOptionalNumber(v?.price) ?? basePrice
+      const stockQuantity = toOptionalNumber(v?.stock_quantity) ?? 0
+      return {
+        id,
+        name,
+        options,
+        sku: v?.sku ?? null,
+        price,
+        stockQuantity,
+        image: typeof v?.image === "string" ? v.image : null,
+      }
+    })
+    .filter((v): v is NonNullable<typeof v> => v !== null)
+  return variants.length > 0 ? variants : undefined
+}
+
 export function adaptLiveProduct(raw: LiveProductDto | Product): Product {
   // If it already looks like our normalized Product (has title/specs/sections), pass through safely.
-  if (isRecord(raw) && typeof raw.title === "string" && Array.isArray((raw as Product).specs) && Array.isArray((raw as Product).sections)) {
+  if (
+    isRecord(raw) &&
+    typeof (raw as Product).title === "string" &&
+    Array.isArray((raw as Product).specs) &&
+    Array.isArray((raw as Product).sections)
+  ) {
     const p = raw as Product
+    const gallery = Array.isArray(p.gallery) ? p.gallery.filter(Boolean) : []
     return {
       ...p,
-      subcategory: p.subcategory,
       specs: Array.isArray(p.specs) ? p.specs.filter(Boolean) : [],
+      gallery,
+      image: p.image || gallery[0] || "/images/icon.png",
       rating: typeof p.rating === "number" ? p.rating : 0,
       reviewsCount: typeof p.reviewsCount === "number" ? p.reviewsCount : 0,
       claimedPercent: typeof p.claimedPercent === "number" ? p.claimedPercent : 0,
-      gallery: Array.isArray(p.gallery) && p.gallery.length > 0 ? p.gallery : p.image ? [p.image] : ["/images/icon.png"],
-      image: p.image || "/images/icon.png",
+      discount: typeof p.discount === "number" ? p.discount : 0,
     }
   }
 
   const dto = raw as LiveProductDto
   const price = toNumber(dto.price, 0)
-  const comparePrice = toOptionalNumber(dto.compare_price)
-  const oldPrice =
-    comparePrice !== undefined && comparePrice > price ? comparePrice : undefined
-
-  const explicitDiscount = toOptionalNumber(dto.discount_percent ?? dto.discount)
+  const compareAt = toOptionalNumber(dto.compare_price)
   const discount =
-    explicitDiscount !== undefined
-      ? Math.max(0, Math.round(explicitDiscount))
-      : oldPrice
-        ? Math.max(0, Math.round(((oldPrice - price) / oldPrice) * 100))
-        : 0
+    toOptionalNumber(dto.discount_percent) ??
+    toOptionalNumber(dto.discount) ??
+    (compareAt && compareAt > price
+      ? Math.round(((compareAt - price) / compareAt) * 100)
+      : 0)
 
-  const image =
-    toStringOrEmpty(dto.image) ||
-    toCleanStringArray(dto.gallery)[0] ||
-    "/images/icon.png"
-  const gallery = toCleanStringArray(dto.gallery)
-  const normalizedGallery = gallery.length > 0 ? Array.from(new Set([image, ...gallery])) : [image]
+  const title = toStringOrEmpty(dto.title) || toStringOrEmpty(dto.name) || "Untitled Product"
+  const brand = nameFromValue(dto.brand) || "Unknown"
+  const category = nameFromValue(dto.category) || "Uncategorized"
+  const subcategory = nameFromValue(dto.subcategory) || undefined
 
-  const title = toStringOrEmpty(dto.name) || toStringOrEmpty(dto.title) || "Untitled Product"
-  const categoryRaw = toStringOrEmpty(dto.category) || "Uncategorized"
-  const category = categoryRaw.includes("-") ? slugToLabel(categoryRaw) : categoryRaw
-  const subcategoryRaw = toStringOrEmpty(dto.subcategory)
-  const subcategory = subcategoryRaw ? (subcategoryRaw.includes("-") ? slugToLabel(subcategoryRaw) : subcategoryRaw) : undefined
-  const brand = toStringOrEmpty(dto.brand) || "Unknown"
-  const rating = toNumber(dto.rating, 0)
-  const reviewsCount = toNumber(dto.reviewsCount ?? dto.reviews_count, 0)
-  const claimedPercent = toNumber(dto.claimedPercent, 0)
+  const gallery = [
+    ...toCleanStringArray(dto.gallery),
+    ...toCleanStringArray(dto.gallery_images),
+  ].filter((v, i, arr) => arr.indexOf(v) === i)
+  const image = toStringOrEmpty(dto.image) || gallery[0] || "/images/icon.png"
 
+  const specList = normalizeSpecList(dto)
+  const specs = buildSpecs(dto, specList)
+  const specGroups = buildSpecGroups(dto, specList)
   const description = stripHtmlToParagraphs(dto.description)
-  const specGroups = buildSpecGroups(dto)
+  const stock = normalizeStock(dto)
+  const stockQuantity = toOptionalNumber(dto.stock_quantity)
+  const variants = normalizeVariants(dto, price)
 
   return {
     id: dto.id,
@@ -304,26 +452,33 @@ export function adaptLiveProduct(raw: LiveProductDto | Product): Product {
     title,
     category,
     subcategory,
-    specs: buildSpecs(dto),
+    specs,
     price,
-    oldPrice,
-    discount,
-    rating: Number.isFinite(rating) ? rating : 0,
-    reviewsCount: Number.isFinite(reviewsCount) ? reviewsCount : 0,
-    stock: normalizeStock(dto),
+    oldPrice: compareAt && compareAt > price ? compareAt : undefined,
+    discount: Math.max(0, Math.round(discount)),
+    rating: toOptionalNumber(dto.rating) ?? 0,
+    reviewsCount: toOptionalNumber(dto.reviews_count) ?? toOptionalNumber(dto.reviewsCount) ?? 0,
+    stock,
     badge: toStringOrEmpty(dto.badge) || undefined,
     sections: normalizeSections(dto),
     image,
-    gallery: normalizedGallery,
-    claimedPercent: Number.isFinite(claimedPercent) ? claimedPercent : 0,
+    claimedPercent: toOptionalNumber(dto.claimedPercent) ?? 0,
     sold: toOptionalNumber(dto.sold),
     total: toOptionalNumber(dto.total),
-    save: toOptionalNumber(dto.save),
+    save:
+      toOptionalNumber(dto.save) ??
+      (compareAt && compareAt > price ? Math.round(compareAt - price) : undefined),
     sku: toStringOrEmpty(dto.sku) || undefined,
     model: toStringOrEmpty(dto.model) || undefined,
     warranty: toStringOrEmpty(dto.warranty) || undefined,
+    gallery: gallery.length > 0 ? gallery : [image],
     description: description || undefined,
     specGroups,
+    specList,
+    productType: toStringOrEmpty(dto.product_type) || (variants && variants.length > 0 ? "variant" : "single"),
+    stockQuantity,
+    variants,
+    priceRange: toStringOrEmpty(dto.price_range) || undefined,
   }
 }
 
