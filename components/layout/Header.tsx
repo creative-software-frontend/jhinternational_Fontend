@@ -36,6 +36,7 @@ import { useAuth } from "@/context/AuthContext"
 import { logout as logoutSession } from "@/lib/api/auth.api"
 import { LuGift } from "react-icons/lu"
 import type { Category } from "@/lib/data/Categories.data"
+import type { ResolvedCompanySettings } from "@/lib/api/settings.api"
 
 // const trendingKeywords: string[] = [
 //   "RTX 4080 Super",
@@ -44,8 +45,17 @@ import type { Category } from "@/lib/data/Categories.data"
 //   "64GB DDR5",
 // ]
 
-export default function Header({ categories }: { categories?: Category[] }) {
+export default function Header({
+  categories,
+  companySettings,
+}: {
+  categories?: Category[]
+  companySettings: ResolvedCompanySettings
+}) {
   const { user, openLoginModal, logout } = useAuth()
+
+  const primaryPhone = companySettings.phones[0] ?? SITE_CONFIG.contact.hotlineShort
+  const secondaryPhone = companySettings.phones[1]
 
   const initials =
     user?.name
@@ -69,21 +79,21 @@ export default function Header({ categories }: { categories?: Category[] }) {
         <div className="mx-auto flex h-9 items-center justify-between gap-2 px-4 text-xs font-medium sm:gap-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <a
-              href={`tel:${SITE_CONFIG.contact.hotlineShort}`}
+              href={`tel:${companySettings.hotlineShort}`}
               className="flex items-center gap-1.5 transition-opacity hover:opacity-80"
-              aria-label={`Call hotline ${SITE_CONFIG.contact.hotlineShort}`}
+              aria-label={`Call hotline ${companySettings.hotlineShort}`}
             >
               <FaPhone className="size-4" />
               <span>Hotline:</span>
-              <strong>{SITE_CONFIG.contact.phones[0]}</strong>
-              <span className="hidden sm:inline">
-                / {SITE_CONFIG.contact.phones[1]}
-              </span>
+              <strong>{primaryPhone}</strong>
+              {secondaryPhone && (
+                <span className="hidden sm:inline">/ {secondaryPhone}</span>
+              )}
             </a>
 
             <span className="hidden items-center gap-1.5 opacity-75 md:flex">
               <FaClock className="size-4" />
-              {SITE_CONFIG.contact.hours}
+              {companySettings.officeHours}
             </span>
           </div>
           <div className="flex items-center gap-3">

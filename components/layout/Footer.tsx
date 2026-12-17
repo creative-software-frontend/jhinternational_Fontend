@@ -14,16 +14,16 @@ import {
   FaWhatsapp,
 } from "react-icons/fa"
 import Image from "next/image"
-import LogoImage from "@/public/images/logo.png"
+import type { ResolvedCompanySettings } from "@/lib/api/settings.api"
 
-const socialIcons = {
-  facebook: FaFacebookF,
-  youtube: FaYoutube,
-  instagram: FaInstagram,
-  linkedin: FaLinkedinIn,
-}
-
-export default function Footer() {
+export default function Footer({
+  companySettings,
+}: {
+  companySettings: ResolvedCompanySettings
+}) {
+  const whatsappHref = companySettings.whatsapp
+    ? `https://wa.me/${companySettings.whatsapp.replace(/[^0-9]/g, "")}`
+    : `https://wa.me/88${SITE_CONFIG.contact.hotlineShort}`
   return (
     <footer className="mt-16 border-t border-inverse-surface/80 bg-black pt-6 pb-8 text-inverse-on-surface *:antialiased">
       {/* sm:px-6 lg:px-8 */}
@@ -56,27 +56,27 @@ export default function Footer() {
 
               <div className="flex flex-col gap-3 pr-3 text-base">
                 <a
-                  href={`tel:${SITE_CONFIG.contact.hotlineShort}`}
+                  href={`tel:${companySettings.hotlineShort}`}
                   className="flex items-center gap-2 transition-opacity hover:opacity-70"
                 >
                   <FaPhoneAlt className="shrink-0 text-inverse-primary" />
                   <span>
                     Hotline:{" "}
                     <strong className="text-inverse-on-surface">
-                      (+88) {SITE_CONFIG.contact.hotlineShort}
+                      {companySettings.hotlineShort}
                     </strong>
                   </span>
                 </a>
 
                 <a
-                  href={`mailto:${SITE_CONFIG.contact.email}`}
+                  href={`mailto:${companySettings.email}`}
                   className="flex items-center gap-2 transition-opacity hover:opacity-70"
                 >
                   <FaEnvelope className="shrink-0 whitespace-nowrap text-inverse-primary" />
                   <span>
                     Email:{" "}
                     <strong className="text-inverse-on-surface">
-                      {SITE_CONFIG.contact.email}
+                      {companySettings.email}
                     </strong>
                   </span>
                 </a>
@@ -87,7 +87,7 @@ export default function Footer() {
                     <strong className="text-inverse-on-surface">
                       Head Office:
                     </strong>{" "}
-                    {SITE_CONFIG.contact.address.full}
+                    {companySettings.address}
                   </span>
                 </div>
               </div>
@@ -157,7 +157,7 @@ export default function Footer() {
                   </a>
                 )}
                 <a
-                  href={`https://wa.me/88${SITE_CONFIG.contact.hotlineShort}`}
+                  href={whatsappHref}
                   aria-label="WhatsApp"
                   className="flex size-10 items-center justify-center rounded-full bg-[#25D366] transition-transform hover:-translate-y-0.5"
                 >

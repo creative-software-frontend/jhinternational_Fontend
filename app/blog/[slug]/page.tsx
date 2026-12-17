@@ -14,10 +14,13 @@ import BreadcrumbComponent, {
 import { Badge } from "@/components/ui/badge"
 import { getBlogBySlug, getBlogs } from "@/lib/api/blog.api"
 import { SITE_CONFIG } from "@/lib/config/site.config"
+import ProductCard from "@/components/ui/ProductCard"
 
 type BlogPostPageProps = {
   params: Promise<{ slug: string }>
 }
+
+export const dynamic = "force-dynamic"
 
 export async function generateMetadata({
   params,
@@ -71,15 +74,18 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     .map((paragraph) => paragraph.trim())
     .filter(Boolean)
 
-  const allPosts = await getBlogs()
-  const relatedPosts = allPosts
-    .filter((item) => item.slug !== post.slug)
-    .sort(
-      (a, b) =>
-        Number(b.category === post.category) -
-        Number(a.category === post.category)
-    )
-    .slice(0, 3)
+  let relatedPosts = post.related ?? []
+  if (relatedPosts.length === 0) {
+    const allPosts = await getBlogs({ per_page: 20 })
+    relatedPosts = allPosts
+      .filter((item) => item.slug !== post.slug)
+      .sort(
+        (a, b) =>
+          Number(b.category === post.category) -
+          Number(a.category === post.category)
+      )
+      .slice(0, 3)
+  }
 
   return (
     <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
@@ -91,12 +97,16 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <Badge className="bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">
               {post.category}
             </Badge>
-            <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-              <FaCalendarAlt className="size-3" /> {post.date}
-            </span>
-            <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-              <FaClock className="size-3" /> {post.readTime}
-            </span>
+            {post.date && (
+              <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                <FaCalendarAlt className="size-3" /> {post.date}
+              </span>
+            )}
+            {post.readTime && (
+              <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                <FaClock className="size-3" /> {post.readTime}
+              </span>
+            )}
           </div>
 
           <h1 className="mt-4 font-heading text-2xl font-black tracking-tight text-foreground sm:text-3xl lg:text-4xl">
@@ -140,6 +150,19 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </div>
         </article>
 
+        {post.relatedProducts && post.relatedProducts.length > 0 && (
+          <section className="mx-auto mt-12 max-w-6xl border-t border-border pt-8">
+            <h2 className="font-heading text-xl font-extrabold tracking-tight text-foreground">
+              Featured Products in This Article
+            </h2>
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {post.relatedProducts.map((product) => (
+                <ProductCard key={product.id} product={product} variant="compact" />
+              ))}
+            </div>
+          </section>
+        )}
+
         {relatedPosts.length > 0 && (
           <section className="mx-auto mt-12 max-w-4xl border-t border-border pt-8">
             <h2 className="font-heading text-xl font-extrabold tracking-tight text-foreground">
@@ -169,7 +192,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                       {related.title}
                     </h3>
                     <span className="mt-auto text-xs text-muted-foreground">
-                      {related.date} · {related.readTime}
+                      {related.date}
+                      {related.date && related.readTime ? " · " : ""}
+                      {related.readTime}
                     </span>
                   </div>
                 </Link>

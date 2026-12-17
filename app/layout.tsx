@@ -14,6 +14,7 @@ import { AuthProvider } from "@/context/AuthContext"
 import BottomNav from "@/components/BottomNav"
 import FloatingActionButtons from "@/components/FloatingActionButtons"
 import { getCategories } from "@/lib/api/category.api"
+import { getCompanySettings } from "@/lib/api/settings.api"
 import type { Category } from "@/lib/data/Categories.data"
 
 function stripCategoryIcons(categories: Category[]): Category[] {
@@ -29,23 +30,12 @@ function stripCategoryIcons(categories: Category[]): Category[] {
   })
 }
 
-// const dmSansHeading = DM_Sans({
-//   subsets: ["latin"],
-//   variable: "--font-heading",
-// })
-
 const notoSansBengali = Noto_Sans_Bengali({
   subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
   variable: "--font-noto-bengali",
 })
-// const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
-
-// const fontMono = Geist_Mono({
-//   subsets: ["latin"],
-//   variable: "--font-mono",
-// })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.url),
@@ -117,29 +107,28 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const categories = await getCategories()
-    .then((items) => stripCategoryIcons(items))
-    .catch((error) => {
-      console.error("[layout] Failed to load categories:", error)
-      return undefined
-    })
+  const [categories, companySettings] = await Promise.all([
+    getCategories()
+      .then((items) => stripCategoryIcons(items))
+      .catch((error) => {
+        console.error("[layout] Failed to load categories:", error)
+        return undefined
+      }),
+    getCompanySettings(),
+  ])
 
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn(
-        "antialiased",
-        // fontMono.variable,
-        notoSansBengali.variable
-        // inter.variable,
-        // dmSansHeading.variable
-      )}
+      className={cn("antialiased", notoSansBengali.variable)}
     >
       <body>
         <AuthProvider>
           <ShopProvider>
-            <LayoutWrapper categories={categories}>{children}</LayoutWrapper>
+            <LayoutWrapper categories={categories} companySettings={companySettings}>
+              {children}
+            </LayoutWrapper>
             <CartSidebar />
             <BottomNav />
             <FloatingActionButtons />
