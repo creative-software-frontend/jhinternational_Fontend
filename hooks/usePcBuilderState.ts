@@ -22,19 +22,37 @@ function subscribePc(callback: () => void) {
   }
 }
 
+export function parseBuilderBuild(
+  json: string
+): Record<string, PcProduct> {
+  try {
+    const parsed = JSON.parse(json)
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, PcProduct>
+    }
+    return {}
+  } catch {
+    return {}
+  }
+}
+
+export function calculateBuilderWattage(
+  build: Record<string, { wattage: number }>
+): number {
+  const items = Object.values(build)
+  if (items.length === 0) return 0
+  return items.reduce((sum, item) => sum + (Number(item.wattage) || 0), 75)
+}
+
 export default function usePcBuilderState() {
   const pcBuildJson = useSyncExternalStore(
     subscribePc,
-    () => localStorage.getItem(storageKey) || "[]",
+    () => localStorage.getItem(storageKey) || "{}",
     () => "{}"
   )
 
   const pcBuild: Record<string, PcProduct> = useMemo(() => {
-    try {
-      return JSON.parse(pcBuildJson)
-    } catch {
-      return {}
-    }
+    return parseBuilderBuild(pcBuildJson)
   }, [pcBuildJson])
 
   const savePcToLocalStorage = (build: Record<string, PcProduct>) => {
@@ -67,10 +85,7 @@ export default function usePcBuilderState() {
     (sum, item) => sum + item.price,
     0
   )
-  const pcTotalWattage = Object.values(pcBuild).reduce(
-    (sum, item) => sum + item.wattage,
-    75
-  ) // Base system wattage
+  const pcTotalWattage = calculateBuilderWattage(pcBuild)
 
   return {
     pcBuild,

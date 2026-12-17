@@ -22,19 +22,37 @@ function subscribeCc(callback: () => void) {
   }
 }
 
+export function parseCcBuilderBuild(
+  json: string
+): Record<string, CcProduct> {
+  try {
+    const parsed = JSON.parse(json)
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, CcProduct>
+    }
+    return {}
+  } catch {
+    return {}
+  }
+}
+
+export function calculateCcBuilderWattage(
+  build: Record<string, { wattage: number }>
+): number {
+  const items = Object.values(build)
+  if (items.length === 0) return 0
+  return items.reduce((sum, item) => sum + (Number(item.wattage) || 0), 75)
+}
+
 export default function useCcBuilderState() {
   const ccBuildJson = useSyncExternalStore(
     subscribeCc,
-    () => localStorage.getItem(storageKey) || "[]",
+    () => localStorage.getItem(storageKey) || "{}",
     () => "{}"
   )
 
   const ccBuild: Record<string, CcProduct> = useMemo(() => {
-    try {
-      return JSON.parse(ccBuildJson)
-    } catch {
-      return {}
-    }
+    return parseCcBuilderBuild(ccBuildJson)
   }, [ccBuildJson])
 
   const saveCcToLocalStorage = (build: Record<string, CcProduct>) => {
@@ -67,10 +85,7 @@ export default function useCcBuilderState() {
     (sum, item) => sum + item.price,
     0
   )
-  const ccTotalWattage = Object.values(ccBuild).reduce(
-    (sum, item) => sum + item.wattage,
-    75
-  ) // Base system wattage
+  const ccTotalWattage = calculateCcBuilderWattage(ccBuild)
 
   return {
     ccBuild,

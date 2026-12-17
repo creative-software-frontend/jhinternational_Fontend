@@ -22,6 +22,8 @@ export default function PcPrintPage() {
   })
 
   const selectedItems = Object.entries(pcBuild)
+  const knownKeys = new Set<string>(PC_CATEGORIES.flatMap((cat) => [cat.id, cat.slug]))
+  const extraItems = selectedItems.filter(([key]) => !knownKeys.has(key))
 
   useEffect(() => {
     if (!hasPrinted.current) {
@@ -89,7 +91,7 @@ export default function PcPrintPage() {
               </thead>
               <tbody className="divide-y divide-border text-xs">
                 {PC_CATEGORIES.map((cat, index) => {
-                  const item = pcBuild[cat.id]
+                  const item = pcBuild[cat.id] ?? pcBuild[cat.slug]
                   if (!item) return null
 
                   return (
@@ -110,11 +112,34 @@ export default function PcPrintPage() {
                         {item.wattage}W
                       </td>
                       <td className="px-4 py-3 text-right font-extrabold text-primary">
-                        ${item.price.toFixed(2)}
+                        {item.price.toFixed(2)}৳
                       </td>
                     </tr>
                   )
                 })}
+
+                {extraItems.map(([key, item], index) => (
+                  <tr key={key} className="hover:bg-muted/20">
+                    <td className="px-4 py-3 font-bold text-muted-foreground">
+                      {PC_CATEGORIES.length + index + 1}
+                    </td>
+                    <td className="px-4 py-3 font-bold">{key}</td>
+                    <td className="px-4 py-3">
+                      <div className="font-bold text-foreground">
+                        {item.title}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">
+                        {item.spec}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-center font-medium text-muted-foreground">
+                      {item.wattage}W
+                    </td>
+                    <td className="px-4 py-3 text-right font-extrabold text-primary">
+                      {item.price.toFixed(2)}৳
+                    </td>
+                  </tr>
+                ))}
 
                 {selectedItems.length === 0 && (
                   <tr>
@@ -147,7 +172,7 @@ export default function PcPrintPage() {
                 Total Payable Amount:
               </p>
               <p className="text-xl font-black text-primary">
-                ${pcTotalAmount.toFixed(2)}
+                {pcTotalAmount.toFixed(2)}৳
               </p>
             </div>
           </div>

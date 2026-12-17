@@ -11,6 +11,8 @@ import {
   getExclusiveDealProducts,
   getFeaturedProducts,
 } from "@/lib/api/product.api"
+import { getBrands } from "@/lib/api/brand.api"
+import { getCategories } from "@/lib/api/category.api"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
@@ -22,16 +24,43 @@ export const metadata: Metadata = {
 }
 
 export default async function Page() {
-  const [exclusiveProducts, featuredProducts] = await Promise.all([
-    getExclusiveDealProducts(),
-    getFeaturedProducts(),
-  ])
+  // Products keep their existing strict behavior (a failure still fails the page),
+  // while category/brand failures are tolerated so the homepage always renders.
+  const [productsResult, categoriesResult, brandsResult] =
+    await Promise.allSettled([
+      Promise.all([getExclusiveDealProducts(), getFeaturedProducts()]),
+      getCategories(),
+      getBrands(),
+    ])
+
+  if (productsResult.status === "rejected") {
+    throw productsResult.reason
+  }
+  const [exclusiveProducts, featuredProducts] = productsResult.value
+
+  const categories =
+    categoriesResult.status === "fulfilled" ? categoriesResult.value : []
+  if (categoriesResult.status === "rejected") {
+    console.warn(
+      "[home] getCategories() failed; hiding featured categories.",
+      categoriesResult.reason
+    )
+  }
+
+  const brands = brandsResult.status === "fulfilled" ? brandsResult.value : []
+  if (brandsResult.status === "rejected") {
+    console.warn(
+      "[home] getBrands() failed; hiding brand marquee.",
+      brandsResult.reason
+    )
+  }
+
   return (
     <>
       <HeroSection />
       <HurryUpDeals />
       <ValuePillars />
-      <FeaturedCategories />
+      <FeaturedCategories categories={categories} />
       {/* <FlashDeals flashProducts={flashProducts} /> */}
       <ExclusiveDeals products={exclusiveProducts} />
       <Suspense
@@ -42,7 +71,7 @@ export default async function Page() {
         <LatestProductsSection />
       </Suspense>
       <FeaturedProducts products={featuredProducts} />
-      <BrandsMarquee />
+      <BrandsMarquee brands={brands} />
     </>
   )
 }

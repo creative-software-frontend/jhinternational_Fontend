@@ -22,6 +22,8 @@ export default function CcPrintPage() {
   })
 
   const selectedItems = Object.entries(ccBuild)
+  const knownKeys = new Set<string>(CC_CATEGORIES.flatMap((cat) => [cat.id, cat.slug]))
+  const extraItems = selectedItems.filter(([key]) => !knownKeys.has(key))
 
   useEffect(() => {
     if (!hasPrinted.current) {
@@ -89,7 +91,7 @@ export default function CcPrintPage() {
               </thead>
               <tbody className="divide-y divide-border text-xs">
                 {CC_CATEGORIES.map((cat, index) => {
-                  const item = ccBuild[cat.id]
+                  const item = ccBuild[cat.id] ?? ccBuild[cat.slug]
                   if (!item) return null
 
                   return (
@@ -115,6 +117,29 @@ export default function CcPrintPage() {
                     </tr>
                   )
                 })}
+
+                {extraItems.map(([key, item], index) => (
+                  <tr key={key} className="hover:bg-muted/20">
+                    <td className="px-4 py-3 font-bold text-muted-foreground">
+                      {CC_CATEGORIES.length + index + 1}
+                    </td>
+                    <td className="px-4 py-3 font-bold">{key}</td>
+                    <td className="px-4 py-3">
+                      <div className="font-bold text-foreground">
+                        {item.title}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">
+                        {item.spec}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-center font-medium text-muted-foreground">
+                      {item.wattage}W
+                    </td>
+                    <td className="px-4 py-3 text-right font-extrabold text-primary">
+                      {item.price.toFixed(2)}৳
+                    </td>
+                  </tr>
+                ))}
 
                 {selectedItems.length === 0 && (
                   <tr>
