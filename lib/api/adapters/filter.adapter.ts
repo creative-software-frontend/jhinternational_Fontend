@@ -1,4 +1,9 @@
-import type { CheckboxFilterGroup, FilterGroup, RangeFilterGroup } from "@/lib/types/filter"
+import type {
+  CheckboxFilterGroup,
+  FilterGroup,
+  FilterOption,
+  RangeFilterGroup,
+} from "@/lib/types/filter"
 
 interface LiveFilterPriceBracket {
   label?: string
@@ -75,7 +80,11 @@ export function adaptLiveFilters(raw: unknown): FilterGroup[] {
   if (Array.isArray(dto.availability) && dto.availability.length > 0) {
     const options = dto.availability
       .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
-      .map((label) => ({ value: availabilityValue(label), label, count: 0 }))
+      .map((label) => ({
+        value: availabilityValue(label),
+        label,
+        count: undefined,
+      }))
     if (options.length > 0) {
       const group: CheckboxFilterGroup = {
         key: "availability",
@@ -93,7 +102,11 @@ export function adaptLiveFilters(raw: unknown): FilterGroup[] {
       .filter((b): b is LiveFilterBrand => isRecord(b) && typeof b.name === "string")
       .map((b) => {
         const name = String(b.name)
-        return { value: name, label: name, count: typeof b.count === "number" ? b.count : 0 }
+        return {
+          value: name,
+          label: name,
+          count: typeof b.count === "number" ? b.count : undefined,
+        }
       })
     if (options.length > 0) {
       const group: CheckboxFilterGroup = {
@@ -116,20 +129,24 @@ export function adaptLiveFilters(raw: unknown): FilterGroup[] {
       if (!slug || !name) continue
       const rawOptions = Array.isArray(spec.options) ? spec.options : []
       const options = rawOptions
-        .map((opt) => {
+        .map((opt): FilterOption | null => {
           if (typeof opt === "string" || typeof opt === "number") {
             const v = String(opt)
-            return { value: v, label: v, count: 0 }
+            return { value: v, label: v, count: undefined }
           }
           if (isRecord(opt)) {
             const value = opt.value !== undefined ? String(opt.value) : String(opt.label ?? "")
             const label = opt.label !== undefined ? String(opt.label) : value
             if (!value) return null
-            return { value, label, count: typeof opt.count === "number" ? opt.count : 0 }
+            return {
+              value,
+              label,
+              count: typeof opt.count === "number" ? opt.count : undefined,
+            }
           }
           return null
         })
-        .filter((o): o is { value: string; label: string; count: number } => o !== null && o.value !== "")
+        .filter((o): o is FilterOption => o !== null && o.value !== "")
 
       if (options.length > 0) {
         const group: CheckboxFilterGroup = {

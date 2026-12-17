@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import { queryProducts } from "@/lib/api/product.api"
+import { getFilters } from "@/lib/api/filter.api"
 import { ListingPageSkeleton } from "@/components/skeletons/ListingPageSkeleton"
 import { parseFilterParams, toSearchParams } from "@/lib/utils/filter-params"
 import LatestProductsClient from "./LatestProductsClient"
@@ -16,9 +17,18 @@ export default async function LatestProductsPage({
   const resolvedSearchParams = await searchParams
   const urlParams = toSearchParams(resolvedSearchParams)
   const filters = parseFilterParams(urlParams)
+  const collection = urlParams.get("collection")
+  const isFeaturedCollection = collection === "featured"
+  const section = isFeaturedCollection ? "featured" : "newArrivals"
+  const title = isFeaturedCollection
+    ? "Featured Products"
+    : "Latest Products & New Arrivals"
+  const breadcrumbLabel = isFeaturedCollection
+    ? "Featured Products"
+    : "Latest Products"
 
   const productsPromise = queryProducts({
-    section: "newArrivals",
+    section,
     q: urlParams.get("q")?.trim() || undefined,
     sort: urlParams.get("sort") ?? "featured",
     minPrice: filters.minPrice,
@@ -27,9 +37,16 @@ export default async function LatestProductsPage({
     filters: filters.values,
   })
 
+  const filterGroups = await getFilters().catch(() => undefined)
+
   return (
     <Suspense fallback={<ListingPageSkeleton />}>
-      <LatestProductsClient productsPromise={productsPromise} />
+      <LatestProductsClient
+        productsPromise={productsPromise}
+        title={title}
+        breadcrumbLabel={breadcrumbLabel}
+        filterGroups={filterGroups}
+      />
     </Suspense>
   )
 }

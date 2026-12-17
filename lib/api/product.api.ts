@@ -158,10 +158,7 @@ const TOP_LEVEL_PRODUCT_CATEGORIES: Record<string, string[]> = {
   "phone-tab": [],
 }
 
-function matchesCategoryTokens(
-  product: Product,
-  targets: string[][]
-): boolean {
+function matchesCategoryTokens(product: Product, targets: string[][]): boolean {
   const productTokens = tokenizeWords(product.category)
   if (productTokens.length === 0) return false
 
@@ -170,9 +167,7 @@ function matchesCategoryTokens(
   return targets.some((target) => {
     if (target.length === 0) return false
     const targetSet = new Set(target)
-    const productIsSubset = productTokens.every((token) =>
-      targetSet.has(token)
-    )
+    const productIsSubset = productTokens.every((token) => targetSet.has(token))
     const targetIsSubset = target.every((token) => productSet.has(token))
     return productIsSubset || targetIsSubset
   })
@@ -275,16 +270,29 @@ export async function queryProducts(
     const query = buildApiQuery(params)
 
     if (lastSlug) {
-      return fetchLiveProductList(
-        `/product-categories/${encodeURIComponent(lastSlug)}/products`,
-        query
-      )
+      try {
+        return await fetchLiveProductList(
+          `/product-categories/${encodeURIComponent(lastSlug)}/products`,
+          query
+        )
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) {
+          return []
+        }
+        throw error
+      }
     }
 
-    // NOTE: `section` is not a confirmed backend filter. Callers should use
-    // explicit collection helpers when possible.
-    if (params.section) {
-      query.section = params.section
+    if (params.section === "newArrivals") {
+      return fetchLiveProductList("/products/latest", query)
+    }
+
+    if (params.section === "featured") {
+      return fetchLiveProductList("/products/featured", query)
+    }
+
+    if (params.section === "topDeals") {
+      return fetchLiveProductList("/products/exclusive-deals", query)
     }
 
     return fetchLiveProductList("/products", query)
@@ -335,8 +343,7 @@ export async function getProductBySlugOrId(
 
   return products.find(
     (product) =>
-      product.slug?.toLowerCase() === lookup ||
-      String(product.id) === lookup
+      product.slug?.toLowerCase() === lookup || String(product.id) === lookup
   )
 }
 
@@ -372,7 +379,6 @@ export async function getRelatedProducts(
   if (!isMockMode()) {
     const perPage = normalizePerPage(limit + 1, 6)
 
-    // Prefer the dedicated related endpoint when available.
     if (product.slug) {
       try {
         const items = await fetchLiveProductList(
@@ -407,7 +413,9 @@ export async function getRelatedProducts(
       }
     }
 
-    const fallback = await fetchLiveProductList("/products", { per_page: perPage })
+    const fallback = await fetchLiveProductList("/products", {
+      per_page: perPage,
+    })
     return fallback
       .filter((item) => String(item.id) !== String(product.id))
       .slice(0, limit)
@@ -466,10 +474,9 @@ export async function getExclusiveDealProducts(): Promise<Product[]> {
 // fetch featured products
 export async function getFeaturedProducts(): Promise<Product[]> {
   if (!isMockMode()) {
-    return (await fetchLiveProductList("/products/featured", { per_page: 6 })).slice(
-      0,
-      6
-    )
+    return (
+      await fetchLiveProductList("/products/featured", { per_page: 6 })
+    ).slice(0, 6)
   }
   return [...featuredProducts].slice(0, 6)
 }

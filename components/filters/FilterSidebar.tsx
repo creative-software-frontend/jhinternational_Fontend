@@ -287,7 +287,8 @@ function CheckboxSection({
           <div className="space-y-1.5">
             {visible.map((option) => {
               const checked = selected.includes(option.value)
-              const disabled = option.count === 0 && !checked
+              const disabled =
+                typeof option.count === "number" && option.count === 0 && !checked
 
               return (
                 <label
@@ -310,9 +311,11 @@ function CheckboxSection({
                       {option.label}
                     </span>
                   </span>
-                  <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-                    {option.count}
-                  </span>
+                  {typeof option.count === "number" && (
+                    <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                      {option.count}
+                    </span>
+                  )}
                 </label>
               )
             })}

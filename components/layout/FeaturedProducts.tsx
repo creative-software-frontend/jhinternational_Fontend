@@ -11,7 +11,7 @@ export default function FeaturedProducts({
       title="Featured Products"
       description="Handpicked technology and accessories worth discovering."
       products={products}
-      viewAllHref="/latest-products"
+      viewAllHref="/latest-products?collection=featured"
       viewAllLabel="View All Featured Products"
     />
   )

@@ -1,7 +1,7 @@
 export type FilterOption = {
   value: string
   label: string
-  count: number
+  count?: number
 }
 
 export type RangeFilterGroup = {

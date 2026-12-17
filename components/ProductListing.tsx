@@ -14,6 +14,7 @@ import FilterSidebar from "@/components/filters/FilterSidebar"
 import { getMockFiltersByCategory } from "@/lib/mocks/category-filters.mock"
 import { buildFilterParams, parseFilterParams } from "@/lib/utils/filter-params"
 import { applyProductQuery } from "@/lib/utils/product-query"
+import Link from "next/link"
 
 const ITEMS_PER_PAGE = 36
 
@@ -60,6 +61,8 @@ type ProductResultsProps = {
   pageParam: number
   onPageChange: (page: number) => void
   queryKey: string
+  backUrl?: string | null
+  backLabel?: string
 }
 
 function resolveCategorySlug(pathname: string, explicitSlug?: string): string {
@@ -71,7 +74,15 @@ function resolveCategorySlug(pathname: string, explicitSlug?: string): string {
   return "default"
 }
 
-function EmptyState() {
+function EmptyState({
+  mode,
+  backUrl,
+  backLabel,
+}: {
+  mode?: ProductListingMode
+  backUrl?: string | null
+  backLabel?: string
+}) {
   return (
     <div
       role="status"
@@ -79,8 +90,18 @@ function EmptyState() {
     >
       <h2 className="text-lg font-bold text-foreground">No products found</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        There are no products to display right now.
+        {mode === "build"
+          ? "No products are currently available in this category."
+          : "There are no products to display right now."}
       </p>
+      {mode === "build" && backUrl && (
+        <Link
+          href={backUrl}
+          className="mt-5 inline-flex items-center justify-center rounded-lg border border-border bg-background px-4 py-2 text-xs font-bold text-foreground transition-colors hover:bg-muted"
+        >
+          Back to {backLabel ?? "Builder"}
+        </Link>
+      )}
     </div>
   )
 }
@@ -97,6 +118,8 @@ function ProductResults({
   pageParam,
   onPageChange,
   queryKey,
+  backUrl,
+  backLabel,
 }: ProductResultsProps) {
   const currentStatus = status ?? { state: "success" as const }
 
@@ -160,7 +183,7 @@ function ProductResults({
           )}
         </div>
       ) : pagedProducts.length === 0 ? (
-        <EmptyState />
+        <EmptyState mode={mode} backUrl={backUrl} backLabel={backLabel} />
       ) : mode === "build" ? (
         <ProductGrid
           key={`${queryKey}:${currentPage}`}
@@ -241,7 +264,14 @@ function AsyncProductResults({
 }
 
 export default function ProductListing(props: ProductListingProps) {
-  const { title, breadcrumbs, mode, onSelect, categorySlug, filterGroups: providedFilterGroups } = props
+  const {
+    title,
+    breadcrumbs,
+    mode,
+    onSelect,
+    categorySlug,
+    filterGroups: providedFilterGroups,
+  } = props
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
 
   const searchParams = useSearchParams()
@@ -350,8 +380,9 @@ export default function ProductListing(props: ProductListingProps) {
     pageParam,
     onPageChange: handlePageChange,
     queryKey,
+    backUrl: mode === "build" ? breadcrumbs[0]?.url : undefined,
+    backLabel: mode === "build" ? breadcrumbs[0]?.name : undefined,
   }
-
   const isClientMode = "productData" in props
 
   return (

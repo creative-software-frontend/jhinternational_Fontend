@@ -115,7 +115,9 @@ export function mergeCompanySettings(
   const phone2 = clean(live.phone_2)
   const pabx = clean(live.pabx_hotline)
   const sales = clean(live.sales_hotline)
-  const phones = uniqueStrings([phone, phone2, ...defaults.phones])
+  const livePhones = uniqueStrings([phone, phone2, pabx, sales])
+  const phones =
+    livePhones.length > 0 ? livePhones : uniqueStrings([...defaults.phones])
   const hotlineShort = phone ?? defaults.hotlineShort
 
   const mapEmbedUrl = isSafeGoogleMapsEmbedUrl(live.map_url)
@@ -145,13 +147,15 @@ export function mergeCompanySettings(
   }
 }
 
-export async function getCompanySettings(): Promise<ResolvedCompanySettings> {
+export async function getCompanySettings(options?: {
+  fresh?: boolean
+}): Promise<ResolvedCompanySettings> {
   if (isMockMode()) return getDefaultCompanySettings()
 
   try {
     const response = await apiFetch<LiveCompanySettingsDto | null>(
       "/company-settings",
-      { next: { revalidate: 60 } }
+      options?.fresh ? { cache: "no-store" } : { next: { revalidate: 60 } }
     )
     return mergeCompanySettings(response.data)
   } catch {

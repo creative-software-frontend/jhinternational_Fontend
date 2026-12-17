@@ -97,8 +97,8 @@ export default function BuyNowModal() {
         if (!open) handleClose()
       }}
     >
-      <DialogContent className="overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-lg">
-        <DialogHeader className="flex flex-row items-center justify-between space-y-0 border-b border-border bg-muted/40 px-6 py-4">
+      <DialogContent className="flex w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-x-hidden overflow-y-auto rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-lg">
+        <DialogHeader className="flex flex-row items-center justify-between space-y-0 border-b border-border bg-muted/40 px-6 pr-12 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
               <FaShoppingBag className="text-xs" />
@@ -261,9 +261,9 @@ function BuyNowForm({
   const totalPayable = subtotal + shippingFee
 
   return (
-    <form onSubmit={handleSubmitOrder} className="space-y-5 p-6">
-      <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 p-3">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background p-1">
+    <form onSubmit={handleSubmitOrder} className="w-full min-w-0 space-y-5 p-6">
+      <div className="flex w-full min-w-0 items-center gap-3 rounded-xl border border-border bg-muted/30 p-3">
+        <div className="flex h-16 w-16 min-w-0 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background p-1">
           <Image
             width={300}
             height={300}
@@ -272,8 +272,8 @@ function BuyNowForm({
             className="h-full w-full object-contain"
           />
         </div>
-        <div className="min-w-0 grow">
-          <h4 className="font-heading truncate text-xs font-bold text-wrap text-foreground">
+        <div className="w-full min-w-0 grow">
+          <h4 className="font-heading line-clamp-2 break-words text-xs font-bold text-foreground">
             {product.name}
           </h4>
           {product.variantName ? (
@@ -284,12 +284,12 @@ function BuyNowForm({
           <p className="truncate text-[10px] text-muted-foreground">
             {product.spec}
           </p>
-          <div className="mt-1 flex items-center justify-between">
+          <div className="mt-1 flex w-full min-w-0 items-center justify-between">
             <span className="text-xs font-extrabold text-primary">
               {formatBdt(product.price)}
             </span>
 
-            <div className="flex items-center overflow-hidden rounded-lg border border-border bg-background">
+            <div className="flex min-w-0 shrink-0 items-center overflow-hidden rounded-lg border border-border bg-background">
               <button
                 type="button"
                 onClick={() => handleQuantityChange(-1)}
@@ -312,14 +312,14 @@ function BuyNowForm({
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="w-full min-w-0 space-y-3">
         <h5 className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
           Shipping Information
         </h5>
 
-        <div className="space-y-2.5">
-          <div className="relative">
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+        <div className="w-full min-w-0 space-y-2.5">
+          <div className="relative w-full min-w-0">
+            <span className="pointer-events-none absolute inset-y-0 left-0 flex min-w-0 items-center pl-3 text-muted-foreground">
               <FaUser className="text-xs" />
             </span>
             <Input
@@ -333,8 +333,8 @@ function BuyNowForm({
             />
           </div>
 
-          <div className="relative">
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+          <div className="relative w-full min-w-0">
+            <span className="pointer-events-none absolute inset-y-0 left-0 flex min-w-0 items-center pl-3 text-muted-foreground">
               <FaPhoneAlt className="text-xs" />
             </span>
             <Input
@@ -348,8 +348,8 @@ function BuyNowForm({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="w-full min-w-0 space-y-1">
               <Label htmlFor="buy-now-city" className="text-[10px] font-bold">
                 City
               </Label>
@@ -357,7 +357,7 @@ function BuyNowForm({
                 id="buy-now-city"
                 value={cityId}
                 onChange={(event) => handleCityChange(event.target.value)}
-                className="flex h-9 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                className="flex h-9 w-full min-w-0 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               >
                 {zones.cities.map((city) => (
                   <option key={city.id} value={city.id}>
@@ -367,7 +367,7 @@ function BuyNowForm({
               </select>
             </div>
 
-            <div className="space-y-1">
+            <div className="w-full min-w-0 space-y-1">
               <Label htmlFor="buy-now-area" className="text-[10px] font-bold">
                 Area
               </Label>
@@ -375,7 +375,7 @@ function BuyNowForm({
                 id="buy-now-area"
                 value={area}
                 onChange={(event) => setArea(event.target.value)}
-                className="flex h-9 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                className="flex h-9 w-full min-w-0 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               >
                 {areaOptions.map((areaName) => (
                   <option key={areaName} value={areaName}>
@@ -386,8 +386,8 @@ function BuyNowForm({
             </div>
           </div>
 
-          <div className="relative">
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+          <div className="relative w-full min-w-0">
+            <span className="pointer-events-none absolute inset-y-0 left-0 flex min-w-0 items-center pl-3 text-muted-foreground">
               <FaMapMarkerAlt className="text-xs" />
             </span>
             <Input
@@ -403,8 +403,8 @@ function BuyNowForm({
         </div>
       </div>
 
-      <div className="space-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
-        <div className="flex justify-between">
+      <div className="w-full min-w-0 space-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
+        <div className="flex w-full min-w-0 justify-between">
           <span>
             Subtotal ({quantity} item{quantity === 1 ? "" : "s"})
           </span>
@@ -412,13 +412,13 @@ function BuyNowForm({
             {formatBdt(subtotal)}
           </span>
         </div>
-        <div className="flex justify-between">
+        <div className="flex w-full min-w-0 justify-between">
           <span>Shipping Charge</span>
           <span className="font-semibold text-emerald-600">
             {shippingFee === 0 ? "Free" : formatBdt(shippingFee)}
           </span>
         </div>
-        <div className="flex justify-between border-t border-border pt-1 text-sm font-extrabold text-foreground">
+        <div className="flex w-full min-w-0 justify-between border-t border-border pt-1 text-sm font-extrabold text-foreground">
           <span>Total Payable</span>
           <span className="text-primary">{formatBdt(totalPayable)}</span>
         </div>
@@ -430,7 +430,7 @@ function BuyNowForm({
         </p>
       )}
 
-      <DialogFooter className="flex-col gap-2 pt-2 sm:flex-col sm:justify-start">
+      <DialogFooter className="w-full min-w-0 flex-col gap-2 pt-2 sm:flex-col sm:justify-start">
         <Button
           type="submit"
           disabled={isSubmitting}
@@ -440,7 +440,7 @@ function BuyNowForm({
             ? "Processing Order..."
             : `Confirm Order (${formatBdt(totalPayable)})`}
         </Button>
-        <div className="flex w-full items-center justify-center gap-2 text-[10px] text-muted-foreground">
+        <div className="flex w-full min-w-0 items-center justify-center gap-2 text-[10px] text-muted-foreground">
           <FaShieldAlt className="text-primary" /> Cash on Delivery Available •
           100% Secure
         </div>
@@ -459,12 +459,12 @@ function BuyNowSuccess({
   onClose: () => void
 }) {
   return (
-    <div className="space-y-4 p-8 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
+    <div className="w-full min-w-0 space-y-4 p-8 text-center">
+      <div className="mx-auto flex h-16 w-16 min-w-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
         <FaCheckCircle className="text-3xl" />
       </div>
 
-      <div className="space-y-1">
+      <div className="w-full min-w-0 space-y-1">
         <h4 className="font-heading text-lg font-bold text-foreground">
           Order Placed Successfully!
         </h4>
@@ -474,8 +474,8 @@ function BuyNowSuccess({
         </p>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-4 text-left text-xs">
-        <div className="flex items-center justify-between gap-3">
+      <div className="w-full min-w-0 space-y-2 rounded-xl border border-border bg-muted/30 p-4 text-left text-xs">
+        <div className="flex w-full min-w-0 items-center justify-between gap-3">
           <span className="font-bold tracking-wider text-muted-foreground uppercase">
             Order Number
           </span>
@@ -483,13 +483,13 @@ function BuyNowSuccess({
             {order.orderNumber}
           </span>
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex w-full min-w-0 items-center justify-between gap-3">
           <span className="font-bold tracking-wider text-muted-foreground uppercase">
             Status
           </span>
           <span className="font-semibold text-foreground">{order.status}</span>
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex w-full min-w-0 items-center justify-between gap-3">
           <span className="font-bold tracking-wider text-muted-foreground uppercase">
             Total
           </span>
@@ -499,7 +499,7 @@ function BuyNowSuccess({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+      <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:justify-center">
         <Button asChild className="text-xs font-bold">
           <Link
             href={`/track-order?order=${encodeURIComponent(order.orderNumber)}&phone=${encodeURIComponent(phone)}`}

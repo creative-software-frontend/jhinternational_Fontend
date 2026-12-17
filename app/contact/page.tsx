@@ -31,7 +31,7 @@ const socialIcons = {
 }
 
 export default async function ContactPage() {
-  const settings = await getCompanySettings()
+  const settings = await getCompanySettings({ fresh: true })
 
   const contacts = [
     {
