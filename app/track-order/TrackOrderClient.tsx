@@ -14,9 +14,11 @@ import {
 } from "react-icons/fa"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import BreadcrumbComponent from "@/components/BreadCrumb"
 import { ApiError } from "@/lib/api/client"
-import { trackOrder } from "@/lib/api/order.api"
+import { cancelOrder, trackOrder } from "@/lib/api/order.api"
 import type { OrderDetails, OrderItem, TrackingStep } from "@/lib/data/types"
 
 const DEMO_ORDER_IDS = ["TC-98421", "TC-54320"]
@@ -29,24 +31,37 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 export default function TrackOrderClient({
   initialOrderId,
+  initialPhone,
 }: {
   initialOrderId?: string
+  initialPhone?: string
 }) {
   const startingOrderId = initialOrderId?.trim() ?? ""
+  const startingPhone = initialPhone?.trim() ?? ""
   const [orderIdInput, setOrderIdInput] = useState(startingOrderId)
+  const [phoneInput, setPhoneInput] = useState(startingPhone)
   const [searchedOrder, setSearchedOrder] = useState<OrderDetails | null>(null)
-  const [hasSearched, setHasSearched] = useState(Boolean(startingOrderId))
-  const [isLoading, setIsLoading] = useState(Boolean(startingOrderId))
+  const [hasSearched, setHasSearched] = useState(
+    Boolean(startingOrderId && startingPhone)
+  )
+  const [isLoading, setIsLoading] = useState(
+    Boolean(startingOrderId && startingPhone)
+  )
   const [errorMessage, setErrorMessage] = useState("")
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false)
+  const [isCancelling, setIsCancelling] = useState(false)
+  const [cancelError, setCancelError] = useState("")
 
   useEffect(() => {
-    if (!startingOrderId) return
+    if (!startingOrderId || !startingPhone) {
+      return
+    }
 
     let active = true
 
     const lookup = async () => {
       try {
-        const order = await trackOrder(startingOrderId)
+        const order = await trackOrder(startingOrderId, startingPhone)
         if (!active) return
         setSearchedOrder(order)
         setErrorMessage("")
@@ -66,23 +81,25 @@ export default function TrackOrderClient({
     return () => {
       active = false
     }
-  }, [startingOrderId])
+  }, [startingOrderId, startingPhone])
 
-  const runSearch = async (rawOrderId: string) => {
+  const runSearch = async (rawOrderId: string, rawPhone: string) => {
     const trimmed = rawOrderId.trim()
+    const phoneTrimmed = rawPhone.trim()
 
-    if (!trimmed) {
+    if (!trimmed || !phoneTrimmed) {
       setSearchedOrder(null)
-      setErrorMessage("Please enter an order ID.")
+      setErrorMessage("Please enter both Order ID and Phone Number.")
       setHasSearched(true)
       return
     }
 
     setIsLoading(true)
     setErrorMessage("")
+    setCancelError("")
 
     try {
-      const order = await trackOrder(trimmed)
+      const order = await trackOrder(trimmed, phoneTrimmed)
       setSearchedOrder(order)
     } catch (error) {
       setSearchedOrder(null)
@@ -97,12 +114,27 @@ export default function TrackOrderClient({
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    void runSearch(orderIdInput)
+    void runSearch(orderIdInput, phoneInput)
   }
 
   const handleDemoSearch = (orderId: string) => {
     setOrderIdInput(orderId)
-    void runSearch(orderId)
+    void runSearch(orderId, phoneInput)
+  }
+
+  const handleCancelOrder = async () => {
+    if (!searchedOrder) return
+    setIsCancelling(true)
+    setCancelError("")
+    try {
+      const updated = await cancelOrder(searchedOrder.orderId, phoneInput.trim())
+      setSearchedOrder(updated)
+      setShowCancelConfirm(false)
+    } catch (error) {
+      setCancelError(getErrorMessage(error, "Could not cancel this order."))
+    } finally {
+      setIsCancelling(false)
+    }
   }
 
   return (
@@ -128,19 +160,39 @@ export default function TrackOrderClient({
             {/* Search Form */}
             <form
               onSubmit={handleSearch}
-              className="flex flex-col gap-3 pt-2 sm:flex-row"
+              className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-end"
             >
-              <div className="relative flex-1">
-                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground">
-                  <FaSearch className="text-xs" />
-                </span>
-                <input
-                  type="text"
-                  placeholder="Enter Order ID (e.g., TC-98421)..."
-                  value={orderIdInput}
-                  onChange={(event) => setOrderIdInput(event.target.value)}
+              <div className="flex-1 space-y-1">
+                <Label htmlFor="track-order-id" className="text-xs">
+                  Order ID
+                </Label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted-foreground">
+                    <FaSearch className="text-xs" />
+                  </span>
+                  <Input
+                    id="track-order-id"
+                    type="text"
+                    placeholder="e.g., TC-98421 or OD..."
+                    value={orderIdInput}
+                    onChange={(event) => setOrderIdInput(event.target.value)}
+                    required
+                    className="w-full rounded-xl border border-border bg-card py-3 pr-4 pl-10 text-xs text-foreground shadow-sm sm:text-sm"
+                  />
+                </div>
+              </div>
+              <div className="flex-1 space-y-1">
+                <Label htmlFor="track-phone" className="text-xs">
+                  Phone Number
+                </Label>
+                <Input
+                  id="track-phone"
+                  type="tel"
+                  placeholder="01XXXXXXXXX"
+                  value={phoneInput}
+                  onChange={(event) => setPhoneInput(event.target.value)}
                   required
-                  className="w-full rounded-xl border border-border bg-card py-3 pr-4 pl-10 text-xs text-foreground shadow-sm transition-all placeholder:text-muted-foreground focus:border-primary focus:outline-none sm:text-sm"
+                  className="w-full rounded-xl border border-border bg-card py-3 pr-4 pl-3 text-xs text-foreground shadow-sm sm:text-sm"
                 />
               </div>
               <Button
@@ -191,6 +243,57 @@ export default function TrackOrderClient({
               </div>
             </div>
 
+            {searchedOrder.rawStatus === "pending" && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+                <p className="text-sm text-amber-900">
+                  This order is pending. You can cancel it before it is confirmed.
+                </p>
+                {!showCancelConfirm ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-3 border-amber-300 text-amber-900 hover:bg-amber-100"
+                    onClick={() => {
+                      setShowCancelConfirm(true)
+                      setCancelError("")
+                    }}
+                  >
+                    Cancel Order
+                  </Button>
+                ) : (
+                  <div className="mt-3 space-y-2">
+                    <p className="text-xs text-amber-800">
+                      Are you sure you want to cancel this order?
+                    </p>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={isCancelling}
+                        onClick={() => void handleCancelOrder()}
+                      >
+                        {isCancelling ? "Cancelling..." : "Yes, Cancel Order"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isCancelling}
+                        onClick={() => {
+                          setShowCancelConfirm(false)
+                          setCancelError("")
+                        }}
+                      >
+                        Keep Order
+                      </Button>
+                    </div>
+                    {cancelError && (
+                      <p className="text-xs text-destructive">{cancelError}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Courier & Delivery Info */}
             <div className="grid grid-cols-1 gap-4 rounded-xl border border-border/50 bg-muted/30 p-5 sm:grid-cols-2">
               <div className="space-y-1">
@@ -207,9 +310,19 @@ export default function TrackOrderClient({
                   Delivery
                 </span>
                 <p className="text-xs font-extrabold text-foreground sm:text-sm">
-                  {searchedOrder.estimatedDelivery}
+                  {searchedOrder.estimatedDelivery || "Not available"}
                 </p>
               </div>
+              {searchedOrder.trackingCode && (
+                <div className="space-y-1 sm:col-span-2">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                    Tracking Code
+                  </span>
+                  <p className="text-xs font-extrabold text-foreground sm:text-sm">
+                    {searchedOrder.trackingCode}
+                  </p>
+                </div>
+              )}
               <div className="space-y-1 sm:col-span-2">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
                   <FaBox className="text-xs text-primary" /> Shipping Address
@@ -291,6 +404,34 @@ export default function TrackOrderClient({
                   </div>
                 ))}
               </div>
+              {(searchedOrder.subtotal !== undefined ||
+                searchedOrder.deliveryCharge !== undefined ||
+                searchedOrder.totalAmount !== undefined) && (
+                <div className="mt-3 space-y-1 border-t border-border pt-3 text-sm">
+                  {searchedOrder.subtotal !== undefined && (
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>Subtotal</span>
+                      <span className="font-medium text-foreground">
+                        ৳{searchedOrder.subtotal}
+                      </span>
+                    </div>
+                  )}
+                  {searchedOrder.deliveryCharge !== undefined && (
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>Delivery Charge</span>
+                      <span className="font-medium text-foreground">
+                        ৳{searchedOrder.deliveryCharge}
+                      </span>
+                    </div>
+                  )}
+                  {searchedOrder.totalAmount !== undefined && (
+                    <div className="flex justify-between font-bold text-foreground">
+                      <span>Total</span>
+                      <span className="text-primary">৳{searchedOrder.totalAmount}</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}

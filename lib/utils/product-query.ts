@@ -114,7 +114,8 @@ export function matchesAvailability(
   return availability.some((value) => {
     const trimmed = value.trim()
     if (!trimmed) return false
-    const status = AVAILABILITY_TO_STOCK[trimmed] ?? trimmed
+    const normalizedKey = trimmed.toLowerCase().replace(/[\s-]+/g, "_")
+    const status = AVAILABILITY_TO_STOCK[normalizedKey] ?? AVAILABILITY_TO_STOCK[trimmed] ?? trimmed
     return status === product.stock
   })
 }

@@ -13,10 +13,11 @@ export const metadata: Metadata = {
 export default async function OrderSuccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ order?: string }>
+  searchParams: Promise<{ order?: string; phone?: string }>
 }) {
   const params = await searchParams
   const order = params.order?.trim()
+  const phone = params.phone?.trim()
   const orderId = order || "Pending"
 
   return (
@@ -55,7 +56,9 @@ export default async function OrderSuccessPage({
                 <Link
                   href={
                     order
-                      ? `/track-order?order=${encodeURIComponent(order)}`
+                      ? `/track-order?order=${encodeURIComponent(order)}${
+                          phone ? `&phone=${encodeURIComponent(phone)}` : ""
+                        }`
                       : "/track-order"
                   }
                 >

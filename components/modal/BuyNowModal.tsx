@@ -29,7 +29,6 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import { ApiError, isApiConfigured } from "@/lib/api/client"
-import { sendOtp, verifyOtp } from "@/lib/api/auth.api"
 import {
   createOrder,
   getShippingZones,
@@ -50,27 +49,15 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 export default function BuyNowModal() {
   const { isBuyNowOpen, buyNowProduct, closeBuyNow } = useShop()
-  const { user, login } = useAuth()
+  const { user } = useAuth()
 
-  const [pendingPayload, setPendingPayload] =
-    useState<CreateOrderPayload | null>(null)
-  const [otp, setOtp] = useState("")
-  const [otpNotice, setOtpNotice] = useState("")
-  const [otpError, setOtpError] = useState("")
-  const [isOtpStep, setIsOtpStep] = useState(false)
-  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false)
   const [orderError, setOrderError] = useState("")
-  const [placedOrder, setPlacedOrder] = useState<CreateOrderResponse | null>(
-    null
-  )
+  const [placedOrder, setPlacedOrder] = useState<{
+    order: CreateOrderResponse
+    phone: string
+  } | null>(null)
 
   const resetState = () => {
-    setPendingPayload(null)
-    setOtp("")
-    setOtpNotice("")
-    setOtpError("")
-    setIsOtpStep(false)
-    setIsVerifyingOtp(false)
     setOrderError("")
     setPlacedOrder(null)
   }
@@ -82,94 +69,26 @@ export default function BuyNowModal() {
 
   const handlePlaceOrder = async (payload: CreateOrderPayload) => {
     setOrderError("")
-
-    if (user) {
-      try {
-        const order = await createOrder(payload)
-        if (order.paymentUrl) {
-          window.location.assign(order.paymentUrl)
-          return
-        }
-        setPlacedOrder(order)
-      } catch (error) {
-        setOrderError(
-          getErrorMessage(
-            error,
-            "We could not place your order. Please try again."
-          )
-        )
-      }
-      return
-    }
-
     try {
-      const result = await sendOtp({
-        method: "mobile",
-        identifier: payload.customer.phone,
-        mode: "login",
-        fullName: payload.customer.name,
-      })
-
-      setPendingPayload(payload)
-      setOtpNotice(result.message)
-      setOtp("")
-      setOtpError("")
-      setIsOtpStep(true)
-    } catch (error) {
-      setOrderError(
-        getErrorMessage(
-          error,
-          "Could not send the verification code. Please try again."
-        )
-      )
-    }
-  }
-
-  const handleVerifyOtp = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-
-    if (!pendingPayload || otp.length !== 4) {
-      setOtpError("Enter the 4-digit verification code.")
-      return
-    }
-
-    setIsVerifyingOtp(true)
-    setOtpError("")
-
-    try {
-      const auth = await verifyOtp({
-        identifier: pendingPayload.customer.phone,
-        otp,
-        fullName: pendingPayload.customer.name,
-      })
-
-      login(auth.user, auth.accessToken)
-      const order = await createOrder(pendingPayload)
-
+      const order = await createOrder(payload)
       if (order.paymentUrl) {
         window.location.assign(order.paymentUrl)
         return
       }
-
-      setPendingPayload(null)
-      setIsOtpStep(false)
-      setPlacedOrder(order)
+      setPlacedOrder({ order, phone: payload.customer_phone })
     } catch (error) {
-      setOtpError(
-        getErrorMessage(error, "Verification failed. Please try again.")
+      setOrderError(
+        getErrorMessage(
+          error,
+          "We could not place your order. Please try again."
+        )
       )
-    } finally {
-      setIsVerifyingOtp(false)
     }
   }
 
   if (!buyNowProduct) return null
 
-  const headerTitle = placedOrder
-    ? "Order Confirmed"
-    : isOtpStep
-      ? "Verify Your Number"
-      : "Express Checkout"
+  const headerTitle = placedOrder ? "Order Confirmed" : "Express Checkout"
 
   return (
     <Dialog
@@ -191,70 +110,16 @@ export default function BuyNowModal() {
           <DialogDescription className="sr-only">
             {placedOrder
               ? "Your order has been placed successfully."
-              : isOtpStep
-                ? "Verify the OTP sent to your mobile number to complete the order."
-                : "Complete your purchase quickly with cash on delivery."}
+              : "Complete your purchase quickly with cash on delivery."}
           </DialogDescription>
         </DialogHeader>
 
         {placedOrder ? (
-          <BuyNowSuccess order={placedOrder} onClose={handleClose} />
-        ) : isOtpStep && pendingPayload ? (
-          <form onSubmit={handleVerifyOtp} className="space-y-4 p-6">
-            <div className="space-y-1 text-center">
-              <h4 className="font-heading text-sm font-bold text-foreground">
-                Verify your phone number
-              </h4>
-              <p className="text-xs text-muted-foreground">
-                {otpNotice ||
-                  `Enter the 4-digit code sent to ${pendingPayload.customer.phone}.`}
-              </p>
-            </div>
-
-            <Input
-              id="buy-now-otp"
-              aria-label="4-digit verification code"
-              aria-invalid={!!otpError}
-              aria-describedby={otpError ? "buy-now-otp-error" : undefined}
-              autoComplete="one-time-code"
-              inputMode="numeric"
-              maxLength={4}
-              pattern="[0-9]{4}"
-              placeholder="••••"
-              autoFocus
-              required
-              value={otp}
-              onChange={(event) => {
-                setOtp(event.target.value.replace(/\D/g, "").slice(0, 4))
-                setOtpError("")
-              }}
-              className="h-12 text-center text-lg tracking-[0.5em]"
-            />
-
-            {otpError && (
-              <p
-                id="buy-now-otp-error"
-                role="alert"
-                className="text-sm text-destructive"
-              >
-                {otpError}
-              </p>
-            )}
-
-            <DialogFooter>
-              <Button
-                type="submit"
-                disabled={isVerifyingOtp || otp.length !== 4}
-                className="w-full bg-primary py-2.5 text-xs font-bold text-primary-foreground shadow-md hover:bg-primary/90"
-              >
-                {isVerifyingOtp ? "Verifying..." : "Verify & Place Order"}
-              </Button>
-            </DialogFooter>
-
-            <p className="text-center text-[10px] text-muted-foreground">
-              Demo mode accepts any 4 digits.
-            </p>
-          </form>
+          <BuyNowSuccess
+            order={placedOrder.order}
+            phone={placedOrder.phone}
+            onClose={handleClose}
+          />
         ) : (
           <BuyNowForm
             key={`${buyNowProduct.id}-${buyNowProduct.quantity}-${
@@ -361,17 +226,21 @@ function BuyNowForm({
       return
     }
 
+    const deliveryArea = `${selectedCity.name}, ${area}`.trim()
     const payload: CreateOrderPayload = {
-      customer: {
-        name: trimmedName,
-        phone: trimmedPhone,
-        address: trimmedAddress,
-        city: selectedCity.id,
-        area,
-      },
-      shippingMethod: selectedCity.shippingZone,
-      paymentMethod: "cod",
-      items: [{ productId: product.id, quantity }],
+      customer_name: trimmedName,
+      customer_phone: trimmedPhone,
+      delivery_area: deliveryArea,
+      delivery_address: trimmedAddress,
+      items: [
+        {
+          product_id: product.id,
+          ...(product.variantId !== undefined && product.variantId !== null
+            ? { variant_id: product.variantId }
+            : {}),
+          qty: quantity,
+        },
+      ],
     }
 
     setIsSubmitting(true)
@@ -407,6 +276,11 @@ function BuyNowForm({
           <h4 className="font-heading truncate text-xs font-bold text-wrap text-foreground">
             {product.name}
           </h4>
+          {product.variantName ? (
+            <p className="truncate text-[10px] text-muted-foreground">
+              {product.variantName}
+            </p>
+          ) : null}
           <p className="truncate text-[10px] text-muted-foreground">
             {product.spec}
           </p>
@@ -577,9 +451,11 @@ function BuyNowForm({
 
 function BuyNowSuccess({
   order,
+  phone,
   onClose,
 }: {
   order: CreateOrderResponse
+  phone: string
   onClose: () => void
 }) {
   return (
@@ -626,7 +502,7 @@ function BuyNowSuccess({
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
         <Button asChild className="text-xs font-bold">
           <Link
-            href={`/track-order?order=${encodeURIComponent(order.orderNumber)}`}
+            href={`/track-order?order=${encodeURIComponent(order.orderNumber)}&phone=${encodeURIComponent(phone)}`}
             onClick={onClose}
           >
             Track Order

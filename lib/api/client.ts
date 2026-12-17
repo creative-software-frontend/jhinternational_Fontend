@@ -97,7 +97,7 @@ function buildQueryString(query?: Record<string, QueryValue>): string {
   return serialized ? `?${serialized}` : ""
 }
 
-function readAuthToken(): string | null {
+export function getAuthToken(): string | null {
   if (typeof window === "undefined") return null
 
   try {
@@ -160,7 +160,7 @@ export async function apiFetch<T>(
   }
 
   if (requiresAuth) {
-    const token = readAuthToken()
+    const token = getAuthToken()
     if (token) {
       requestHeaders.set("Authorization", `Bearer ${token}`)
     }

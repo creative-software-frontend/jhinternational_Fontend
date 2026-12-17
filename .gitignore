@@ -50,3 +50,14 @@ text.txt
 note.md
 config.bat
 .env
+JH-International-API.postman_collection.json
+opencode.json
+PROJECT_GUIDE.md
+PROJECT_STATUS_BN.md
+stellar-api-docs.md
+.codegraph/
+tests/adapters.test.ts
+tests/client-guard.test.ts
+tests/order-adapter.test.ts
+tests/product-query.test.ts
+.gitignore

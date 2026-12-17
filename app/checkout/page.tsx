@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
@@ -23,14 +23,6 @@ import {
 } from "react-icons/fi"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
   Empty,
   EmptyContent,
   EmptyDescription,
@@ -45,12 +37,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { useAuth, type User } from "@/context/AuthContext"
 import { useShop } from "@/context/ShopContext"
 import { ApiError, isApiConfigured } from "@/lib/api/client"
-import { sendOtp, verifyOtp } from "@/lib/api/auth.api"
 import {
   createOrder,
   getShippingZones,
   validateCoupon,
   FALLBACK_SHIPPING_ZONES,
+  BD_SHIPPING_CITIES,
   type CouponValidationResponse,
   type CreateOrderPayload,
   type CreateOrderResponse,
@@ -111,23 +103,25 @@ function buildOrderPayload(
   items: CartItem[],
   couponCode?: string
 ): CreateOrderPayload {
+  const selectedCity = BD_SHIPPING_CITIES.find((c) => c.id === values.city)
+  const cityLabel = selectedCity?.name ?? values.city
+  const areaLabel = values.area
+  const deliveryArea = `${cityLabel}, ${areaLabel}`.trim()
+
   return {
-    customer: {
-      name: values.name.trim(),
-      phone: values.phone.trim(),
-      email: values.email.trim() || undefined,
-      address: values.address.trim(),
-      city: values.city,
-      area: values.area,
-      note: values.note.trim() || undefined,
-    },
-    shippingMethod: values.shippingMethod,
-    paymentMethod: values.paymentMethod,
+    customer_name: values.name.trim(),
+    customer_phone: values.phone.trim(),
+    customer_email: values.email.trim() || undefined,
+    delivery_area: deliveryArea,
+    delivery_address: values.address.trim(),
     items: items.map((item) => ({
-      productId: item.id,
-      quantity: item.quantity,
+      product_id: item.id,
+      ...(item.variantId !== undefined && item.variantId !== null
+        ? { variant_id: item.variantId }
+        : {}),
+      qty: item.quantity,
     })),
-    couponCode: couponCode?.trim().toUpperCase() || undefined,
+    coupon_code: couponCode?.trim().toUpperCase() || undefined,
   }
 }
 
@@ -136,13 +130,6 @@ export default function CheckoutPage() {
   const { user, isLoading, login, openLoginModal } = useAuth()
   const { cartItems, clearCart } = useShop()
 
-  const [pendingPayload, setPendingPayload] =
-    useState<CreateOrderPayload | null>(null)
-  const [otp, setOtp] = useState("")
-  const [otpNotice, setOtpNotice] = useState("")
-  const [otpError, setOtpError] = useState("")
-  const [isOtpDialogOpen, setIsOtpDialogOpen] = useState(false)
-  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false)
   const [orderError, setOrderError] = useState("")
   const [isOrderPlaced, setIsOrderPlaced] = useState(false)
 
@@ -152,7 +139,9 @@ export default function CheckoutPage() {
       return
     }
 
-    router.push(`/order-success?order=${encodeURIComponent(order.orderNumber)}`)
+    router.push(
+      `/order-success?order=${encodeURIComponent(order.orderNumber)}`
+    )
   }
 
   const submitOrder = async (payload: CreateOrderPayload) => {
@@ -162,89 +151,28 @@ export default function CheckoutPage() {
       clearCart()
       redirectToOrder(order)
     } catch (error) {
-      setOrderError(
-        getErrorMessage(
+      if (error instanceof ApiError && error.status === 422) {
+        const details =
+          error.errors && Object.keys(error.errors).length > 0
+            ? Object.values(error.errors)
+                .flat()
+                .filter((msg): msg is string => typeof msg === "string")
+                .join(" ")
+            : ""
+        setOrderError(details || error.message || "Please check your input and try again.")
+      } else {
+        const message = getErrorMessage(
           error,
           "We could not place your order. Please try again."
         )
-      )
+        setOrderError(message)
+      }
     }
   }
 
   const handlePlaceOrder = async (payload: CreateOrderPayload) => {
     setOrderError("")
-
-    if (user) {
-      await submitOrder(payload)
-      return
-    }
-
-    try {
-      const result = await sendOtp({
-        method: "mobile",
-        identifier: payload.customer.phone,
-        mode: "login",
-        fullName: payload.customer.name,
-      })
-
-      setPendingPayload(payload)
-      setOtpNotice(result.message)
-      setOtp("")
-      setOtpError("")
-      setIsOtpDialogOpen(true)
-    } catch (error) {
-      setOrderError(
-        getErrorMessage(
-          error,
-          "Could not send the verification code. Please try again."
-        )
-      )
-    }
-  }
-
-  const handleVerifyOtp = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-
-    if (!pendingPayload || otp.length !== 4) {
-      setOtpError("Enter the 4-digit verification code.")
-      return
-    }
-
-    setIsVerifyingOtp(true)
-    setOtpError("")
-    setOrderError("")
-
-    try {
-      const auth = await verifyOtp({
-        identifier: pendingPayload.customer.phone,
-        otp,
-        fullName: pendingPayload.customer.name,
-      })
-
-      login(auth.user, auth.accessToken)
-      const order = await createOrder(pendingPayload)
-
-      setIsOtpDialogOpen(false)
-      setPendingPayload(null)
-      setIsOrderPlaced(true)
-      clearCart()
-      redirectToOrder(order)
-    } catch (error) {
-      setOtpError(
-        getErrorMessage(error, "Verification failed. Please try again.")
-      )
-    } finally {
-      setIsVerifyingOtp(false)
-    }
-  }
-
-  const handleOtpDialogOpenChange = (open: boolean) => {
-    setIsOtpDialogOpen(open)
-    if (!open) {
-      setOtp("")
-      setOtpError("")
-      setPendingPayload(null)
-    }
+    await submitOrder(payload)
   }
 
   if (isLoading) {
@@ -263,78 +191,6 @@ export default function CheckoutPage() {
         orderError={orderError}
         onPlaceOrder={handlePlaceOrder}
       />
-
-      <Dialog open={isOtpDialogOpen} onOpenChange={handleOtpDialogOpenChange}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Verify your phone number</DialogTitle>
-            <DialogDescription>
-              {otpNotice ||
-                `Enter the 4-digit verification code sent to ${
-                  pendingPayload?.customer.phone ?? "your phone"
-                }.`}
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleVerifyOtp} className="flex flex-col gap-4">
-            <Input
-              id="checkout-otp"
-              aria-label="4-digit verification code"
-              aria-invalid={!!(otpError || orderError)}
-              aria-describedby={
-                otpError || orderError ? "checkout-otp-error" : undefined
-              }
-              autoComplete="one-time-code"
-              inputMode="numeric"
-              maxLength={4}
-              pattern="[0-9]{4}"
-              placeholder="••••"
-              required
-              value={otp}
-              onChange={(event) => {
-                setOtp(event.target.value.replace(/\D/g, "").slice(0, 4))
-                setOtpError("")
-                setOrderError("")
-              }}
-              className="h-12 text-center text-lg tracking-[0.5em]"
-            />
-
-            {(otpError || orderError) && (
-              <p
-                id="checkout-otp-error"
-                role="alert"
-                className="text-sm text-destructive"
-              >
-                {otpError || orderError}
-              </p>
-            )}
-
-            <DialogFooter>
-              <Button
-                type="submit"
-                disabled={isVerifyingOtp || otp.length !== 4}
-              >
-                {isVerifyingOtp ? "Verifying..." : "Verify & Place Order"}
-              </Button>
-            </DialogFooter>
-
-            <p className="text-center text-sm text-muted-foreground">
-              Already have an account?{" "}
-              <Button
-                type="button"
-                variant="link"
-                className="h-auto p-0"
-                onClick={() => {
-                  handleOtpDialogOpenChange(false)
-                  openLoginModal("login")
-                }}
-              >
-                Log in
-              </Button>
-            </p>
-          </form>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

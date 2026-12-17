@@ -10,10 +10,17 @@ export const metadata: Metadata = {
 export default async function TrackOrderPage({
   searchParams,
 }: {
-  searchParams: Promise<{ order?: string }>
+  searchParams: Promise<{ order?: string; phone?: string }>
 }) {
   const params = await searchParams
   const orderId = params.order?.trim() ?? ""
+  const phone = params.phone?.trim() ?? ""
 
-  return <TrackOrderClient key={orderId || "empty"} initialOrderId={orderId} />
+  return (
+    <TrackOrderClient
+      key={`${orderId || "empty"}-${phone || "nophone"}`}
+      initialOrderId={orderId}
+      initialPhone={phone}
+    />
+  )
 }

@@ -1,8 +1,9 @@
-import { ApiError, apiFetch, isMockMode } from "@/lib/api/client"
+import { ApiError, apiFetch, getAuthToken, isMockMode } from "@/lib/api/client"
 import { SITE_CONFIG } from "@/lib/config/site.config"
 import { formatBdt, products } from "@/lib/data/products.data"
 import type { OrderDetails, Product } from "@/lib/data/types"
 import { STORAGE_KEYS } from "@/lib/storageKeys"
+import { adaptLiveOrder, type LiveOrderDto } from "@/lib/api/adapters/order.adapter"
 
 export type ShippingZone = "inside-dhaka" | "outside-dhaka"
 export type PaymentMethod = "cod" | "bkash" | "ssl" | "upay"
@@ -40,26 +41,19 @@ export interface CouponValidationResponse {
 }
 
 export interface CreateOrderItem {
-  productId: string | number
-  quantity: number
-}
-
-export interface CreateOrderCustomer {
-  name: string
-  phone: string
-  email?: string
-  address: string
-  city: string
-  area: string
-  note?: string
+  product_id: string | number
+  variant_id?: string | number | null
+  qty: number
 }
 
 export interface CreateOrderPayload {
-  customer: CreateOrderCustomer
-  shippingMethod: ShippingZone
-  paymentMethod: PaymentMethod
+  customer_name: string
+  customer_phone: string
+  customer_email?: string
+  delivery_area: string
+  delivery_address: string
   items: CreateOrderItem[]
-  couponCode?: string
+  coupon_code?: string
 }
 
 export interface CreateOrderResponse {
@@ -70,20 +64,6 @@ export interface CreateOrderResponse {
   shippingFee: number
   totalAmount: number
   paymentMethod: PaymentMethod
-  paymentUrl?: string
-  estimatedDelivery?: string
-}
-
-interface ApiCreateOrderData {
-  orderNumber?: string
-  orderId?: string
-  status: string
-  subtotal: number
-  discountAmount?: number
-  shippingFee?: number
-  total?: number
-  totalAmount?: number
-  paymentMethod?: PaymentMethod
   paymentUrl?: string
   estimatedDelivery?: string
 }
@@ -425,26 +405,19 @@ function buildMockOrderNumber(): string {
   return `JH-${Date.now().toString().slice(-5)}`
 }
 
-function getCityName(cityId: string): string {
-  return BD_SHIPPING_CITIES.find((city) => city.id === cityId)?.name ?? cityId
-}
 
-function getAreaName(cityId: string, area: string): string {
-  const city = BD_SHIPPING_CITIES.find((item) => item.id === cityId)
-  return area || city?.areas[0] || area
-}
 
 function buildMockOrder(
   payload: CreateOrderPayload,
   orderNumber: string
 ): OrderDetails {
   const lines = payload.items.map((item) => {
-    const product = findProduct(item.productId)
+    const product = findProduct(item.product_id)
     if (!product) {
-      throw new ApiError(422, `Product ${item.productId} is unavailable.`)
+      throw new ApiError(422, `Product ${item.product_id} is unavailable.`)
     }
 
-    const quantity = Math.max(1, item.quantity)
+    const quantity = Math.max(1, item.qty)
     return {
       product,
       quantity,
@@ -463,17 +436,26 @@ function buildMockOrder(
     orderId: orderNumber,
     date,
     status: "Confirmed",
+    rawStatus: "confirmed",
+    statusLabel: "Confirmed",
     courier: "Awaiting courier assignment",
     estimatedDelivery: "Within 2-3 business days",
-    shippingAddress: `${payload.customer.address}, ${getAreaName(
-      payload.customer.city,
-      payload.customer.area
-    )}, ${getCityName(payload.customer.city)}`,
+    shippingAddress: payload.delivery_address,
+    deliveryArea: payload.delivery_area,
+    customerName: payload.customer_name,
+    customerPhone: payload.customer_phone,
+    customerEmail: payload.customer_email,
     items: lines.map((line) => ({
       name: line.product.title,
       qty: line.quantity,
       price: formatBdt(line.lineTotal),
+      productId: line.product.id,
+      variantId: null,
+      unitPrice: line.product.price,
     })),
+    subtotal: lines.reduce((s, l) => s + l.lineTotal, 0),
+    deliveryCharge: 0,
+    totalAmount: lines.reduce((s, l) => s + l.lineTotal, 0),
     steps: [
       {
         title: "Order Placed",
@@ -489,10 +471,23 @@ function buildMockOrder(
         desc: "Order received and confirmed.",
       },
       {
+        title: "Confirmed",
+        date: `${now.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        })}, ${now.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+        })}`,
+        completed: true,
+        current: true,
+        desc: "Order confirmed by our team.",
+      },
+      {
         title: "Processing & Packaging",
         date: "Pending",
         completed: false,
-        current: true,
+        current: false,
         desc: "Our team is preparing your items for dispatch.",
       },
       {
@@ -501,13 +496,6 @@ function buildMockOrder(
         completed: false,
         current: false,
         desc: "Your parcel will be handed to our delivery partner.",
-      },
-      {
-        title: "Out for Delivery",
-        date: "Pending",
-        completed: false,
-        current: false,
-        desc: "Courier rider will contact you before delivery.",
       },
       {
         title: "Delivered",
@@ -587,36 +575,30 @@ export async function createOrder(
   payload: CreateOrderPayload
 ): Promise<CreateOrderResponse> {
   if (!isMockMode()) {
-    const response = await apiFetch<ApiCreateOrderData>("/orders", {
+    const hasToken = typeof window !== "undefined" && Boolean(getAuthToken())
+    const response = await apiFetch<LiveOrderDto>("/orders", {
       method: "POST",
       body: JSON.stringify(payload),
-      // TODO(backend): enable when /orders requires auth on live.
       requiresAuth: false,
+      ...(hasToken ? {} : {}),
     })
-    const data = response.data
-    const orderNumber = data.orderNumber ?? data.orderId
-
-    if (!orderNumber) {
-      throw new ApiError(500, "Order number missing from API response.")
-    }
-
+    const order = adaptLiveOrder(response.data)
     return {
-      orderNumber,
-      status: data.status,
-      subtotal: data.subtotal,
-      discountAmount: data.discountAmount ?? 0,
-      shippingFee: data.shippingFee ?? 0,
-      totalAmount: data.totalAmount ?? data.total ?? data.subtotal,
-      paymentMethod: data.paymentMethod ?? payload.paymentMethod,
-      paymentUrl: data.paymentUrl,
-      estimatedDelivery: data.estimatedDelivery,
+      orderNumber: order.orderId,
+      status: order.statusLabel ?? order.status,
+      subtotal: order.subtotal ?? 0,
+      discountAmount: 0,
+      shippingFee: order.deliveryCharge ?? 0,
+      totalAmount: order.totalAmount ?? 0,
+      paymentMethod: "cod",
+      estimatedDelivery: order.estimatedDelivery,
     }
   }
 
   const subtotal = getSubtotalFromItems(
     payload.items.map((item) => ({
-      productId: item.productId,
-      quantity: item.quantity,
+      productId: item.product_id,
+      quantity: item.qty,
     }))
   )
 
@@ -624,16 +606,12 @@ export async function createOrder(
     throw new ApiError(422, "One or more products are unavailable.")
   }
 
-  const coupon = payload.couponCode
-    ? validateMockCoupon(payload.couponCode.trim().toUpperCase(), subtotal)
+  const coupon = payload.coupon_code
+    ? validateMockCoupon(payload.coupon_code.trim().toUpperCase(), subtotal)
     : null
   const discountAmount = coupon?.valid ? coupon.discountAmount : 0
-  const shippingFee =
-    subtotal >= SITE_CONFIG.shipping.freeShippingThreshold
-      ? 0
-      : payload.shippingMethod === "inside-dhaka"
-        ? SITE_CONFIG.shipping.insideDhaka
-        : SITE_CONFIG.shipping.outsideDhaka
+  // mock shipping default: inside dhaka if not specified
+  const shippingFee = subtotal >= SITE_CONFIG.shipping.freeShippingThreshold ? 0 : SITE_CONFIG.shipping.insideDhaka
   const totalAmount = subtotal - discountAmount + shippingFee
 
   const orderNumber = buildMockOrderNumber()
@@ -647,7 +625,7 @@ export async function createOrder(
     discountAmount,
     shippingFee,
     totalAmount,
-    paymentMethod: payload.paymentMethod,
+    paymentMethod: "cod",
     estimatedDelivery: orderDetails.estimatedDelivery,
   }
 }
@@ -663,12 +641,14 @@ export async function trackOrder(
   const normalized = orderNumber.trim().toUpperCase()
 
   if (!isMockMode()) {
-    // Live mode must never serve mock TC-* orders.
-    const response = await apiFetch<OrderDetails>(
+    if (!phone || !phone.trim()) {
+      throw new ApiError(422, "Phone number is required to track this order.")
+    }
+    const response = await apiFetch<LiveOrderDto>(
       `/orders/track/${encodeURIComponent(normalized)}`,
-      { query: phone ? { phone } : undefined }
+      { query: { phone: phone.trim() } }
     )
-    return response.data
+    return adaptLiveOrder(response.data)
   }
 
   const order = findMockOrder(normalized)
@@ -677,4 +657,62 @@ export async function trackOrder(
   }
 
   return order
+}
+
+export async function cancelOrder(orderNumber: string, phone: string): Promise<OrderDetails> {
+  const normalized = orderNumber.trim().toUpperCase()
+  if (!phone || !phone.trim()) {
+    throw new ApiError(422, "Phone number is required to cancel this order.")
+  }
+
+  if (!isMockMode()) {
+    const response = await apiFetch<LiveOrderDto>(
+      `/orders/${encodeURIComponent(normalized)}/cancel`,
+      {
+        method: "POST",
+        body: JSON.stringify({ phone: phone.trim() }),
+        requiresAuth: false,
+      }
+    )
+    return adaptLiveOrder(response.data)
+  }
+
+  // Mock mode: update local mock order if exists
+  const existing = findMockOrder(normalized)
+  if (!existing) {
+    throw new ApiError(404, `No order found with ID "${normalized}".`)
+  }
+  const now = new Date()
+  const cancelled: OrderDetails = {
+    ...existing,
+    status: "Cancelled",
+    rawStatus: "cancelled",
+    statusLabel: "Cancelled",
+    steps: [
+      {
+        title: "Order Cancelled",
+        date: `${now.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`,
+        completed: true,
+        current: true,
+        desc: "This order was cancelled.",
+      },
+    ],
+  }
+  saveMockOrder(cancelled)
+  return cancelled
+}
+
+export async function getMyOrders(): Promise<OrderDetails[]> {
+  if (typeof window === "undefined") return []
+  const token = getAuthToken()
+  if (!token) return []
+
+  if (isMockMode()) return []
+
+  const response = await apiFetch<LiveOrderDto[]>("/orders", {
+    method: "GET",
+    requiresAuth: true,
+  })
+  const list = Array.isArray(response.data) ? response.data : []
+  return list.map((item) => adaptLiveOrder(item))
 }

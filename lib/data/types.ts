@@ -104,6 +104,9 @@ export interface OrderItem {
   name: string
   qty: number
   price: string
+  productId?: string | number
+  variantId?: string | number | null
+  unitPrice?: number
 }
 
 export interface TrackingStep {
@@ -118,9 +121,20 @@ export interface OrderDetails {
   orderId: string
   date: string
   status: string
+  rawStatus?: string
+  statusLabel?: string
+  paymentStatus?: string
   courier: string
   estimatedDelivery: string
   shippingAddress: string
   items: OrderItem[]
   steps: TrackingStep[]
+  customerName?: string
+  customerPhone?: string
+  customerEmail?: string
+  deliveryArea?: string
+  subtotal?: number
+  deliveryCharge?: number
+  totalAmount?: number
+  trackingCode?: string | null
 }

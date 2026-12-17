@@ -181,8 +181,13 @@ export function stripHtmlToParagraphs(input: unknown): string {
   const raw = input.trim()
   if (!raw) return ""
 
+  // Remove script/style blocks entirely before stripping tags.
+  const withoutScriptStyle = raw
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+
   // Convert structural tags to line breaks, then strip remaining tags.
-  const withBreaks = raw
+  const withBreaks = withoutScriptStyle
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|li|h1|h2|h3|h4|h5|h6|tr)>/gi, "\n")
     .replace(/<li[^>]*>/gi, "- ")
