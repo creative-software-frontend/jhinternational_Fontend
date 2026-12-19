@@ -1,7 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { Card } from "@/components/ui/card"
-import { formatBdt } from "@/lib/data/products.data"
+import { formatBdt } from "@/lib/utils/format"
 import type { Product } from "@/lib/data/types"
 
 export default function RelatedProductsSidebar({

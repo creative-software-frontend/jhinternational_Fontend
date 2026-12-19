@@ -1,7 +1,7 @@
 "use client"
 
 import { SITE_CONFIG } from "@/lib/config/site.config"
-import { formatBdt } from "@/lib/data/products.data"
+import { formatBdt } from "@/lib/utils/format"
 import { useState } from "react"
 import Link from "next/link"
 import {

@@ -16,7 +16,7 @@ import {
 import { useShop } from "@/context/ShopContext"
 import { useAuth, type User } from "@/context/AuthContext"
 import type { BuyNowProduct } from "@/hooks/useCartState"
-import { formatBdt } from "@/lib/data/products.data"
+import { formatBdt } from "@/lib/utils/format"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -28,18 +28,20 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog"
-import { ApiError, isApiConfigured } from "@/lib/api/client"
+import { ApiError, isMockMode } from "@/lib/api/client"
 import {
   createOrder,
   getShippingZones,
   FALLBACK_SHIPPING_ZONES,
+  calculateShippingFee,
+  resolveShippingMethodForCity,
   type CreateOrderPayload,
   type CreateOrderResponse,
   type ShippingZonesResponse,
 } from "@/lib/api/order.api"
-import { SITE_CONFIG } from "@/lib/config/site.config"
 
 const BD_PHONE_REGEX = /^(?:\+?880|0)1[3-9]\d{8}$/
+const OTHER_CITY_VALUE = "__other__"
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) return error.message
@@ -150,15 +152,25 @@ function BuyNowForm({
   const [quantity, setQuantity] = useState(product.quantity)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [validationError, setValidationError] = useState("")
+  const mockMode = isMockMode()
   const [zones, setZones] = useState<ShippingZonesResponse>(
-    FALLBACK_SHIPPING_ZONES
+    mockMode
+      ? FALLBACK_SHIPPING_ZONES
+      : {
+          freeShippingThreshold: null,
+          methods: [],
+          cities: FALLBACK_SHIPPING_ZONES.cities,
+          source: "live",
+        }
   )
+  const [shippingState, setShippingState] = useState<
+    "loading" | "ready" | "error"
+  >(mockMode ? "ready" : "loading")
   const [cityId, setCityId] = useState(
-    FALLBACK_SHIPPING_ZONES.cities[0]?.id ?? ""
+    mockMode ? (FALLBACK_SHIPPING_ZONES.cities[0]?.id ?? "") : ""
   )
-  const [area, setArea] = useState(
-    FALLBACK_SHIPPING_ZONES.cities[0]?.areas[0] ?? ""
-  )
+  const [customCity, setCustomCity] = useState("")
+  const [area, setArea] = useState("")
 
   const identifier = user?.identifier?.trim() ?? ""
   const [name, setName] = useState(user?.name ?? "")
@@ -168,24 +180,61 @@ function BuyNowForm({
   const [address, setAddress] = useState("")
 
   useEffect(() => {
-    if (!isApiConfigured()) return
+    if (mockMode) return
 
     let active = true
     getShippingZones()
       .then((data) => {
-        if (active) setZones(data)
+        if (!active) return
+        setZones(data)
+        setShippingState("ready")
+        setCityId((prev) => {
+          if (prev && data.cities.some((city) => city.id === prev)) return prev
+          return data.cities[0]?.id ?? ""
+        })
       })
       .catch(() => {
-        // Keep the local fallback if the zones endpoint is unavailable.
+        if (!active) return
+        setZones((prev) => ({
+          freeShippingThreshold: null,
+          methods: [],
+          cities: prev.cities.length > 0 ? prev.cities : FALLBACK_SHIPPING_ZONES.cities,
+          source: "live",
+        }))
+        setShippingState("error")
       })
 
     return () => {
       active = false
     }
-  }, [])
+  }, [mockMode])
 
   const selectedCity = zones.cities.find((city) => city.id === cityId)
+  const isOtherCity = cityId === OTHER_CITY_VALUE
+  const cityNameForMatch = isOtherCity
+    ? customCity.trim()
+    : (selectedCity?.name ?? "")
   const areaOptions = selectedCity?.areas ?? []
+  const shouldShowAreaSelect = !isOtherCity && areaOptions.length > 0
+  const hasFallbackMethod =
+    zones.methods.some((method) => method.isFallback) || shippingState === "error"
+
+  const matchedMethod = resolveShippingMethodForCity(
+    cityNameForMatch,
+    zones.methods
+  )
+
+  const subtotal = product.price * quantity
+  const shippingFee =
+    !cityNameForMatch || shippingState === "error"
+      ? null
+      : calculateShippingFee({
+          method: matchedMethod,
+          subtotal,
+          freeShippingThreshold: zones.freeShippingThreshold,
+        })
+
+  const totalPayable = subtotal + (shippingFee ?? 0)
 
   const handleQuantityChange = (delta: number) => {
     setQuantity((prev) => Math.max(1, prev + delta))
@@ -193,8 +242,8 @@ function BuyNowForm({
 
   const handleCityChange = (nextCityId: string) => {
     setCityId(nextCityId)
-    const nextCity = zones.cities.find((city) => city.id === nextCityId)
-    setArea(nextCity?.areas[0] ?? "")
+    setCustomCity("")
+    setArea("")
   }
 
   const handleSubmitOrder = async (event: FormEvent<HTMLFormElement>) => {
@@ -204,6 +253,8 @@ function BuyNowForm({
     const trimmedName = name.trim()
     const trimmedPhone = phone.trim()
     const trimmedAddress = address.trim()
+    const trimmedCustomCity = customCity.trim()
+    const trimmedArea = area.trim()
 
     if (trimmedName.length < 2) {
       setValidationError("Please enter your full name.")
@@ -213,12 +264,16 @@ function BuyNowForm({
       setValidationError("Enter a valid Bangladeshi mobile number.")
       return
     }
-    if (!selectedCity) {
-      setValidationError("Please select a delivery city.")
+    if (!cityId) {
+      setValidationError("Please select a delivery city/district.")
       return
     }
-    if (!area) {
-      setValidationError("Please select a delivery area.")
+    if (isOtherCity && !trimmedCustomCity) {
+      setValidationError("Please enter your district/city name.")
+      return
+    }
+    if (!trimmedArea) {
+      setValidationError("Please enter/select a delivery area or thana.")
       return
     }
     if (trimmedAddress.length < 5) {
@@ -226,7 +281,8 @@ function BuyNowForm({
       return
     }
 
-    const deliveryArea = `${selectedCity.name}, ${area}`.trim()
+    const cityLabel = isOtherCity ? trimmedCustomCity : (selectedCity?.name ?? "")
+    const deliveryArea = `${cityLabel}, ${trimmedArea}`.trim()
     const payload: CreateOrderPayload = {
       customer_name: trimmedName,
       customer_phone: trimmedPhone,
@@ -250,15 +306,6 @@ function BuyNowForm({
       setIsSubmitting(false)
     }
   }
-
-  const subtotal = product.price * quantity
-  const shippingFee =
-    subtotal >= zones.freeShippingThreshold
-      ? 0
-      : selectedCity?.shippingZone === "outside-dhaka"
-        ? SITE_CONFIG.shipping.outsideDhaka
-        : SITE_CONFIG.shipping.insideDhaka
-  const totalPayable = subtotal + shippingFee
 
   return (
     <form onSubmit={handleSubmitOrder} className="w-full min-w-0 space-y-5 p-6">
@@ -351,7 +398,7 @@ function BuyNowForm({
           <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="w-full min-w-0 space-y-1">
               <Label htmlFor="buy-now-city" className="text-[10px] font-bold">
-                City
+                City / District
               </Label>
               <select
                 id="buy-now-city"
@@ -359,32 +406,69 @@ function BuyNowForm({
                 onChange={(event) => handleCityChange(event.target.value)}
                 className="flex h-9 w-full min-w-0 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               >
+                <option value="">
+                  {shippingState === "loading"
+                    ? "Loading areas..."
+                    : "Select city/district"}
+                </option>
                 {zones.cities.map((city) => (
                   <option key={city.id} value={city.id}>
                     {city.name}
                   </option>
                 ))}
+                {hasFallbackMethod && (
+                  <option value={OTHER_CITY_VALUE}>
+                    Other District (Outside Dhaka)
+                  </option>
+                )}
               </select>
             </div>
 
             <div className="w-full min-w-0 space-y-1">
               <Label htmlFor="buy-now-area" className="text-[10px] font-bold">
-                Area
+                {shouldShowAreaSelect ? "Area" : "Area / Thana"}
               </Label>
-              <select
-                id="buy-now-area"
-                value={area}
-                onChange={(event) => setArea(event.target.value)}
-                className="flex h-9 w-full min-w-0 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-              >
-                {areaOptions.map((areaName) => (
-                  <option key={areaName} value={areaName}>
-                    {areaName}
-                  </option>
-                ))}
-              </select>
+              {shouldShowAreaSelect ? (
+                <select
+                  id="buy-now-area"
+                  value={area}
+                  onChange={(event) => setArea(event.target.value)}
+                  disabled={!cityId}
+                  className="flex h-9 w-full min-w-0 rounded-md border border-border bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <option value="">Select area</option>
+                  {areaOptions.map((areaName) => (
+                    <option key={areaName} value={areaName}>
+                      {areaName}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <Input
+                  id="buy-now-area"
+                  type="text"
+                  value={area}
+                  onChange={(event) => setArea(event.target.value)}
+                  placeholder={cityId ? "Enter area/thana" : "Select city first"}
+                  disabled={!cityId}
+                  className="h-9 text-xs"
+                />
+              )}
             </div>
           </div>
+
+          {isOtherCity && (
+            <div className="relative w-full min-w-0">
+              <Input
+                type="text"
+                aria-label="District or city name"
+                placeholder="Enter your district/city (e.g. Cumilla)"
+                value={customCity}
+                onChange={(event) => setCustomCity(event.target.value)}
+                className="text-xs"
+              />
+            </div>
+          )}
 
           <div className="relative w-full min-w-0">
             <span className="pointer-events-none absolute inset-y-0 left-0 flex min-w-0 items-center pl-3 text-muted-foreground">
@@ -413,14 +497,35 @@ function BuyNowForm({
           </span>
         </div>
         <div className="flex w-full min-w-0 justify-between">
-          <span>Shipping Charge</span>
-          <span className="font-semibold text-emerald-600">
-            {shippingFee === 0 ? "Free" : formatBdt(shippingFee)}
+          <span>
+            Shipping Charge
+            {matchedMethod ? ` (${matchedMethod.name})` : ""}
+          </span>
+          <span className="font-semibold text-foreground">
+            {shippingFee === null
+              ? "To be confirmed"
+              : shippingFee === 0
+                ? "Free"
+                : formatBdt(shippingFee)}
           </span>
         </div>
+        {typeof zones.freeShippingThreshold === "number" &&
+          zones.freeShippingThreshold > 0 && (
+            <p className="text-[10px] text-muted-foreground">
+              Free delivery on orders {formatBdt(zones.freeShippingThreshold)}+.
+            </p>
+          )}
+        {shippingState === "error" && (
+          <p className="text-[10px] text-amber-700">
+            Live delivery fee could not be fetched. Delivery charge will be
+            confirmed by our team.
+          </p>
+        )}
         <div className="flex w-full min-w-0 justify-between border-t border-border pt-1 text-sm font-extrabold text-foreground">
-          <span>Total Payable</span>
-          <span className="text-primary">{formatBdt(totalPayable)}</span>
+          <span>{shippingFee === null ? "Total (excl. delivery)" : "Total Payable"}</span>
+          <span className="text-primary">
+            {formatBdt(shippingFee === null ? subtotal : totalPayable)}
+          </span>
         </div>
       </div>
 
@@ -438,7 +543,7 @@ function BuyNowForm({
         >
           {isSubmitting
             ? "Processing Order..."
-            : `Confirm Order (${formatBdt(totalPayable)})`}
+            : `Confirm Order (${formatBdt(shippingFee === null ? subtotal : totalPayable)})`}
         </Button>
         <div className="flex w-full min-w-0 items-center justify-center gap-2 text-[10px] text-muted-foreground">
           <FaShieldAlt className="text-primary" /> Cash on Delivery Available •

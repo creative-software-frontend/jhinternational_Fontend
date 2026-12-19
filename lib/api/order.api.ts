@@ -1,12 +1,23 @@
 import { ApiError, apiFetch, getAuthToken, isMockMode } from "@/lib/api/client"
 import { SITE_CONFIG } from "@/lib/config/site.config"
-import { formatBdt, products } from "@/lib/data/products.data"
+import { products } from "@/lib/data/products.data"
+import { formatBdt } from "@/lib/utils/format"
 import type { OrderDetails, Product } from "@/lib/data/types"
 import { STORAGE_KEYS } from "@/lib/storageKeys"
 import { adaptLiveOrder, type LiveOrderDto } from "@/lib/api/adapters/order.adapter"
 
-export type ShippingZone = "inside-dhaka" | "outside-dhaka"
+export type ShippingZone = "inside-dhaka" | "sub-dhaka" | "outside-dhaka"
 export type PaymentMethod = "cod" | "bkash" | "ssl" | "upay"
+
+export interface ShippingMethod {
+  id: number | string
+  name: string
+  fee: number
+  baseFee: number
+  freeDelivery: boolean
+  districts: string[]
+  isFallback: boolean
+}
 
 export interface ShippingZoneCity {
   id: string
@@ -16,8 +27,10 @@ export interface ShippingZoneCity {
 }
 
 export interface ShippingZonesResponse {
-  freeShippingThreshold: number
+  freeShippingThreshold: number | null
+  methods: ShippingMethod[]
   cities: ShippingZoneCity[]
+  source: "live" | "mock"
 }
 
 export interface CouponItem {
@@ -28,6 +41,7 @@ export interface CouponItem {
 export interface CouponValidationPayload {
   code: string
   items: CouponItem[]
+  subtotal?: number
 }
 
 export interface CouponValidationResponse {
@@ -176,14 +190,152 @@ export const BD_SHIPPING_CITIES: ShippingZoneCity[] = [
   {
     id: "narayanganj",
     name: "Narayanganj",
-    shippingZone: "outside-dhaka",
+    shippingZone: "sub-dhaka",
     areas: ["Chashara", "Fatullah", "Siddhirganj", "Rupganj", "Araihazar"],
+  },
+]
+
+function slugifyDistrict(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+  return slug || "district"
+}
+
+function inferZoneFromMethod(method: ShippingMethod): ShippingZone {
+  if (method.isFallback) return "outside-dhaka"
+  const name = method.name.toLowerCase()
+  if (name.includes("sub")) return "sub-dhaka"
+  if (name.includes("inside")) return "inside-dhaka"
+  // Non-fallback, non-sub/inside named method: treat as outside-like unless districts indicate Dhaka.
+  return "outside-dhaka"
+}
+
+export function buildCitiesFromShippingMethods(
+  methods: ShippingMethod[]
+): ShippingZoneCity[] {
+  const knownByName = new Map<string, ShippingZoneCity>()
+  for (const city of BD_SHIPPING_CITIES) {
+    knownByName.set(city.name.toLowerCase(), city)
+  }
+
+  const result: ShippingZoneCity[] = []
+  const seen = new Set<string>()
+
+  for (const method of methods) {
+    if (method.isFallback) continue
+    const zone = inferZoneFromMethod(method)
+    for (const district of method.districts) {
+      const key = district.trim().toLowerCase()
+      if (!key || seen.has(key)) continue
+      seen.add(key)
+      const known = knownByName.get(key)
+      if (known) {
+        result.push({
+          ...known,
+          shippingZone: zone,
+        })
+      } else {
+        result.push({
+          id: slugifyDistrict(district),
+          name: district.trim(),
+          areas: [],
+          shippingZone: zone,
+        })
+      }
+    }
+  }
+
+  const fallbackMethod = methods.find((m) => m.isFallback) ?? null
+  if (fallbackMethod) {
+    for (const city of BD_SHIPPING_CITIES) {
+      const key = city.name.toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      // Keep known major cities selectable; they resolve to fallback method.
+      result.push({
+        ...city,
+        shippingZone: "outside-dhaka",
+      })
+    }
+  }
+
+  return result
+}
+
+export function resolveShippingMethodForCity(
+  cityName: string,
+  methods: ShippingMethod[]
+): ShippingMethod | null {
+  const normalized = cityName.trim().toLowerCase()
+  if (normalized) {
+    for (const method of methods) {
+      if (method.isFallback) continue
+      const matches = method.districts.some(
+        (district) => district.trim().toLowerCase() === normalized
+      )
+      if (matches) return method
+    }
+  }
+  return methods.find((method) => method.isFallback) ?? null
+}
+
+export function calculateShippingFee(params: {
+  method: ShippingMethod | null
+  subtotal: number
+  freeShippingThreshold: number | null
+}): number | null {
+  const { method, subtotal, freeShippingThreshold } = params
+  if (!method) return null
+  if (method.freeDelivery === true) return 0
+  if (
+    typeof freeShippingThreshold === "number" &&
+    Number.isFinite(freeShippingThreshold) &&
+    freeShippingThreshold > 0 &&
+    subtotal >= freeShippingThreshold
+  ) {
+    return 0
+  }
+  return method.fee
+}
+
+const FALLBACK_SHIPPING_METHODS: ShippingMethod[] = [
+  {
+    id: "mock-inside-dhaka",
+    name: "Inside Dhaka",
+    fee: SITE_CONFIG.shipping.insideDhaka,
+    baseFee: SITE_CONFIG.shipping.insideDhaka,
+    freeDelivery: false,
+    districts: ["Dhaka"],
+    isFallback: false,
+  },
+  {
+    id: "mock-sub-dhaka",
+    name: "Sub-Dhaka",
+    fee: SITE_CONFIG.shipping.subDhaka,
+    baseFee: SITE_CONFIG.shipping.subDhaka,
+    freeDelivery: false,
+    districts: ["Gazipur", "Savar", "Narayanganj", "Keraniganj", "Tongi"],
+    isFallback: false,
+  },
+  {
+    id: "mock-outside-dhaka",
+    name: "Outside Dhaka",
+    fee: SITE_CONFIG.shipping.outsideDhaka,
+    baseFee: SITE_CONFIG.shipping.outsideDhaka,
+    freeDelivery: false,
+    districts: [],
+    isFallback: true,
   },
 ]
 
 export const FALLBACK_SHIPPING_ZONES: ShippingZonesResponse = {
   freeShippingThreshold: SITE_CONFIG.shipping.freeShippingThreshold,
-  cities: BD_SHIPPING_CITIES,
+  methods: FALLBACK_SHIPPING_METHODS,
+  cities: buildCitiesFromShippingMethods(FALLBACK_SHIPPING_METHODS),
+  source: "mock",
 }
 
 const MOCK_ORDERS: Record<string, OrderDetails> = {
@@ -508,17 +660,89 @@ function buildMockOrder(
   }
 }
 
+interface LiveShippingMethodDto {
+  id?: unknown
+  name?: unknown
+  fee?: unknown
+  base_fee?: unknown
+  free_delivery?: unknown
+  districts?: unknown
+  is_fallback?: unknown
+}
+
+function normalizeShippingMethod(dto: unknown): ShippingMethod | null {
+  if (!dto || typeof dto !== "object") return null
+  const record = dto as LiveShippingMethodDto
+  const name = typeof record.name === "string" ? record.name.trim() : ""
+  if (!name) return null
+
+  const id =
+    typeof record.id === "number" || typeof record.id === "string"
+      ? record.id
+      : name
+  const fee = typeof record.fee === "number" && Number.isFinite(record.fee) ? record.fee : null
+  const baseFeeRaw =
+    typeof record.base_fee === "number" && Number.isFinite(record.base_fee)
+      ? record.base_fee
+      : fee
+  if (fee === null || baseFeeRaw === null) return null
+
+  const freeDelivery = record.free_delivery === true
+  const isFallback = record.is_fallback === true
+  const districts = Array.isArray(record.districts)
+    ? record.districts
+        .filter((d): d is string => typeof d === "string")
+        .map((d) => d.trim())
+        .filter((d) => d.length > 0)
+    : []
+
+  return {
+    id,
+    name,
+    fee,
+    baseFee: baseFeeRaw,
+    freeDelivery,
+    districts,
+    isFallback,
+  }
+}
+
+function extractFreeAbove(meta: unknown): number | null {
+  if (!meta || typeof meta !== "object") return null
+  const record = meta as { free_above?: unknown }
+  const value = record.free_above
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return value
+  }
+  return null
+}
+
 /**
- * Returns the available delivery cities and their areas.
- * Falls back to the local Bangladesh dataset when the API is not configured.
+ * Returns available delivery methods/cities from live backend.
+ * Live mode NEVER falls back to hardcoded fake rates on failure.
  */
 export async function getShippingZones(): Promise<ShippingZonesResponse> {
   if (isMockMode()) return FALLBACK_SHIPPING_ZONES
 
-  // Live backend currently does not expose /shipping/methods or /shipping/zones
-  // (returns 404 as of this integration). Use local BD delivery config to keep
-  // checkout functional; switch to /shipping/methods once deployed.
-  return FALLBACK_SHIPPING_ZONES
+  const response = await apiFetch<unknown>("/shipping/methods")
+  const rawData = response.data
+  const methodDtos = Array.isArray(rawData) ? rawData : []
+  const methods = methodDtos
+    .map(normalizeShippingMethod)
+    .filter((method): method is ShippingMethod => method !== null)
+
+  if (methods.length === 0) {
+    throw new ApiError(502, "Shipping methods are unavailable right now.")
+  }
+
+  const freeShippingThreshold = extractFreeAbove(response.meta)
+
+  return {
+    freeShippingThreshold,
+    methods,
+    cities: buildCitiesFromShippingMethods(methods),
+    source: "live",
+  }
 }
 
 /**
@@ -529,30 +753,50 @@ export async function validateCoupon(
   payload: CouponValidationPayload
 ): Promise<CouponValidationResponse> {
   const code = payload.code.trim().toUpperCase()
-  const subtotal = getSubtotalFromItems(payload.items)
 
   if (!isMockMode()) {
+    const subtotal = payload.subtotal
+    if (
+      typeof subtotal !== "number" ||
+      !Number.isFinite(subtotal) ||
+      subtotal <= 0
+    ) {
+      return {
+        valid: false,
+        code,
+        discountAmount: 0,
+        message: "Cart subtotal is required to validate a coupon.",
+      }
+    }
+
     try {
       const response = await apiFetch<ApiCouponData>("/coupons/validate", {
         method: "POST",
         body: JSON.stringify({ code, subtotal }),
       })
       const data = response.data
-      const discountAmount = typeof data.discountAmount === "number" ? data.discountAmount : 0
+      const discountAmount =
+        typeof data.discountAmount === "number" ? data.discountAmount : 0
       const valid = discountAmount >= 0 && (data.code ?? code).length > 0
 
       return {
         valid,
         code: data.code ?? code,
         discountAmount,
-        message: data.message ?? (valid ? "Coupon applied" : "Invalid coupon code"),
+        message:
+          data.message ?? (valid ? "Coupon applied" : "Invalid coupon code"),
         type: data.type,
         value: data.value,
         minimumSubtotal: data.minimumSubtotal,
       }
     } catch (error) {
       // Backend validation errors (e.g. invalid/expired coupon) should not crash checkout.
-      if (error instanceof ApiError && (error.status === 404 || error.status === 409 || error.status === 422)) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 404 ||
+          error.status === 409 ||
+          error.status === 422)
+      ) {
         return {
           valid: false,
           code,
@@ -563,6 +807,11 @@ export async function validateCoupon(
       throw error
     }
   }
+
+  const subtotal =
+    typeof payload.subtotal === "number" && Number.isFinite(payload.subtotal)
+      ? payload.subtotal
+      : getSubtotalFromItems(payload.items)
 
   return validateMockCoupon(code, subtotal)
 }
@@ -575,12 +824,10 @@ export async function createOrder(
   payload: CreateOrderPayload
 ): Promise<CreateOrderResponse> {
   if (!isMockMode()) {
-    const hasToken = typeof window !== "undefined" && Boolean(getAuthToken())
     const response = await apiFetch<LiveOrderDto>("/orders", {
       method: "POST",
       body: JSON.stringify(payload),
       requiresAuth: false,
-      ...(hasToken ? {} : {}),
     })
     const order = adaptLiveOrder(response.data)
     return {
@@ -610,8 +857,11 @@ export async function createOrder(
     ? validateMockCoupon(payload.coupon_code.trim().toUpperCase(), subtotal)
     : null
   const discountAmount = coupon?.valid ? coupon.discountAmount : 0
-  // mock shipping default: inside dhaka if not specified
-  const shippingFee = subtotal >= SITE_CONFIG.shipping.freeShippingThreshold ? 0 : SITE_CONFIG.shipping.insideDhaka
+  // Mock mode uses configured defaults (aligned with live values) and Inside Dhaka as baseline.
+  const shippingFee =
+    subtotal >= SITE_CONFIG.shipping.freeShippingThreshold
+      ? 0
+      : SITE_CONFIG.shipping.insideDhaka
   const totalAmount = subtotal - discountAmount + shippingFee
 
   const orderNumber = buildMockOrderNumber()

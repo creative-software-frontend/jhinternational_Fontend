@@ -35,7 +35,7 @@ import { Card } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { SITE_CONFIG } from "@/lib/config/site.config"
 import { useShop } from "@/context/ShopContext"
-import { formatBdt } from "@/lib/data/products.data"
+import { formatBdt } from "@/lib/utils/format"
 import type {
   Product,
   ProductMeasurement,

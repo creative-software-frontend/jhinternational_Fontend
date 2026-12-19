@@ -1,5 +1,5 @@
 import type { OrderDetails, TrackingStep } from "@/lib/data/types"
-import { formatBdt } from "@/lib/data/products.data"
+import { formatBdt } from "@/lib/utils/format"
 
 export interface LiveOrderItemDto {
   product_id: number | string

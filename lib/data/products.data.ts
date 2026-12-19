@@ -2226,8 +2226,4 @@ export const featuredProducts = products.filter((p) =>
   p.sections.includes("featured")
 )
 
-const bdtFormatter = new Intl.NumberFormat("en-IN")
-
-export function formatBdt(value: number): string {
-  return `${bdtFormatter.format(value)}৳`
-}
+export { formatBdt } from "@/lib/utils/format"

@@ -61,6 +61,7 @@ interface SiteConfig {
   shipping: {
     freeShippingThreshold: number
     insideDhaka: number
+    subDhaka: number
     outsideDhaka: number
   }
   storageKeyPrefix: string
@@ -71,14 +72,14 @@ export const SITE_CONFIG = {
   name: "JH International",
   shortName: "JH International",
   legalName: "JH International",
-  url: "https://jhinternationalbd.com.",
+  url: "https://jhinternationalbd.com",
   contact: {
     phones: ["01711976179", "01758714353"],
     hotlineShort: "01711976179",
     email: "jhinternational786@gmail.com",
     careersEmail: "careers@jhinternational786.com.bd",
     privacyEmail: "privacy@jhinternational786.com.bd",
-    hours: "Sat -Thu : 9 :00  AM - 8: 00 PM",
+    hours: "Sat - Thu: 9:00 AM - 8:00 PM",
     address: {
       line1: "51,51/A Resourceful Paltan City (Ground Floor)",
       line2: "Purana Paltan, Dhaka-1000",
@@ -129,7 +130,7 @@ export const SITE_CONFIG = {
         { label: "CCTV & Security System", href: "#" },
         { label: "PBX & IP Phone", href: "#" },
         { label: "Printer Servicing", href: "#" },
-        { label: "Mult photocopier Servicing", href: "#" },
+        { label: "Multifunction Photocopier Servicing", href: "#" },
         { label: "Online & Offline IPS & UPS", href: "#" },
       ],
     },
@@ -140,9 +141,10 @@ export const SITE_CONFIG = {
     locale: "EN",
   },
   shipping: {
-    freeShippingThreshold: 2000,
-    insideDhaka: 79,
-    outsideDhaka: 119,
+    freeShippingThreshold: 3000,
+    insideDhaka: 80,
+    subDhaka: 120,
+    outsideDhaka: 150,
   },
   storageKeyPrefix: "jhinternational",
   stores: [
@@ -153,7 +155,7 @@ export const SITE_CONFIG = {
       address:
         "Shop No-16, 51, 51/A, Resourceful Paltan City, Purana Paltan, Dhaka 1000, Bangladesh",
       phone: "01711976179",
-      hours: "Sat -Thu : 9 :00  AM - 8: 00 PM",
+      hours: "Sat - Thu: 9:00 AM - 8:00 PM",
       area: "Resourceful Paltan City",
       image: "/latest-products/zotac-rtx-5060-amp.webp",
       features: [
