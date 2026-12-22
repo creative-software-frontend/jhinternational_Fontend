@@ -22,7 +22,7 @@ afterEach(() => {
 })
 
 describe("builder.api", () => {
-  it("getBuilderCategories falls back on empty live response", async () => {
+  it("does not substitute local categories for an empty live response", async () => {
     const { builder } = await loadModules({
       NODE_ENV: "development",
       NEXT_PUBLIC_DATA_MODE: "live",
@@ -37,11 +37,10 @@ describe("builder.api", () => {
     )
 
     const categories = await builder.getBuilderCategories("pc")
-    expect(categories.length).toBeGreaterThan(0)
-    expect(categories.some((c) => c.slug === "processors")).toBe(true)
+    expect(categories).toEqual([])
   })
 
-  it("getBuilderCategories falls back on 404 ApiError", async () => {
+  it("propagates a missing live builder categories endpoint", async () => {
     const { builder } = await loadModules({
       NODE_ENV: "development",
       NEXT_PUBLIC_DATA_MODE: "live",
@@ -55,9 +54,10 @@ describe("builder.api", () => {
       })
     )
 
-    const categories = await builder.getBuilderCategories("cc")
-    expect(categories.length).toBeGreaterThan(0)
-    expect(categories.some((c) => c.slug === "cc-camera")).toBe(true)
+    await expect(builder.getBuilderCategories("cc")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 404,
+    })
   })
 
   it("getBuilderComponents returns [] on 422 and 404", async () => {

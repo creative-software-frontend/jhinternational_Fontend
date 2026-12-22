@@ -11,6 +11,7 @@ import {
   tokenizeWords,
   type ProductFilterQuery,
 } from "../utils/product-query"
+import { cache } from "react"
 import { ApiError, apiFetch, isMockMode } from "./client"
 import { adaptLiveProductList } from "./adapters/product.adapter"
 
@@ -250,52 +251,66 @@ function buildApiQuery(
 
 async function fetchLiveProductList(
   path: string,
-  query: Record<string, string | number | boolean | undefined>
+  query: Record<string, string | number | boolean | undefined>,
+  revalidateSeconds?: number
 ): Promise<Product[]> {
-  const response = await apiFetch<ProductListResponse>(path, { query })
+  const response = await apiFetch<ProductListResponse>(path, {
+    query,
+    ...(revalidateSeconds !== undefined
+      ? { next: { revalidate: revalidateSeconds } }
+      : {}),
+  })
   return adaptLiveProductList(extractProductItems(response.data))
+}
+
+async function queryLiveProducts(
+  params: ProductQueryParams,
+  revalidateSeconds?: number
+): Promise<Product[]> {
+  const lastSlug = params.categorySlug?.at(-1)
+  const query = buildApiQuery(params)
+
+  if (lastSlug) {
+    try {
+      return await fetchLiveProductList(
+        `/product-categories/${encodeURIComponent(lastSlug)}/products`,
+        query,
+        revalidateSeconds
+      )
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        return []
+      }
+      throw error
+    }
+  }
+
+  if (params.section === "newArrivals") {
+    return fetchLiveProductList("/products/latest", query, revalidateSeconds)
+  }
+
+  if (params.section === "featured") {
+    return fetchLiveProductList("/products/featured", query, revalidateSeconds)
+  }
+
+  if (params.section === "topDeals") {
+    return fetchLiveProductList("/products/exclusive-deals", query, revalidateSeconds)
+  }
+
+  return fetchLiveProductList("/products", query, revalidateSeconds)
 }
 
 /**
  * Unified product query used by listings, search and category routes.
  *
- * - Live mode (default): calls Laravel API endpoints.
+ * - Live mode (default): calls Laravel API endpoints (cached 60s).
  * - Mock mode (development only): filters bundled product data.
  */
 export async function queryProducts(
   params: ProductQueryParams = {}
 ): Promise<Product[]> {
   if (!isMockMode()) {
-    const lastSlug = params.categorySlug?.at(-1)
-    const query = buildApiQuery(params)
-
-    if (lastSlug) {
-      try {
-        return await fetchLiveProductList(
-          `/product-categories/${encodeURIComponent(lastSlug)}/products`,
-          query
-        )
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 404) {
-          return []
-        }
-        throw error
-      }
-    }
-
-    if (params.section === "newArrivals") {
-      return fetchLiveProductList("/products/latest", query)
-    }
-
-    if (params.section === "featured") {
-      return fetchLiveProductList("/products/featured", query)
-    }
-
-    if (params.section === "topDeals") {
-      return fetchLiveProductList("/products/exclusive-deals", query)
-    }
-
-    return fetchLiveProductList("/products", query)
+    return queryLiveProducts(params, 60)
   }
 
   let result = products
@@ -322,30 +337,32 @@ export async function getAllProducts(): Promise<Product[]> {
   return products
 }
 
-// fetch a single product by its slug or numeric id
-export async function getProductBySlugOrId(
-  slugOrId: string
-): Promise<Product | undefined> {
-  if (!isMockMode()) {
-    try {
-      const response = await apiFetch<unknown>(
-        `/products/${encodeURIComponent(slugOrId)}`
-      )
-      const adapted = adaptLiveProductList([response.data])
-      return adapted[0]
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) return undefined
-      throw error
+// fetch a single product by its slug or numeric id.
+// React.cache dedupes generateMetadata + ProductPage within the same request only.
+export const getProductBySlugOrId = cache(
+  async (slugOrId: string): Promise<Product | undefined> => {
+    if (!isMockMode()) {
+      try {
+        const response = await apiFetch<unknown>(
+          `/products/${encodeURIComponent(slugOrId)}`,
+          { next: { revalidate: 30 } }
+        )
+        const adapted = adaptLiveProductList([response.data])
+        return adapted[0]
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return undefined
+        throw error
+      }
     }
+
+    const lookup = slugOrId.trim().toLowerCase()
+
+    return products.find(
+      (product) =>
+        product.slug?.toLowerCase() === lookup || String(product.id) === lookup
+    )
   }
-
-  const lookup = slugOrId.trim().toLowerCase()
-
-  return products.find(
-    (product) =>
-      product.slug?.toLowerCase() === lookup || String(product.id) === lookup
-  )
-}
+)
 
 // fetch related products, prioritising the same category then the same brand
 export async function searchProducts(
@@ -363,8 +380,9 @@ export async function searchProducts(
 
   // Live /search?q=a was observed to redirect (302) on current server; require >=2 chars
   // to avoid broken redirects while keeping normal searches on the real endpoint.
+  // Arbitrary user search terms stay uncached so the Data Cache is not polluted.
   if (q.length < 2) {
-    return queryProducts({ ...params, q })
+    return queryLiveProducts({ ...params, q })
   }
 
   const { search, ...rest } = buildApiQuery({ ...params, q })
@@ -383,7 +401,8 @@ export async function getRelatedProducts(
       try {
         const items = await fetchLiveProductList(
           `/products/${encodeURIComponent(product.slug)}/related`,
-          { per_page: perPage }
+          { per_page: perPage },
+          60
         )
         const filtered = items.filter(
           (item) => String(item.id) !== String(product.id)
@@ -400,7 +419,8 @@ export async function getRelatedProducts(
       try {
         const items = await fetchLiveProductList(
           `/product-categories/${encodeURIComponent(categorySlug)}/products`,
-          { per_page: perPage }
+          { per_page: perPage },
+          60
         )
         const filtered = items.filter(
           (item) => String(item.id) !== String(product.id)
@@ -414,9 +434,11 @@ export async function getRelatedProducts(
       }
     }
 
-    const fallback = await fetchLiveProductList("/products", {
-      per_page: perPage,
-    })
+    const fallback = await fetchLiveProductList(
+      "/products",
+      { per_page: perPage },
+      60
+    )
     return fallback
       .filter((item) => String(item.id) !== String(product.id))
       .slice(0, limit)
@@ -457,7 +479,7 @@ export async function getRelatedProducts(
 // fetch latest products
 export async function getLatestProducts(): Promise<Product[]> {
   if (!isMockMode()) {
-    return fetchLiveProductList("/products/latest", { per_page: 6 })
+    return fetchLiveProductList("/products/latest", { per_page: 6 }, 60)
   }
   return [...newArrivals]
 }
@@ -466,7 +488,7 @@ export async function getLatestProducts(): Promise<Product[]> {
 export async function getExclusiveDealProducts(): Promise<Product[]> {
   if (!isMockMode()) {
     return (
-      await fetchLiveProductList("/products/exclusive-deals", { per_page: 6 })
+      await fetchLiveProductList("/products/exclusive-deals", { per_page: 6 }, 60)
     ).slice(0, 6)
   }
   return [...topDeals].slice(0, 6)
@@ -476,7 +498,7 @@ export async function getExclusiveDealProducts(): Promise<Product[]> {
 export async function getFeaturedProducts(): Promise<Product[]> {
   if (!isMockMode()) {
     return (
-      await fetchLiveProductList("/products/featured", { per_page: 6 })
+      await fetchLiveProductList("/products/featured", { per_page: 6 }, 60)
     ).slice(0, 6)
   }
   return [...featuredProducts].slice(0, 6)
@@ -495,7 +517,7 @@ export async function getFlashDealProducts(
 ): Promise<Product[]> {
   if (!isMockMode()) {
     // TODO(backend): replace with /products/flash-deals when available.
-    const deals = await fetchLiveProductList("/products", { per_page: 6 })
+    const deals = await fetchLiveProductList("/products", { per_page: 6 }, 60)
     const limited = deals.slice(0, 4)
     if (!category || category.toLowerCase().includes("all")) return limited
     return limited.filter(

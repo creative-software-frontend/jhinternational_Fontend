@@ -16,7 +16,7 @@ import { getCategories } from "@/lib/api/category.api"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-export const dynamic = "force-dynamic"
+export const revalidate = 60
 
 export const metadata: Metadata = {
   title: "JH International",

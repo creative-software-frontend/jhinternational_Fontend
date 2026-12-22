@@ -94,7 +94,10 @@ export function adaptLiveCategory(dto: LiveCategoryDto): Category {
     name: String(dto.name ?? slug),
     slug,
     icon: pickIcon(slug),
-    image: dto.cover_image ?? dto.image ?? undefined,
+    image:
+      typeof dto.image === "string" && dto.image.trim()
+        ? dto.image.trim()
+        : undefined,
     productCount: count,
     children: children && children.length > 0 ? children : undefined,
   }
@@ -105,7 +108,10 @@ export function adaptLiveCategoryList(items: unknown): Category[] {
   return items
     .filter(
       (item): item is LiveCategoryDto =>
-        typeof item === "object" && item !== null && "slug" in item && "name" in item
+        typeof item === "object" &&
+        item !== null &&
+        "slug" in item &&
+        "name" in item
     )
     .map(adaptLiveCategory)
 }

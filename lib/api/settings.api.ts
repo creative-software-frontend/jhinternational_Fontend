@@ -155,7 +155,7 @@ export async function getCompanySettings(options?: {
   try {
     const response = await apiFetch<LiveCompanySettingsDto | null>(
       "/company-settings",
-      options?.fresh ? { cache: "no-store" } : { next: { revalidate: 60 } }
+      options?.fresh ? { cache: "no-store" } : { next: { revalidate: 300 } }
     )
     return mergeCompanySettings(response.data)
   } catch {

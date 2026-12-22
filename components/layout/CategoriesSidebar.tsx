@@ -420,7 +420,6 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
     }, 120)
   }
 
-
   return (
     <div
       key={pathname}
@@ -443,7 +442,6 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
         </div>
       )} */}
 
-      {/* হরাইজন্টাল স্ক্রলযোগ্য ক্যাটেগরি লিস্ট (এক লাইনে থাকবে, ভাঙবে না) */}
       <div
         ref={scrollRef}
         className="flex w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto scroll-smooth px-1 py-1 whitespace-nowrap [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"

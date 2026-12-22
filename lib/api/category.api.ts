@@ -7,7 +7,7 @@ export async function getCategories(): Promise<Category[]> {
 
   const response = await apiFetch<unknown>("/product-categories", {
     query: { with_counts: 1 },
-    next: { revalidate: 60 },
+    next: { revalidate: 300 },
   })
   const items = Array.isArray(response.data)
     ? response.data

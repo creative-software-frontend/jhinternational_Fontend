@@ -1,12 +1,15 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { Suspense } from "react"
 import BreadcrumbComponent, {
   type ListingBreadcrumb,
 } from "@/components/BreadCrumb"
 import ProductDetailView from "@/components/product-detail/ProductDetailView"
 import RelatedProductsSidebar from "@/components/product-detail/RelatedProductsSidebar"
+import { Card } from "@/components/ui/card"
 import { getProductBySlugOrId, getRelatedProducts } from "@/lib/api/product.api"
 import { SITE_CONFIG } from "@/lib/config/site.config"
+import type { Product } from "@/lib/data/types"
 import {
   getProductCategoryHref,
   resolveProductDetails,
@@ -26,6 +29,43 @@ function buildDescription(
     description?.trim() || `${productTitle} at ${SITE_CONFIG.name}.`
   const compact = source.replace(/\s+/g, " ").trim()
   return compact.length > 158 ? `${compact.slice(0, 155)}...` : compact
+}
+
+function RelatedProductsSkeleton() {
+  return (
+    <Card className="gap-0 rounded-xl p-4 shadow-sm">
+      <h2 className="text-sm font-bold text-foreground sm:text-base">
+        Related Products
+      </h2>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Handpicked picks that pair well with this product.
+      </p>
+      <div className="mt-4 flex flex-col gap-3">
+        {Array.from({ length: 5 }, (_, index) => (
+          <div
+            key={index}
+            className="flex animate-pulse gap-3 rounded-lg border border-border bg-background p-2"
+          >
+            <div className="size-16 shrink-0 rounded-md bg-muted p-1" />
+            <div className="min-w-0 flex-1 space-y-2 py-1">
+              <div className="h-3 w-4/5 rounded bg-muted" />
+              <div className="h-3 w-2/5 rounded bg-muted" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+async function RelatedProductsLoader({ product }: { product: Product }) {
+  let relatedProducts: Product[] = []
+  try {
+    relatedProducts = await getRelatedProducts(product, 5)
+  } catch (error) {
+    console.warn("[product] getRelatedProducts() failed; showing empty sidebar.", error)
+  }
+  return <RelatedProductsSidebar products={relatedProducts} />
 }
 
 export async function generateMetadata({
@@ -74,7 +114,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound()
   }
 
-  const relatedProducts = await getRelatedProducts(product, 5)
   const details = resolveProductDetails(product)
 
   const breadcrumbs: ListingBreadcrumb[] = [
@@ -98,7 +137,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </div>
 
         <aside className="lg:col-span-3">
-          <RelatedProductsSidebar products={relatedProducts} />
+          <Suspense fallback={<RelatedProductsSkeleton />}>
+            <RelatedProductsLoader product={product} />
+          </Suspense>
         </aside>
       </div>
     </div>

@@ -17,6 +17,7 @@ export async function getBrands(): Promise<Brand[]> {
 
   const response = await apiFetch<unknown>("/brands", {
     query: { with_counts: 1 },
+    next: { revalidate: 300 },
   })
   return adaptLiveBrandList(extractItems(response.data))
 }
