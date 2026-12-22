@@ -205,7 +205,7 @@ export default function Footer({
               </div>
             ))}
           </div>
-          <div className="mt-14 flex flex-col gap-26 sm:flex-row">
+          <div className="mt-14 grid grid-cols-1 gap-26 sm:grid-cols-2">
             {/* Pay With */}
             <div className="">
               <h4 className="font-heading mb-4 text-[22px] font-semibold">
