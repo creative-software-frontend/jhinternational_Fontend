@@ -1,4 +1,9 @@
 import { SITE_CONFIG } from "@/lib/config/site.config"
+import { getJobs } from "@/lib/api/job.api"
+import {
+  getCompanySettings,
+  getDefaultCompanySettings,
+} from "@/lib/api/settings.api"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -18,6 +23,8 @@ export const metadata = {
   description: `Join ${SITE_CONFIG.name} and build a career in the heart of Bangladesh's tech retail industry.`,
 }
 
+export const dynamic = "force-dynamic"
+
 const benefits = [
   {
     icon: FaMoneyBillWave,
@@ -36,76 +43,51 @@ const benefits = [
   },
   {
     icon: FaLocationDot,
-    title: "6 Store Locations",
-    description: "Opportunities across Dhaka and nationwide.",
+    title: "Prime Dhaka Location",
+    description: "Work with our team at our Dhaka office.",
   },
 ]
 
-const openings = [
-  {
-    title: "Senior PC Build Technician",
-    department: "Build Studio",
-    location: "Dhaka (Head Office)",
-    type: "Full-time",
-    experience: "3+ years",
-    description:
-      "Assemble, cable-route, and stress-test custom gaming rigs. Expertise in liquid cooling and BIOS-level tuning is a plus.",
-  },
-  {
-    title: "Sales Executive - Retail",
-    department: "Sales",
-    location: "Dhaka - IDB Bhaban Rd",
-    type: "Full-time",
-    experience: "1+ years",
-    description:
-      "Guide customers through components, configure builds, and deliver world-class in-store experiences.",
-  },
-  {
-    title: "Digital Marketing Specialist",
-    department: "Marketing",
-    location: "Dhaka (Hybrid)",
-    type: "Full-time",
-    experience: "2+ years",
-    description: `Own social media, content calendars, and performance campaigns across the ${SITE_CONFIG.shortName} online store.`,
-  },
-  {
-    title: "Customer Support Agent",
-    department: "Customer Care",
-    location: "Remote / Dhaka",
-    type: "Full-time",
-    experience: "0-2 years",
-    description:
-      "Handle hotline, email, and chat tickets with fast, friendly, problem-solving support.",
-  },
-]
+export default async function CareerPage() {
+  const [jobsResult, settingsResult] = await Promise.allSettled([
+    getJobs(),
+    getCompanySettings({ fresh: true }),
+  ])
 
-const steps = [
-  {
-    step: "01",
-    title: "Apply Online",
-    description: `Send your CV and a short cover letter to ${SITE_CONFIG.contact.careersEmail}`,
-  },
-  {
-    step: "02",
-    title: "Screening Call",
-    description:
-      "A 20-minute call with our HR team to learn about you and the role.",
-  },
-  {
-    step: "03",
-    title: "Technical or Task Interview",
-    description:
-      "A hands-on or scenario-based interview with the hiring manager.",
-  },
-  {
-    step: "04",
-    title: "Offer & Onboarding",
-    description:
-      "Welcome aboard! We'll get you set up with equipment and your team.",
-  },
-]
+  const jobs = jobsResult.status === "fulfilled" ? jobsResult.value : []
+  const jobsFailed = jobsResult.status === "rejected"
+  const companySettings =
+    settingsResult.status === "fulfilled"
+      ? settingsResult.value
+      : getDefaultCompanySettings()
+  const careersEmail = companySettings.career || SITE_CONFIG.contact.careersEmail
 
-export default function CareerPage() {
+  const steps = [
+    {
+      step: "01",
+      title: "Apply Online",
+      description: `Send your CV and a short cover letter to ${careersEmail}`,
+    },
+    {
+      step: "02",
+      title: "Screening Call",
+      description:
+        "A 20-minute call with our HR team to learn about you and the role.",
+    },
+    {
+      step: "03",
+      title: "Technical or Task Interview",
+      description:
+        "A hands-on or scenario-based interview with the hiring manager.",
+    },
+    {
+      step: "04",
+      title: "Offer & Onboarding",
+      description:
+        "Welcome aboard! We'll get you set up with equipment and your team.",
+    },
+  ]
+
   return (
     <div className="min-h-screen bg-background">
       {/* Breadcrumb & Hero */}
@@ -200,51 +182,117 @@ export default function CareerPage() {
             Find your next role. We update these regularly — keep checking back.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {openings.map((opening) => (
-            <Card
-              key={opening.title}
-              className="group rounded-xl border-border bg-card py-0 shadow-sm transition-all hover:border-primary/50 hover:shadow-md"
-            >
-              <CardContent className="p-6">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-surface-container px-3 py-1 text-sm font-bold text-foreground uppercase">
-                    {opening.department}
-                  </span>
-                  <span className="rounded-full bg-muted px-3 py-1 text-sm font-semibold text-muted-foreground">
-                    {opening.type}
-                  </span>
-                  <span className="rounded-full bg-muted px-3 py-1 text-sm font-semibold text-muted-foreground">
-                    {opening.experience}
-                  </span>
-                </div>
-                <h3 className="mt-4 font-heading text-sm font-bold text-foreground transition-colors group-hover:text-primary sm:text-base">
-                  {opening.title}
-                </h3>
-                <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                  <FaLocationDot className="text-primary" />
-                  {opening.location}
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  {opening.description}
-                </p>
-                <div className="mt-5">
-                  <Button
-                    asChild
-                    className="bg-primary text-xs font-bold text-primary-foreground hover:bg-primary/90"
+        {jobsFailed ? (
+          <Card className="rounded-xl border-border bg-card py-0 shadow-sm">
+            <CardContent className="p-6">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                We could not load open positions right now. Please try again
+                later or send your CV directly.
+              </p>
+              <div className="mt-5">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="text-xs font-semibold"
+                >
+                  <Link href={`mailto:${careersEmail}`}>
+                    <FaEnvelope />
+                    <span>Email Your CV</span>
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : jobs.length === 0 ? (
+          <Card className="rounded-xl border-border bg-card py-0 shadow-sm">
+            <CardContent className="p-6">
+              <h3 className="font-heading text-base font-bold text-foreground">
+                No open positions right now
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                We don&apos;t have any active vacancies at the moment. Send us
+                your CV and we&apos;ll keep it on file for future openings.
+              </p>
+              <div className="mt-5">
+                <Button
+                  asChild
+                  className="bg-primary text-xs font-bold text-primary-foreground hover:bg-primary/90"
+                >
+                  <Link
+                    href={`mailto:${careersEmail}?subject=${encodeURIComponent("Speculative Application")}`}
                   >
-                    <Link
-                      href={`mailto:${SITE_CONFIG.contact.careersEmail}?subject=Application: `}
+                    <FaEnvelope />
+                    <span>Send Your CV</span>
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {jobs.map((job) => (
+              <Card
+                key={job.id}
+                className="group rounded-xl border-border bg-card py-0 shadow-sm transition-all hover:border-primary/50 hover:shadow-md"
+              >
+                <CardContent className="p-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {job.department && (
+                      <span className="rounded-full bg-surface-container px-3 py-1 text-sm font-bold text-foreground uppercase">
+                        {job.department}
+                      </span>
+                    )}
+                    {job.type && (
+                      <span className="rounded-full bg-muted px-3 py-1 text-sm font-semibold text-muted-foreground">
+                        {job.type}
+                      </span>
+                    )}
+                    {job.experience && (
+                      <span className="rounded-full bg-muted px-3 py-1 text-sm font-semibold text-muted-foreground">
+                        {job.experience}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-4 font-heading text-sm font-bold text-foreground transition-colors group-hover:text-primary sm:text-base">
+                    {job.title}
+                  </h3>
+                  {job.location && (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                      <FaLocationDot className="text-primary" />
+                      {job.location}
+                    </p>
+                  )}
+                  {job.description && (
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                      {job.description}
+                    </p>
+                  )}
+                  {job.deadline && (
+                    <p className="mt-3 text-xs font-medium text-muted-foreground">
+                      <span className="font-bold text-foreground">
+                        Deadline:
+                      </span>{" "}
+                      {job.deadline}
+                    </p>
+                  )}
+                  <div className="mt-5">
+                    <Button
+                      asChild
+                      className="bg-primary text-xs font-bold text-primary-foreground hover:bg-primary/90"
                     >
-                      <span>Apply Now</span>
-                      <FaArrowRight />
-                    </Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                      <Link
+                        href={`mailto:${careersEmail}?subject=${encodeURIComponent(`Application: ${job.title}`)}`}
+                      >
+                        <span>Apply Now</span>
+                        <FaArrowRight />
+                      </Link>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Hiring Steps */}
@@ -279,13 +327,13 @@ export default function CareerPage() {
                   Don&apos;t see the right role?
                 </p>
                 <p className="text-center text-sm font-bold text-foreground sm:text-left">
-                  Send your CV to {SITE_CONFIG.contact.careersEmail}
+                  Send your CV to {careersEmail}
                 </p>
               </div>
             </div>
             <Button asChild variant="outline" className="text-xs font-semibold">
               <Link
-                href={`mailto:${SITE_CONFIG.contact.careersEmail}?subject=Speculative Application`}
+                href={`mailto:${careersEmail}?subject=Speculative Application`}
               >
                 <FaHeadset />
                 <span>Drop Us A CV</span>

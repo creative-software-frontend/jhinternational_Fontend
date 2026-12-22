@@ -37,7 +37,7 @@ export default async function LatestProductsPage({
     filters: filters.values,
   })
 
-  const filterGroups = await getFilters().catch(() => undefined)
+  const filterGroups = await getFilters()
 
   return (
     <Suspense fallback={<ListingPageSkeleton />}>

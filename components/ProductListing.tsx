@@ -11,7 +11,6 @@ import ProductToolbar from "./listing/ProductToolbar"
 import { ProductGridSkeleton } from "./skeletons/ProductGridSkeleton"
 import ProductGrid from "./listing/ProductGrid"
 import FilterSidebar from "@/components/filters/FilterSidebar"
-import { getMockFiltersByCategory } from "@/lib/mocks/category-filters.mock"
 import { buildFilterParams, parseFilterParams } from "@/lib/utils/filter-params"
 import { applyProductQuery } from "@/lib/utils/product-query"
 import Link from "next/link"
@@ -26,7 +25,6 @@ export type ProductListingStatus =
 type ProductListingBaseProps = {
   title: string
   breadcrumbs: ListingBreadcrumb[]
-  categorySlug?: string
   filterGroups?: FilterGroup[]
 } & (
   | { mode?: "default" | "grab"; onSelect?: never }
@@ -63,15 +61,6 @@ type ProductResultsProps = {
   queryKey: string
   backUrl?: string | null
   backLabel?: string
-}
-
-function resolveCategorySlug(pathname: string, explicitSlug?: string): string {
-  if (explicitSlug) return explicitSlug
-  const parts = pathname.split("/").filter(Boolean)
-  if (parts[0] === "category" && parts.length > 1) {
-    return parts[parts.length - 1]
-  }
-  return "default"
 }
 
 function EmptyState({
@@ -269,7 +258,6 @@ export default function ProductListing(props: ProductListingProps) {
     breadcrumbs,
     mode,
     onSelect,
-    categorySlug,
     filterGroups: providedFilterGroups,
   } = props
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
@@ -278,15 +266,7 @@ export default function ProductListing(props: ProductListingProps) {
   const pathname = usePathname()
   const router = useRouter()
 
-  const activeSlug = useMemo(
-    () => resolveCategorySlug(pathname, categorySlug),
-    [pathname, categorySlug]
-  )
-
-  const filterGroups = useMemo(
-    () => providedFilterGroups ?? getMockFiltersByCategory(activeSlug),
-    [providedFilterGroups, activeSlug]
-  )
+  const filterGroups = providedFilterGroups ?? []
 
   const activeFilters = useMemo(
     () => parseFilterParams(new URLSearchParams(searchParams.toString())),

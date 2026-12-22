@@ -64,51 +64,29 @@ function fallbackCategories(type: BuilderType): BuilderCategorySummary[] {
 
 /**
  * GET /builders/{type}/categories
- * Live API may return category summaries (possibly empty until specs are tagged).
- * Falls back to local PC/CC category config on 404/empty/non-array/unexpected errors.
+ * Mock mode uses the local PC/CC category config. Live mode returns only categories
+ * supplied by the API and propagates endpoint failures.
  */
 export async function getBuilderCategories(
   type: BuilderType
 ): Promise<BuilderCategorySummary[]> {
   if (isMockMode()) return fallbackCategories(type)
 
-  try {
-    const response = await apiFetch<unknown>(`/builders/${type}/categories`)
-    const items = extractItems(response.data)
-    const mapped = items
-      .filter((item): item is Record<string, unknown> => isRecord(item))
-      .map((item) => ({
-        id: (item.id as string | number | undefined) ?? undefined,
-        name: String(item.name ?? item.slug ?? ""),
-        slug: String(item.slug ?? ""),
-        icon: typeof item.icon === "string" ? item.icon : null,
-        image: typeof item.image === "string" ? item.image : null,
-        sort_order: typeof item.sort_order === "number" ? item.sort_order : null,
-        products_count:
-          typeof item.products_count === "number" ? item.products_count : null,
-      }))
-      .filter((c) => c.name && c.slug)
-
-    if (mapped.length === 0) {
-      console.warn(
-        `[builder] /builders/${type}/categories returned no usable categories; using local fallback categories.`
-      )
-      return fallbackCategories(type)
-    }
-
-    return mapped
-  } catch (error) {
-    // Live server may return 404 until builder categories are deployed/tagged.
-    // Keep builder pages functional with local category config.
-    if (error instanceof ApiError && error.status === 404) {
-      console.warn(
-        `[builder] /builders/${type}/categories 404 on live API; using local fallback categories.`
-      )
-      return fallbackCategories(type)
-    }
-    console.warn(`[builder] /builders/${type}/categories failed; using local fallback categories.`, error)
-    return fallbackCategories(type)
-  }
+  const response = await apiFetch<unknown>(`/builders/${type}/categories`)
+  const items = extractItems(response.data)
+  return items
+    .filter((item): item is Record<string, unknown> => isRecord(item))
+    .map((item) => ({
+      id: (item.id as string | number | undefined) ?? undefined,
+      name: String(item.name ?? item.slug ?? ""),
+      slug: String(item.slug ?? ""),
+      icon: typeof item.icon === "string" ? item.icon : null,
+      image: typeof item.image === "string" ? item.image : null,
+      sort_order: typeof item.sort_order === "number" ? item.sort_order : null,
+      products_count:
+        typeof item.products_count === "number" ? item.products_count : null,
+    }))
+    .filter((category) => category.name && category.slug)
 }
 
 /**

@@ -291,20 +291,21 @@ function buildSpecs(raw: LiveProductDto, specList?: Product["specList"]): string
 
   const brand = nameFromValue(raw.brand)
   const category = nameFromValue(raw.category)
-  const subcategory = nameFromValue(raw.subcategory)
   if (brand) specs.push(`Brand: ${brand}`)
-  if (subcategory || category) specs.push(`Category: ${subcategory || category}`)
+  // Show only the real category (never substitute subcategory).
+  if (category) specs.push(`Category: ${category}`)
 
   // Prefer spec_list (newer API) then specifications.
   if (Array.isArray(specList) && specList.length > 0) {
     for (const item of specList) {
+      const label = toStringOrEmpty(item.name).replace(/:+$/, "").trim()
       const value = formatSpecValue(item.value, item.unit)
-      if (item.name && value) specs.push(`${item.name}: ${value}`)
+      if (label && value) specs.push(`${label}: ${value}`)
       if (specs.length >= 8) break
     }
   } else if (Array.isArray(raw.specifications)) {
     for (const item of raw.specifications) {
-      const key = toStringOrEmpty(item?.key)
+      const key = toStringOrEmpty(item?.key).replace(/:+$/, "").trim()
       const value = formatSpecValue(item?.value)
       if (key && value) {
         specs.push(`${key}: ${value}`)
@@ -338,7 +339,7 @@ function buildSpecGroups(raw: LiveProductDto, specList?: Product["specList"]): P
   if (Array.isArray(specList) && specList.length > 0) {
     const items = specList
       .map((item) => {
-        const label = toStringOrEmpty(item.name)
+        const label = toStringOrEmpty(item.name).replace(/:+$/, "").trim()
         const value = formatSpecValue(item.value, item.unit)
         return label && value ? { label, value } : null
       })
@@ -354,7 +355,7 @@ function buildSpecGroups(raw: LiveProductDto, specList?: Product["specList"]): P
 
   const grouped = new Map<string, { label: string; value: string }[]>()
   for (const item of raw.specifications) {
-    const key = toStringOrEmpty(item?.key)
+    const key = toStringOrEmpty(item?.key).replace(/:+$/, "").trim()
     const value = formatSpecValue(item?.value)
     if (!key || !value) continue
     const groupName = toStringOrEmpty(item?.group_name) || "Specifications"

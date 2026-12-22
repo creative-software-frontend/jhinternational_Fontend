@@ -57,7 +57,6 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
       <ProductListing
         title={title}
         breadcrumbs={breadcrumbs}
-        categorySlug={slug.at(-1)}
         productsPromise={Promise.resolve(products)}
         filterGroups={filterGroups}
       />

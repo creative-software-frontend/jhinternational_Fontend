@@ -4,7 +4,10 @@ import { products } from "@/lib/data/products.data"
 import { formatBdt } from "@/lib/utils/format"
 import type { OrderDetails, Product } from "@/lib/data/types"
 import { STORAGE_KEYS } from "@/lib/storageKeys"
-import { adaptLiveOrder, type LiveOrderDto } from "@/lib/api/adapters/order.adapter"
+import {
+  adaptLiveOrder,
+  type LiveOrderDto,
+} from "@/lib/api/adapters/order.adapter"
 
 export type ShippingZone = "inside-dhaka" | "sub-dhaka" | "outside-dhaka"
 export type PaymentMethod = "cod" | "bkash" | "ssl" | "upay"
@@ -557,8 +560,6 @@ function buildMockOrderNumber(): string {
   return `JH-${Date.now().toString().slice(-5)}`
 }
 
-
-
 function buildMockOrder(
   payload: CreateOrderPayload,
   orderNumber: string
@@ -680,7 +681,10 @@ function normalizeShippingMethod(dto: unknown): ShippingMethod | null {
     typeof record.id === "number" || typeof record.id === "string"
       ? record.id
       : name
-  const fee = typeof record.fee === "number" && Number.isFinite(record.fee) ? record.fee : null
+  const fee =
+    typeof record.fee === "number" && Number.isFinite(record.fee)
+      ? record.fee
+      : null
   const baseFeeRaw =
     typeof record.base_fee === "number" && Number.isFinite(record.base_fee)
       ? record.base_fee
@@ -793,9 +797,7 @@ export async function validateCoupon(
       // Backend validation errors (e.g. invalid/expired coupon) should not crash checkout.
       if (
         error instanceof ApiError &&
-        (error.status === 404 ||
-          error.status === 409 ||
-          error.status === 422)
+        (error.status === 404 || error.status === 409 || error.status === 422)
       ) {
         return {
           valid: false,
@@ -909,7 +911,10 @@ export async function trackOrder(
   return order
 }
 
-export async function cancelOrder(orderNumber: string, phone: string): Promise<OrderDetails> {
+export async function cancelOrder(
+  orderNumber: string,
+  phone: string
+): Promise<OrderDetails> {
   const normalized = orderNumber.trim().toUpperCase()
   if (!phone || !phone.trim()) {
     throw new ApiError(422, "Phone number is required to cancel this order.")

@@ -5,10 +5,7 @@ import BreadcrumbComponent, {
 } from "@/components/BreadCrumb"
 import ProductDetailView from "@/components/product-detail/ProductDetailView"
 import RelatedProductsSidebar from "@/components/product-detail/RelatedProductsSidebar"
-import {
-  getProductBySlugOrId,
-  getRelatedProducts,
-} from "@/lib/api/product.api"
+import { getProductBySlugOrId, getRelatedProducts } from "@/lib/api/product.api"
 import { SITE_CONFIG } from "@/lib/config/site.config"
 import {
   getProductCategoryHref,
@@ -21,8 +18,13 @@ type ProductPageProps = {
   params: Promise<{ slug: string }>
 }
 
-function buildDescription(description: string): string {
-  const compact = description.replace(/\s+/g, " ").trim()
+function buildDescription(
+  description: string | undefined,
+  productTitle: string
+): string {
+  const source =
+    description?.trim() || `${productTitle} at ${SITE_CONFIG.name}.`
+  const compact = source.replace(/\s+/g, " ").trim()
   return compact.length > 158 ? `${compact.slice(0, 155)}...` : compact
 }
 
@@ -37,7 +39,7 @@ export async function generateMetadata({
   }
 
   const details = resolveProductDetails(product)
-  const description = buildDescription(details.description)
+  const description = buildDescription(details.description, product.title)
   const productPath = `/product/${product.slug ?? product.id}`
 
   return {
@@ -86,7 +88,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
       active: true,
     },
   ]
-
   return (
     <div className="page-shell px-4 py-6 sm:px-6 lg:px-8">
       <BreadcrumbComponent urlList={breadcrumbs} />

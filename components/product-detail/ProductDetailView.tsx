@@ -2,12 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react"
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
 import { cn } from "cn"
 import {
   FaBolt,
@@ -18,6 +13,7 @@ import {
   FaHeadset,
   FaMinus,
   FaPlus,
+  FaSearchPlus,
   FaShieldAlt,
   FaShoppingCart,
   FaStar,
@@ -32,6 +28,12 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
 import { SITE_CONFIG } from "@/lib/config/site.config"
 import { useShop } from "@/context/ShopContext"
@@ -50,6 +52,9 @@ import {
 import { toast } from "sonner"
 
 type DetailTab = "specification" | "description" | "faqs" | "reviews"
+
+// TODO(backend): Set to false to hide optional fields/badges when backend omits them.
+const SHOW_MISSING_PRODUCT_FIELDS = true
 
 type ProductDetailViewProps = {
   product: Product
@@ -146,6 +151,21 @@ function SpecificationPanel({
   specGroups: ProductSpecGroup[]
 }) {
   const measurementItems = getMeasurementItems(measurements)
+  const hasContent = measurementItems.length > 0 || specGroups.length > 0
+
+  if (!hasContent) {
+    // TODO(backend): Provide product measurements/specGroups (or spec_list) so this section can render real specs.
+    return (
+      <div className="rounded-xl border border-border bg-surface-container-low p-6 text-center">
+        <p className="text-sm font-semibold text-foreground">
+          Detailed specifications are not available yet.
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          We&apos;ll show full specs here as soon as they are provided.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -205,25 +225,39 @@ function DescriptionPanel({
   description,
   warranty,
 }: {
-  description: string
-  warranty: string
+  description?: string
+  warranty?: string
 }) {
-  const paragraphs = description
+  const paragraphs = (description ?? "")
     .split(/\n{2,}/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean)
+  const hasWarranty = typeof warranty === "string" && warranty.trim().length > 0
+  const showWarrantyBox = hasWarranty || SHOW_MISSING_PRODUCT_FIELDS
 
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        {paragraphs.map((paragraph) => (
-          <p
-            key={paragraph}
-            className="text-xs leading-relaxed text-muted-foreground sm:text-sm"
-          >
-            {paragraph}
-          </p>
-        ))}
+        {paragraphs.length > 0 ? (
+          paragraphs.map((paragraph) => (
+            <p
+              key={paragraph}
+              className="text-xs leading-relaxed text-muted-foreground sm:text-sm"
+            >
+              {paragraph}
+            </p>
+          ))
+        ) : (
+          // TODO(backend): Provide a real product description to replace this empty state.
+          <div className="rounded-xl border border-border bg-surface-container-low p-6 text-center">
+            <p className="text-sm font-semibold text-foreground">
+              No description available yet.
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Product details will appear here once the description is added.
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="rounded-xl border border-border bg-surface-container-low p-4">
@@ -237,18 +271,23 @@ function DescriptionPanel({
               Genuine Products
             </p>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              Sourced through official distribution channels with full warranty
-              coverage.
+              Sourced through official distribution channels.
             </p>
           </div>
-          <div className="rounded-lg border border-border bg-card p-3">
-            <FaCheckCircle className="text-primary" />
-            <p className="mt-2 text-xs font-bold text-foreground">{warranty}</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              After-sales support from our dedicated service team for the entire
-              warranty period.
-            </p>
-          </div>
+          {showWarrantyBox && (
+            <div className="rounded-lg border border-border bg-card p-3">
+              <FaCheckCircle className="text-primary" />
+              {/* TODO(backend): Provide warranty details so this does not show a placeholder. */}
+              <p className="mt-2 text-xs font-bold text-foreground">
+                {hasWarranty ? warranty : "Warranty: Not specified"}
+              </p>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {hasWarranty
+                  ? "After-sales support is available for the stated warranty period."
+                  : "Warranty information will be shown here when available."}
+              </p>
+            </div>
+          )}
           <div className="rounded-lg border border-border bg-card p-3">
             <FaHeadset className="text-primary" />
             <p className="mt-2 text-xs font-bold text-foreground">
@@ -270,6 +309,20 @@ function DescriptionPanel({
 }
 
 function FaqsPanel({ faqs }: { faqs: ResolvedProductDetails["faqs"] }) {
+  if (faqs.length === 0) {
+    // TODO(backend): Provide product FAQs to populate this section.
+    return (
+      <div className="rounded-xl border border-border bg-surface-container-low p-6 text-center">
+        <p className="text-sm font-semibold text-foreground">
+          No FAQs added for this product yet.
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Common questions and answers will appear here when available.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <Accordion
       type="single"
@@ -302,49 +355,65 @@ function ReviewsPanel({
   rating: number
 }) {
   const distribution = buildRatingDistribution(reviews, reviewCount)
+  const hasReviews = reviews.length > 0 || reviewCount > 0
+  const displayRating = hasReviews ? rating : 0
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-surface-container-low p-4 sm:grid-cols-[auto_1fr] sm:items-center">
         <div className="text-center sm:px-4">
           <div className="text-4xl font-black text-primary">
-            {rating.toFixed(1)}
+            {displayRating.toFixed(1)}
           </div>
-          <RatingStars rating={rating} className="mt-1 justify-center" />
+          <RatingStars rating={displayRating} className="mt-1 justify-center" />
           <p className="mt-1 text-xs text-muted-foreground">
-            Based on {reviewCount} reviews
+            Based on {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
           </p>
         </div>
 
-        <div className="space-y-1.5">
-          {distribution.map(({ star, count }) => (
-            <div key={star} className="flex items-center gap-2">
-              <span className="w-7 shrink-0 text-xs font-semibold text-muted-foreground">
-                {star}★
-              </span>
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary"
-                  style={{
-                    width: `${reviewCount > 0 ? (count / reviewCount) * 100 : 0}%`,
-                  }}
-                />
+        {hasReviews ? (
+          <div className="space-y-1.5">
+            {distribution.map(({ star, count }) => (
+              <div key={star} className="flex items-center gap-2">
+                <span className="w-7 shrink-0 text-xs font-semibold text-muted-foreground">
+                  {star}★
+                </span>
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{
+                      width: `${reviewCount > 0 ? (count / reviewCount) * 100 : 0}%`,
+                    }}
+                  />
+                </div>
+                <span className="w-7 shrink-0 text-right text-xs text-muted-foreground">
+                  {count}
+                </span>
               </div>
-              <span className="w-7 shrink-0 text-right text-xs text-muted-foreground">
-                {count}
-              </span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          // TODO(backend): Provide real review summaries/distribution when reviews are enabled.
+          <div className="text-center sm:text-left">
+            <p className="text-sm font-semibold text-foreground">
+              No ratings yet
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Rating details will appear here once customers start reviewing
+              this product.
+            </p>
+          </div>
+        )}
       </div>
 
       {reviews.length === 0 ? (
+        // TODO(backend): Provide real product reviews to replace this empty state.
         <div className="rounded-xl border border-border bg-card p-6 text-center">
           <p className="text-sm font-semibold text-foreground">
             No reviews yet
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Be the first to share your experience with this product.
+            Be the first to share your experience once reviews are enabled.
           </p>
         </div>
       ) : (
@@ -374,12 +443,6 @@ function ReviewsPanel({
                     </div>
                   </div>
                 </div>
-                <Badge
-                  variant="outline"
-                  className="border-primary/30 bg-primary/10 text-[10px] text-primary"
-                >
-                  Verified Purchase
-                </Badge>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                 {review.comment}
@@ -397,7 +460,8 @@ export default function ProductDetailView({
   details,
 }: ProductDetailViewProps) {
   const { addToCart, openBuyNow } = useShop()
-  const hasVariants = Array.isArray(product.variants) && product.variants.length > 0
+  const hasVariants =
+    Array.isArray(product.variants) && product.variants.length > 0
   const initialVariantId = (() => {
     if (!hasVariants) return null
     const inStock = product.variants?.find((v) => v.stockQuantity > 0)
@@ -408,19 +472,26 @@ export default function ProductDetailView({
   const [quantity, setQuantity] = useState(1)
   const [isAdded, setIsAdded] = useState(false)
   const [activeTab, setActiveTab] = useState<DetailTab>("specification")
-  const [selectedVariantId, setSelectedVariantId] = useState<string | number | null>(initialVariantId)
+  const [selectedVariantId, setSelectedVariantId] = useState<
+    string | number | null
+  >(initialVariantId)
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const galleryScrollRef = useRef<HTMLDivElement>(null)
   const galleryTrackRef = useRef<HTMLDivElement>(null)
   const [hasGalleryOverflow, setHasGalleryOverflow] = useState(false)
   const [canScrollGalleryLeft, setCanScrollGalleryLeft] = useState(false)
   const [canScrollGalleryRight, setCanScrollGalleryRight] = useState(false)
-
   const selectedVariant = hasVariants
-    ? product.variants?.find((v) => String(v.id) === String(selectedVariantId)) ?? product.variants?.[0]
+    ? (product.variants?.find(
+        (v) => String(v.id) === String(selectedVariantId)
+      ) ?? product.variants?.[0])
     : undefined
   const activePrice = selectedVariant?.price ?? product.price
-  const activeOldPrice = selectedVariant && selectedVariant.price !== product.price ? undefined : product.oldPrice
-  const activeSku = selectedVariant?.sku ?? product.sku ?? details.sku
+  const activeOldPrice =
+    selectedVariant && selectedVariant.price !== product.price
+      ? undefined
+      : product.oldPrice
+  const activeSku = selectedVariant?.sku ?? details.sku
 
   const isOutOfStock = selectedVariant
     ? selectedVariant.stockQuantity <= 0
@@ -430,12 +501,21 @@ export default function ProductDetailView({
       ? activeOldPrice - activePrice
       : 0
   const reviewCount = getProductReviewCount(product)
-  const baseGallery = details.gallery.length > 0 ? details.gallery : [product.image]
+  const baseGallery =
+    details.gallery.length > 0 ? details.gallery : [product.image]
   const gallery = selectedVariant?.image
-    ? [selectedVariant.image, ...baseGallery.filter((img) => img !== selectedVariant.image)]
+    ? [
+        selectedVariant.image,
+        ...baseGallery.filter((img) => img !== selectedVariant.image),
+      ]
     : baseGallery
-  const activeImage = gallery[activeImageIndex] ?? product.image
-  const emiMonthly = Math.ceil(activePrice / 36)
+  const safeActiveImageIndex = Math.min(
+    activeImageIndex,
+    Math.max(gallery.length - 1, 0)
+  )
+  const activeImage = gallery[safeActiveImageIndex] ?? product.image
+  const emiEligible = activePrice >= 5000
+  const emiMonthly = Math.ceil(activePrice / 12)
   const stockLabel = selectedVariant
     ? selectedVariant.stockQuantity > 0
       ? "In Stock"
@@ -511,7 +591,9 @@ export default function ProductDetailView({
       quantity
     )
     setIsAdded(true)
-    toast.success(`${product.title}${selectedVariant ? ` (${selectedVariant.name})` : ""} added to cart`)
+    toast.success(
+      `${product.title}${selectedVariant ? ` (${selectedVariant.name})` : ""} added to cart`
+    )
     window.setTimeout(() => setIsAdded(false), 1500)
   }
 
@@ -542,24 +624,59 @@ export default function ProductDetailView({
     document.getElementById(`product-tab-${nextTab.key}`)?.focus()
   }
 
+  const canGoPrevImage = safeActiveImageIndex > 0
+  const canGoNextImage = safeActiveImageIndex < gallery.length - 1
+
+  const goToPrevImage = () => {
+    setActiveImageIndex((prev) =>
+      Math.max(0, Math.min(prev, gallery.length - 1) - 1)
+    )
+  }
+
+  const goToNextImage = () => {
+    setActiveImageIndex((prev) =>
+      Math.min(gallery.length - 1, Math.min(prev, gallery.length - 1) + 1)
+    )
+  }
+
+  const handlePreviewKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (gallery.length <= 1) return
+    if (event.key === "ArrowLeft") {
+      event.preventDefault()
+      goToPrevImage()
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault()
+      goToNextImage()
+    }
+  }
+
   return (
     <div className="space-y-6">
       <Card className="gap-0 rounded-xl p-4 shadow-sm sm:p-6">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
           <div className="md:col-span-5">
             <div className="relative overflow-hidden rounded-xl border border-border bg-muted/40">
-              <div className="relative aspect-square w-full">
+              <button
+                type="button"
+                onClick={() => setIsPreviewOpen(true)}
+                className="group relative block aspect-square w-full cursor-zoom-in focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                aria-label="Open full-size image preview"
+              >
                 <Image
                   src={activeImage}
                   alt={product.title}
                   fill
                   priority
                   sizes="(max-width: 768px) 100vw, 40vw"
-                  className="object-contain p-4 mix-blend-multiply"
+                  className="object-contain p-4 mix-blend-multiply transition-transform duration-200 group-hover:scale-[1.02]"
                 />
-              </div>
+                <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full border border-border/70 bg-background/90 px-2 py-1 text-[10px] font-semibold text-foreground shadow-sm">
+                  <FaSearchPlus className="size-3" aria-hidden="true" />
+                  Preview
+                </span>
+              </button>
               {saveAmount > 0 && (
-                <span className="absolute top-3 left-3 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow-sm">
+                <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow-sm">
                   Save: {formatBdt(saveAmount)}
                 </span>
               )}
@@ -584,7 +701,7 @@ export default function ProductDetailView({
                 <div className="relative min-w-0 flex-1">
                   <div
                     ref={galleryScrollRef}
-                    className="snap-x snap-mandatory overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                    className="snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto scroll-smooth pb-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                   >
                     <div
                       ref={galleryTrackRef}
@@ -596,10 +713,10 @@ export default function ProductDetailView({
                           type="button"
                           onClick={() => setActiveImageIndex(index)}
                           aria-label={`View image ${index + 1} of ${gallery.length}`}
-                          aria-pressed={activeImageIndex === index}
+                          aria-pressed={safeActiveImageIndex === index}
                           className={cn(
                             "relative size-16 shrink-0 snap-start overflow-hidden rounded-lg border-2 bg-muted/40 p-1 transition-colors",
-                            activeImageIndex === index
+                            safeActiveImageIndex === index
                               ? "border-primary"
                               : "border-border hover:border-primary/50"
                           )}
@@ -681,10 +798,40 @@ export default function ProductDetailView({
                 Stock: {stockLabel}
               </Badge>
               <Badge variant="outline">PID: {product.id}</Badge>
-              <Badge variant="outline">SKU: {activeSku}</Badge>
-              <Badge variant="outline">Brand: {product.brand}</Badge>
-              <Badge variant="outline">Model: {details.model}</Badge>
-              <Badge variant="outline">Warranty: {details.warranty}</Badge>
+              {(activeSku || SHOW_MISSING_PRODUCT_FIELDS) && (
+                // TODO(backend): Provide a SKU so this badge can show a real product identifier.
+                <Badge
+                  variant="outline"
+                  className={!activeSku ? "text-muted-foreground" : undefined}
+                >
+                  SKU: {activeSku ?? "Not specified"}
+                </Badge>
+              )}
+              {product.brand && product.brand !== "Unknown" && (
+                <Badge variant="outline">Brand: {product.brand}</Badge>
+              )}
+              {(details.model || SHOW_MISSING_PRODUCT_FIELDS) && (
+                // TODO(backend): Provide a model name/number when available.
+                <Badge
+                  variant="outline"
+                  className={
+                    !details.model ? "text-muted-foreground" : undefined
+                  }
+                >
+                  Model: {details.model ?? "Not specified"}
+                </Badge>
+              )}
+              {(details.warranty || SHOW_MISSING_PRODUCT_FIELDS) && (
+                // TODO(backend): Provide warranty information when available.
+                <Badge
+                  variant="outline"
+                  className={
+                    !details.warranty ? "text-muted-foreground" : undefined
+                  }
+                >
+                  Warranty: {details.warranty ?? "Not specified"}
+                </Badge>
+              )}
             </div>
 
             <ul className="mt-4 space-y-2">
@@ -722,7 +869,8 @@ export default function ProductDetailView({
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {product.variants?.map((variant) => {
-                    const isSelected = String(variant.id) === String(selectedVariant?.id)
+                    const isSelected =
+                      String(variant.id) === String(selectedVariant?.id)
                     const variantOutOfStock = variant.stockQuantity <= 0
                     return (
                       <button
@@ -746,7 +894,9 @@ export default function ProductDetailView({
                         <span className="block">{variant.name}</span>
                         <span className="mt-0.5 block text-[10px] font-medium text-muted-foreground">
                           {formatBdt(variant.price)}
-                          {variantOutOfStock ? " • Out of stock" : ` • ${variant.stockQuantity} in stock`}
+                          {variantOutOfStock
+                            ? " • Out of stock"
+                            : ` • ${variant.stockQuantity} in stock`}
                         </span>
                       </button>
                     )
@@ -781,14 +931,24 @@ export default function ProductDetailView({
                 <span className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
                   EMI Start From*
                 </span>
-                <div className="mt-1 flex items-baseline gap-1">
-                  <span className="text-xl font-black text-primary">
-                    {formatBdt(emiMonthly)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">/mo</span>
-                </div>
+                {emiEligible ? (
+                  <div className="mt-1 flex items-baseline gap-1">
+                    <span className="text-xl font-black text-primary">
+                      {formatBdt(emiMonthly)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">/mo</span>
+                  </div>
+                ) : (
+                  <div className="mt-1">
+                    <span className="text-base font-bold text-foreground">
+                      Available from ৳5,000
+                    </span>
+                  </div>
+                )}
                 <p className="text-[11px] text-muted-foreground">
-                  Up to 36 months
+                  {emiEligible
+                    ? "Up to 12 months"
+                    : "0% EMI on eligible orders"}
                 </p>
                 <Button
                   asChild
@@ -936,6 +1096,67 @@ export default function ProductDetailView({
           )}
         </div>
       </Card>
+
+      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+        <DialogContent
+          className="max-w-5xl gap-0 overflow-hidden rounded-2xl p-0"
+          onKeyDown={handlePreviewKeyDown}
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 pr-12 sm:px-5 sm:pr-14">
+            <DialogTitle className="truncate text-sm font-bold text-foreground sm:text-base">
+              {product.title}
+            </DialogTitle>
+            {gallery.length > 1 && (
+              <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                {safeActiveImageIndex + 1} / {gallery.length}
+              </span>
+            )}
+          </div>
+          <DialogDescription className="sr-only">
+            Image {safeActiveImageIndex + 1} of {gallery.length} for{" "}
+            {product.title}
+          </DialogDescription>
+
+          <div className="relative bg-background">
+            <div className="relative mx-auto h-[62dvh] w-full sm:h-[72dvh]">
+              <Image
+                src={activeImage}
+                alt={`${product.title} preview ${safeActiveImageIndex + 1}`}
+                fill
+                sizes="(max-width: 1024px) 100vw, 1024px"
+                className="object-contain px-12 py-4 sm:px-16 sm:py-6"
+              />
+            </div>
+
+            {gallery.length > 1 && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={goToPrevImage}
+                  disabled={!canGoPrevImage}
+                  aria-label="Previous image"
+                  className="absolute top-1/2 left-2.5 z-10 size-9 rounded-full border-border bg-background/95 shadow-sm enabled:hover:bg-primary enabled:hover:text-primary-foreground sm:left-4 sm:size-10"
+                >
+                  <FaChevronLeft className="size-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={goToNextImage}
+                  disabled={!canGoNextImage}
+                  aria-label="Next image"
+                  className="absolute top-1/2 right-2.5 z-10 size-9 rounded-full border-border bg-background/95 shadow-sm enabled:hover:bg-primary enabled:hover:text-primary-foreground sm:right-4 sm:size-10"
+                >
+                  <FaChevronRight className="size-4" />
+                </Button>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

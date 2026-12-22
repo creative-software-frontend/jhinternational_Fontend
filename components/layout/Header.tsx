@@ -54,7 +54,8 @@ export default function Header({
 }) {
   const { user, openLoginModal, logout } = useAuth()
 
-  const primaryPhone = companySettings.phones[0] ?? SITE_CONFIG.contact.hotlineShort
+  const primaryPhone =
+    companySettings.phones[0] ?? SITE_CONFIG.contact.hotlineShort
   const secondaryPhone = companySettings.phones[1]
 
   const initials =
@@ -75,7 +76,7 @@ export default function Header({
     <header className="fixed inset-x-0 top-0 z-50 border-inverse-surface border-b-card bg-black shadow-xs backdrop-blur-md">
       {/* 1. Utility Bar */}
       {/* bg-inverse-surface */}
-      <div className="text-inverse-on-surface">
+      <div className="page-shell text-inverse-on-surface">
         <div className="mx-auto flex h-9 items-center justify-between gap-2 px-4 text-xs font-medium sm:gap-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <a
@@ -133,7 +134,7 @@ export default function Header({
       </div>
       {/* 2. Brand, Search and Actions */}
       <div className="border-b border-inverse-surface/80 text-inverse-on-surface">
-        <div className="mx-auto flex h-24 items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="page-shell mx-auto flex h-24 items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Brand */}
           <Link
             href="/"
@@ -308,7 +309,11 @@ export default function Header({
                       </Avatar>
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" sideOffset={8} className="w-56">
+                  <DropdownMenuContent
+                    align="end"
+                    sideOffset={8}
+                    className="w-56"
+                  >
                     <div className="px-2.5 py-2">
                       <p className="truncate text-xs font-bold text-foreground">
                         {user.name}
@@ -371,7 +376,7 @@ export default function Header({
       </div>
       {/* 3. Categories and Navigation */}
       <div className="relative border-b bg-card shadow-xs">
-        <div className="mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="page-shell mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center">
             {/* Categories Navigation Bar (Desktop & Mobile) */}
             <CategoriesSidebar categories={categories} />

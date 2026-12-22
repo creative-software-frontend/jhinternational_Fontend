@@ -20,7 +20,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { categories as staticCategories, type Category } from "@/lib/data/Categories.data"
+import type { Category } from "@/lib/data/Categories.data"
 import { cn } from "@/lib/utils"
 import type { IconType } from "react-icons"
 import {
@@ -657,7 +657,7 @@ function MobileCategoryNav({ categories }: { categories: Category[] }) {
    - মোবাইলে: রেসপনসিভ ক্যাটেগরি ড্রয়ার
    ========================================================================== */
 export default function CategoriesSidebar({
-  categories = staticCategories,
+  categories = [],
 }: {
   categories?: Category[]
 }) {

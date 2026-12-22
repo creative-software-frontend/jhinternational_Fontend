@@ -157,7 +157,7 @@ export const SITE_CONFIG = {
       phone: "01711976179",
       hours: "Sat - Thu: 9:00 AM - 8:00 PM",
       area: "Resourceful Paltan City",
-      image: "/latest-products/zotac-rtx-5060-amp.webp",
+      image: "/images/logo.png",
       features: [
         "Flagship Showroom",
         "PC Building & Testing",

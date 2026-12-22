@@ -394,7 +394,8 @@ export async function getRelatedProducts(
       }
     }
 
-    const categorySlug = toSlug(product.subcategory || product.category)
+    // Use only the real category for related products (subcategory is a brand/facet like "HP").
+    const categorySlug = toSlug(product.category)
     if (categorySlug) {
       try {
         const items = await fetchLiveProductList(
