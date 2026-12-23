@@ -66,7 +66,7 @@ const warrantySections = [
 
 export default function WarrantyPolicyPage() {
   return (
-    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6">
       <div className="mx-auto max-w-4xl space-y-10">
         {/* Breadcrumb & Header */}
         <div className="space-y-4 border-b border-border pb-6">

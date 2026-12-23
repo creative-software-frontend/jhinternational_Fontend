@@ -45,7 +45,10 @@ const ICON_BY_SLUG: Record<string, IconType> = {
 function buildCategoryMeta(): Record<string, CategoryMeta> {
   const meta: Record<string, CategoryMeta> = {}
   for (const category of CC_CATEGORIES) {
-    const value = { icon: category.icon as IconType, required: category.required }
+    const value = {
+      icon: category.icon as IconType,
+      required: category.required,
+    }
     meta[category.slug] = value
     meta[category.id] = value
   }
@@ -76,7 +79,9 @@ function getCategoryMeta(category: BuilderCategorySummary): CategoryMeta {
 }
 
 function getSlotKey(category: BuilderCategorySummary): string {
-  return category.id !== undefined && category.id !== null && String(category.id).trim() !== ""
+  return category.id !== undefined &&
+    category.id !== null &&
+    String(category.id).trim() !== ""
     ? String(category.id)
     : category.slug
 }
@@ -108,7 +113,7 @@ export default function CcBuilderClient({ categories }: CcBuilderClientProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-5xl space-y-8">
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -206,7 +211,7 @@ export default function CcBuilderClient({ categories }: CcBuilderClientProps) {
                     <Icon className="text-base" />
                   </div>
                   <div>
-                    <h3 className="flex items-center gap-1.5 font-heading text-sm font-bold text-foreground sm:text-base">
+                    <h3 className="font-heading flex items-center gap-1.5 text-sm font-bold text-foreground sm:text-base">
                       {category.name}
                       {meta.required && (
                         <span className="text-xs text-destructive">*</span>
@@ -255,7 +260,9 @@ export default function CcBuilderClient({ categories }: CcBuilderClientProps) {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          router.push(`/cc-builder/choose?cat=${encodeURIComponent(slotKey)}`)
+                          router.push(
+                            `/cc-builder/choose?cat=${encodeURIComponent(slotKey)}`
+                          )
                         }
                         className="text-xs font-bold"
                       >
@@ -274,7 +281,9 @@ export default function CcBuilderClient({ categories }: CcBuilderClientProps) {
                     <Button
                       size="sm"
                       onClick={() =>
-                        router.push(`/cc-builder/choose?cat=${encodeURIComponent(slotKey)}`)
+                        router.push(
+                          `/cc-builder/choose?cat=${encodeURIComponent(slotKey)}`
+                        )
                       }
                       className="w-full gap-1.5 bg-primary text-xs font-bold text-primary-foreground md:w-auto"
                     >

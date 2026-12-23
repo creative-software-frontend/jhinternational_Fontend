@@ -209,7 +209,7 @@ export default function CheckoutPage() {
 
 function CheckoutLoading() {
   return (
-    <div className="min-h-screen bg-slate-50/50 px-4 py-10 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50/50 px-4 py-10 sm:px-6">
       <div className="page-shell flex min-h-[50vh] items-center justify-center">
         <div
           role="status"
@@ -227,7 +227,7 @@ function CheckoutLoading() {
 
 function CheckoutEmpty() {
   return (
-    <div className="min-h-screen bg-slate-50/50 px-4 py-10 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50/50 px-4 py-10 sm:px-6">
       <div className="page-shell">
         <Empty className="border border-dashed border-slate-300 bg-white">
           <EmptyHeader>
@@ -312,7 +312,13 @@ function CheckoutForm({
       subtotal: totalAmount,
       freeShippingThreshold: zones.freeShippingThreshold,
     })
-  }, [cityNameForMatch, matchedMethod, shippingState, totalAmount, zones.freeShippingThreshold])
+  }, [
+    cityNameForMatch,
+    matchedMethod,
+    shippingState,
+    totalAmount,
+    zones.freeShippingThreshold,
+  ])
 
   useEffect(() => {
     if (mockMode) return
@@ -330,7 +336,10 @@ function CheckoutForm({
         setZones((prev) => ({
           freeShippingThreshold: null,
           methods: [],
-          cities: prev.cities.length > 0 ? prev.cities : FALLBACK_SHIPPING_ZONES.cities,
+          cities:
+            prev.cities.length > 0
+              ? prev.cities
+              : FALLBACK_SHIPPING_ZONES.cities,
           source: "live",
         }))
         setShippingState("error")
@@ -343,7 +352,8 @@ function CheckoutForm({
 
   const totalPayable = Math.max(0, totalAmount + (shippingFee ?? 0))
   const hasFallbackMethod =
-    zones.methods.some((method) => method.isFallback) || shippingState === "error"
+    zones.methods.some((method) => method.isFallback) ||
+    shippingState === "error"
 
   const handlePlaceOrder: SubmitHandler<CheckoutFormValues> = async (
     values
@@ -355,7 +365,7 @@ function CheckoutForm({
   const cityField = register("city")
 
   return (
-    <div className="min-h-screen bg-slate-50/50 px-4 py-10 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50/50 px-4 py-10 sm:px-6">
       <div className="page-shell">
         {!user ? (
           <div className="mb-8 flex flex-col items-center justify-between gap-4 rounded-xl border border-sky-100 bg-sky-50/70 p-4 shadow-sm backdrop-blur-sm sm:flex-row sm:p-5">
@@ -463,7 +473,8 @@ function CheckoutForm({
                     htmlFor="city"
                     className="text-xs font-semibold tracking-wider text-slate-600 uppercase"
                   >
-                    Select City / District <span className="text-primary">*</span>
+                    Select City / District{" "}
+                    <span className="text-primary">*</span>
                   </Label>
                   <select
                     id="city"
@@ -510,7 +521,8 @@ function CheckoutForm({
                       htmlFor="customCity"
                       className="text-xs font-semibold tracking-wider text-slate-600 uppercase"
                     >
-                      District / City Name <span className="text-primary">*</span>
+                      District / City Name{" "}
+                      <span className="text-primary">*</span>
                     </Label>
                     <Input
                       id="customCity"
@@ -747,7 +759,8 @@ function CheckoutForm({
                   {typeof zones.freeShippingThreshold === "number" &&
                     zones.freeShippingThreshold > 0 && (
                       <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
-                        Free delivery on orders {formatBdt(zones.freeShippingThreshold)}+
+                        Free delivery on orders{" "}
+                        {formatBdt(zones.freeShippingThreshold)}+
                       </span>
                     )}
                 </div>
@@ -790,7 +803,9 @@ function CheckoutForm({
                             </p>
                           </div>
                           <span className="shrink-0 text-sm font-semibold text-slate-900">
-                            {method.freeDelivery ? "Free" : formatBdt(method.fee)}
+                            {method.freeDelivery
+                              ? "Free"
+                              : formatBdt(method.fee)}
                           </span>
                         </div>
                       )
@@ -833,10 +848,14 @@ function CheckoutForm({
 
                 <div className="flex justify-between border-t border-slate-100 pt-3 text-lg font-bold text-slate-900">
                   <span>
-                    {shippingFee === null ? "Total (excl. delivery)" : "Total Payable"}
+                    {shippingFee === null
+                      ? "Total (excl. delivery)"
+                      : "Total Payable"}
                   </span>
                   <span className="text-rose-600">
-                    {formatBdt(shippingFee === null ? totalAmount : totalPayable)}
+                    {formatBdt(
+                      shippingFee === null ? totalAmount : totalPayable
+                    )}
                   </span>
                 </div>
               </div>

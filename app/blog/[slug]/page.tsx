@@ -2,12 +2,7 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import {
-  FaArrowLeft,
-  FaCalendarAlt,
-  FaClock,
-  FaUser,
-} from "react-icons/fa"
+import { FaArrowLeft, FaCalendarAlt, FaClock, FaUser } from "react-icons/fa"
 import BreadcrumbComponent, {
   type ListingBreadcrumb,
 } from "@/components/BreadCrumb"
@@ -88,7 +83,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6">
       <div className="page-shell">
         <BreadcrumbComponent urlList={breadcrumbs} />
 
@@ -109,7 +104,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             )}
           </div>
 
-          <h1 className="mt-4 font-heading text-2xl font-black tracking-tight text-foreground sm:text-3xl lg:text-4xl">
+          <h1 className="font-heading mt-4 text-2xl font-black tracking-tight text-foreground sm:text-3xl lg:text-4xl">
             {post.title}
           </h1>
 
@@ -157,7 +152,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             </h2>
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {post.relatedProducts.map((product) => (
-                <ProductCard key={product.id} product={product} variant="compact" />
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  variant="compact"
+                />
               ))}
             </div>
           </section>

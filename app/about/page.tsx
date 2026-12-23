@@ -94,7 +94,7 @@ export default function AboutPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Breadcrumb & Hero */}
-      <section className="page-shell px-4 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 sm:px-6">
         <div className="mb-6">
           <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
             <Link href="/" className="hover:text-primary">
@@ -114,7 +114,7 @@ export default function AboutPage() {
               <FaBolt size={14} />
               Our Story
             </span>
-            <h1 className="mt-4 font-heading text-2xl leading-tight font-black tracking-tight text-white sm:text-3xl">
+            <h1 className="font-heading mt-4 text-2xl leading-tight font-black tracking-tight text-white sm:text-3xl">
               Powering Bangladesh&apos;s Tech Enthusiasts Since 2014
             </h1>
             <p className="mt-4 max-w-xl text-base text-inverse-on-surface/85">
@@ -164,7 +164,7 @@ export default function AboutPage() {
       </section>
 
       {/* Mission */}
-      <section className="page-shell px-4 pt-14 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 pt-14 sm:px-6">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <div className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-border bg-linear-to-br from-primary-container/50 to-primary/70 p-10 shadow-sm">
@@ -209,7 +209,7 @@ export default function AboutPage() {
       </section>
 
       {/* Values */}
-      <section className="page-shell px-4 pt-14 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 pt-14 sm:px-6">
         <div className="mb-6">
           <h2 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
             Why Choose Us
@@ -244,7 +244,7 @@ export default function AboutPage() {
       </section>
 
       {/* Milestones */}
-      <section className="page-shell px-4 pt-14 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 pt-14 sm:px-6">
         <div className="mb-6">
           <h2 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
             Our Journey
@@ -263,7 +263,7 @@ export default function AboutPage() {
                 <span className="font-heading text-2xl font-extrabold text-primary">
                   {milestone.year}
                 </span>
-                <h3 className="mt-2 font-heading text-sm font-bold text-foreground sm:text-base">
+                <h3 className="font-heading mt-2 text-sm font-bold text-foreground sm:text-base">
                   {milestone.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -276,7 +276,7 @@ export default function AboutPage() {
       </section>
 
       {/* Team */}
-      <section className="page-shell px-4 pt-14 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 pt-14 sm:px-6">
         <div className="mb-6">
           <h2 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
             Meet The Team
@@ -308,7 +308,7 @@ export default function AboutPage() {
       </section>
 
       {/* CTA */}
-      <section className="page-shell px-4 py-14 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 py-14 sm:px-6">
         <div className="relative flex flex-col items-center justify-between gap-6 overflow-hidden rounded-2xl border border-border bg-surface-container p-8 text-center sm:p-10 lg:flex-row lg:text-left">
           <div className="pointer-events-none absolute -right-16 -bottom-16 h-64 w-64 rounded-full bg-primary/10 blur-2xl"></div>
           <div className="relative z-10 max-w-xl">

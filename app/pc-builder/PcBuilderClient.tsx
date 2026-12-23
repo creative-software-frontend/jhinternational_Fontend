@@ -21,7 +21,10 @@ import { Card } from "@/components/ui/card"
 import { useShop } from "@/context/ShopContext"
 import Image from "next/image"
 import type { BuilderCategorySummary } from "@/lib/api/builder.api"
-import { checkPcCompatibility, type PcCompatibilityResult } from "@/lib/api/builder.api"
+import {
+  checkPcCompatibility,
+  type PcCompatibilityResult,
+} from "@/lib/api/builder.api"
 import { PC_CATEGORIES } from "@/lib/data/Categories.data"
 
 type PcBuilderClientProps = {
@@ -50,7 +53,10 @@ const ICON_BY_SLUG: Record<string, IconType> = {
 function buildCategoryMeta(): Record<string, CategoryMeta> {
   const meta: Record<string, CategoryMeta> = {}
   for (const category of PC_CATEGORIES) {
-    const value = { icon: category.icon as IconType, required: category.required }
+    const value = {
+      icon: category.icon as IconType,
+      required: category.required,
+    }
     meta[category.slug] = value
     meta[category.id] = value
   }
@@ -81,7 +87,9 @@ function getCategoryMeta(category: BuilderCategorySummary): CategoryMeta {
 }
 
 function getSlotKey(category: BuilderCategorySummary): string {
-  return category.id !== undefined && category.id !== null && String(category.id).trim() !== ""
+  return category.id !== undefined &&
+    category.id !== null &&
+    String(category.id).trim() !== ""
     ? String(category.id)
     : category.slug
 }
@@ -98,7 +106,8 @@ export default function PcBuilderClient({ categories }: PcBuilderClientProps) {
     openCart,
   } = useShop()
 
-  const [compatibility, setCompatibility] = useState<PcCompatibilityResult | null>(null)
+  const [compatibility, setCompatibility] =
+    useState<PcCompatibilityResult | null>(null)
   const [compatibilityLoading, setCompatibilityLoading] = useState(false)
 
   const selectedCount = Object.keys(pcBuild).length
@@ -119,7 +128,10 @@ export default function PcBuilderClient({ categories }: PcBuilderClientProps) {
     const timeoutId = window.setTimeout(async () => {
       setCompatibilityLoading(true)
       try {
-        const result = await checkPcCompatibility(numericComponentIds, controller.signal)
+        const result = await checkPcCompatibility(
+          numericComponentIds,
+          controller.signal
+        )
         if (!controller.signal.aborted) {
           setCompatibility(result)
         }
@@ -159,7 +171,7 @@ export default function PcBuilderClient({ categories }: PcBuilderClientProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-5xl space-y-8">
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -250,8 +262,16 @@ export default function PcBuilderClient({ categories }: PcBuilderClientProps) {
         {visibleCompatibility && (
           <div className="space-y-2 rounded-xl border border-border bg-card p-4">
             <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
-              <span className={visibleCompatibility.compatible ? "text-emerald-600" : "text-destructive"}>
-                {visibleCompatibility.compatible ? "Compatible Build" : "Compatibility Issues Found"}
+              <span
+                className={
+                  visibleCompatibility.compatible
+                    ? "text-emerald-600"
+                    : "text-destructive"
+                }
+              >
+                {visibleCompatibility.compatible
+                  ? "Compatible Build"
+                  : "Compatibility Issues Found"}
               </span>
               {visibleCompatibility.estimated_watt > 0 && (
                 <span className="text-xs font-medium text-muted-foreground">
@@ -298,7 +318,7 @@ export default function PcBuilderClient({ categories }: PcBuilderClientProps) {
                     <Icon className="text-base" />
                   </div>
                   <div>
-                    <h3 className="flex items-center gap-1.5 font-heading text-sm font-bold text-foreground sm:text-base">
+                    <h3 className="font-heading flex items-center gap-1.5 text-sm font-bold text-foreground sm:text-base">
                       {category.name}
                       {meta.required && (
                         <span className="text-xs text-destructive">*</span>
@@ -347,7 +367,9 @@ export default function PcBuilderClient({ categories }: PcBuilderClientProps) {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          router.push(`/pc-builder/choose?cat=${encodeURIComponent(slotKey)}`)
+                          router.push(
+                            `/pc-builder/choose?cat=${encodeURIComponent(slotKey)}`
+                          )
                         }
                         className="text-xs font-bold"
                       >
@@ -366,7 +388,9 @@ export default function PcBuilderClient({ categories }: PcBuilderClientProps) {
                     <Button
                       size="sm"
                       onClick={() =>
-                        router.push(`/pc-builder/choose?cat=${encodeURIComponent(slotKey)}`)
+                        router.push(
+                          `/pc-builder/choose?cat=${encodeURIComponent(slotKey)}`
+                        )
                       }
                       className="w-full gap-1.5 bg-primary text-xs font-bold text-primary-foreground md:w-auto"
                     >

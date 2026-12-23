@@ -21,7 +21,7 @@ export default async function OrderSuccessPage({
   const orderId = order || "Pending"
 
   return (
-    <main className="min-h-screen bg-slate-50/50 px-4 py-16 text-foreground sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-slate-50/50 px-4 py-16 text-foreground sm:px-6">
       <div className="page-shell flex items-center justify-center">
         <Card className="w-full max-w-xl text-center">
           <CardContent className="flex flex-col items-center gap-5 py-4">

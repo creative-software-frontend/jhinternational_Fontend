@@ -61,7 +61,7 @@ export default function BrandDirectoryClient({ brands }: { brands: Brand[] }) {
   }, [brands, searchTerm, selectedLetter])
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-8 sm:px-6">
       <div className="page-shell space-y-10">
         <div className="space-y-3">
           <BreadcrumbComponent

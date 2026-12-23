@@ -22,7 +22,9 @@ export default function CcPrintPage() {
   })
 
   const selectedItems = Object.entries(ccBuild)
-  const knownKeys = new Set<string>(CC_CATEGORIES.flatMap((cat) => [cat.id, cat.slug]))
+  const knownKeys = new Set<string>(
+    CC_CATEGORIES.flatMap((cat) => [cat.id, cat.slug])
+  )
   const extraItems = selectedItems.filter(([key]) => !knownKeys.has(key))
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function CcPrintPage() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6">
       <div className="mx-auto max-w-4xl space-y-6">
         {/* Top Action Buttons (Hidden during printing) */}
         <div className="flex items-center justify-between print:hidden">

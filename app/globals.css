@@ -194,9 +194,10 @@
 
 /* Centralized page container. 96rem = 1536px (Tailwind `screen-2xl`). */
 @utility page-shell {
-  width: 100%;
+  max-width: 1536px;
   max-inline-size: 96rem;
   margin-inline: auto;
+  width: 100%;
 }
 
 @layer base {

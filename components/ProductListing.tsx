@@ -366,7 +366,7 @@ export default function ProductListing(props: ProductListingProps) {
   const isClientMode = "productData" in props
 
   return (
-    <div className="min-h-screen bg-background px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background px-4 sm:px-6">
       <div className="page-shell">
         {/* Breadcrumb & Page Title */}
         <div className="mb-6">

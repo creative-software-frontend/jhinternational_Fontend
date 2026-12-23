@@ -29,7 +29,7 @@ export default function BrandsMarquee({ brands }: { brands: Brand[] }) {
   const marqueeBrands = buildMarqueeBrands(brands)
 
   return (
-    <section className="page-shell px-4 pt-12 sm:px-6 lg:px-8">
+    <section className="page-shell px-4 pt-12 sm:px-6">
       {/* Header Row */}
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
@@ -71,7 +71,7 @@ export default function BrandsMarquee({ brands }: { brands: Brand[] }) {
                     />
                   </div>
                 ) : (
-                  <span className="line-clamp-2 px-3 text-center font-heading text-sm font-extrabold text-foreground/85 transition-colors group-hover:text-primary">
+                  <span className="font-heading line-clamp-2 px-3 text-center text-sm font-extrabold text-foreground/85 transition-colors group-hover:text-primary">
                     {brand.name}
                   </span>
                 )}

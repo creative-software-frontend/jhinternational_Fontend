@@ -127,7 +127,10 @@ export default function TrackOrderClient({
     setIsCancelling(true)
     setCancelError("")
     try {
-      const updated = await cancelOrder(searchedOrder.orderId, phoneInput.trim())
+      const updated = await cancelOrder(
+        searchedOrder.orderId,
+        phoneInput.trim()
+      )
       setSearchedOrder(updated)
       setShowCancelConfirm(false)
     } catch (error) {
@@ -138,7 +141,7 @@ export default function TrackOrderClient({
   }
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6">
       <div className="mx-auto max-w-4xl space-y-10">
         {/* Breadcrumb & Header */}
         <div className="space-y-4 border-b border-border pb-6">
@@ -246,7 +249,8 @@ export default function TrackOrderClient({
             {searchedOrder.rawStatus === "pending" && (
               <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
                 <p className="text-sm text-amber-900">
-                  This order is pending. You can cancel it before it is confirmed.
+                  This order is pending. You can cancel it before it is
+                  confirmed.
                 </p>
                 {!showCancelConfirm ? (
                   <Button
@@ -427,7 +431,9 @@ export default function TrackOrderClient({
                   {searchedOrder.totalAmount !== undefined && (
                     <div className="flex justify-between font-bold text-foreground">
                       <span>Total</span>
-                      <span className="text-primary">৳{searchedOrder.totalAmount}</span>
+                      <span className="text-primary">
+                        ৳{searchedOrder.totalAmount}
+                      </span>
                     </div>
                   )}
                 </div>

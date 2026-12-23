@@ -26,7 +26,7 @@ export default function Footer({
     : `https://wa.me/88${SITE_CONFIG.contact.hotlineShort}`
   return (
     <footer className="mt-16 border-t border-inverse-surface/80 bg-black pt-6 pb-8 text-inverse-on-surface *:antialiased">
-      {/* sm:px-6 lg:px-8 */}
+      {/* sm:px-6 */}
       <div className="page-shell px-6 pt-8">
         {/* socials */}
         {/* <div className="mb-6 flex items-center justify-center gap-2">
@@ -165,7 +165,7 @@ export default function Footer({
                 </a>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex gap-3">
                 <Link
                   href="/stores"
                   className="inline-flex items-center gap-1 rounded border border-inverse-primary px-2.5 py-2 text-sm text-inverse-primary transition-colors hover:bg-inverse-primary hover:text-inverse-surface"

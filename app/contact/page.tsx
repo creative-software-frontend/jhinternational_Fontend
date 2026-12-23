@@ -53,7 +53,7 @@ export default async function ContactPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <section className="page-shell px-4 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 sm:px-6">
         <div className="mb-6">
           <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
             <Link href="/" className="hover:text-primary">
@@ -73,7 +73,7 @@ export default async function ContactPage() {
               <FaPhoneAlt size={14} />
               Get In Touch
             </span>
-            <h1 className="mt-4 font-heading text-2xl leading-tight font-black tracking-tight text-white sm:text-3xl">
+            <h1 className="font-heading mt-4 text-2xl leading-tight font-black tracking-tight text-white sm:text-3xl">
               We&apos;re Here To Help You Build &amp; Upgrade
             </h1>
             <p className="mt-4 max-w-xl text-base text-inverse-on-surface/85">
@@ -115,7 +115,7 @@ export default async function ContactPage() {
         </div>
       </section>
 
-      <section className="page-shell px-4 pt-12 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 pt-12 sm:px-6">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Card className="rounded-xl border-border bg-card py-0 shadow-sm lg:col-span-7">
             <CardContent className="p-6 sm:p-8">

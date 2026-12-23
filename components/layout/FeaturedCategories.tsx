@@ -1,8 +1,9 @@
 import Link from "next/link"
 import { FaArrowRight, FaTag } from "react-icons/fa"
 import type { Category } from "@/lib/data/Categories.data"
+import { Card } from "../ui/card"
 
-const MAX_VISIBLE_CATEGORIES = 14
+const MAX_VISIBLE_CATEGORIES = 16
 
 export function getVisibleCategories(categories: Category[]): Category[] {
   return categories.slice(0, MAX_VISIBLE_CATEGORIES)
@@ -16,9 +17,9 @@ export default function FeaturedCategories({
   const visibleCategories = getVisibleCategories(categories)
 
   if (visibleCategories.length === 0) return null
-
+  console.log({ length: visibleCategories.length, ca: categories.length })
   return (
-    <section className="page-shell px-4 pt-10 sm:px-6 lg:px-8">
+    <section className="page-shell px-4 pt-10 sm:px-6">
       {/* Section Header */}
       <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row">
         <div className="">
@@ -39,7 +40,7 @@ export default function FeaturedCategories({
       </div>
 
       {/* Categories Grid */}
-      <div className="grid grid-cols-2 gap-4 pb-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+      <div className="grid grid-cols-2 gap-4 pb-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8">
         {visibleCategories.map((category) => {
           const IconComponent = category.icon ?? FaTag
           return (
@@ -47,14 +48,15 @@ export default function FeaturedCategories({
               key={category.id || category.slug}
               href={`/category/${category.slug}`}
             >
-              <div className="group flex cursor-pointer flex-col items-center justify-center gap-0 rounded-xl p-4 text-center transition-all">
+              {/* <div className="group flex cursor-pointer flex-col items-center justify-center gap-0 rounded-xl p-4 text-center transition-all"> */}
+              <Card className="group flex cursor-pointer flex-col items-center justify-center gap-0 rounded-xl border-border bg-card p-4 text-center shadow-sm transition-all hover:border-primary/50 hover:shadow-md">
                 <div className="mb-2 flex w-fit items-center justify-center rounded-full p-4 text-foreground/80 transition-colors">
                   <IconComponent className="size-14" />
                 </div>
                 <span className="line-clamp-1 text-xs font-bold text-foreground transition-colors group-hover:text-primary">
                   {category.name}
                 </span>
-              </div>
+              </Card>
             </Link>
           )
         })}

@@ -77,7 +77,7 @@ export default function Header({
       {/* 1. Utility Bar */}
       {/* bg-inverse-surface */}
       <div className="page-shell text-inverse-on-surface">
-        <div className="mx-auto flex h-9 items-center justify-between gap-2 px-4 text-xs font-medium sm:gap-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-9 items-center justify-between gap-2 px-4 text-xs font-medium sm:gap-4 sm:px-6">
           <div className="flex items-center gap-6">
             <a
               href={`tel:${companySettings.hotlineShort}`}
@@ -133,47 +133,50 @@ export default function Header({
         </div>
       </div>
       {/* 2. Brand, Search and Actions */}
-      <div className="border-b border-inverse-surface/80 text-inverse-on-surface">
-        <div className="page-shell mx-auto flex h-24 items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="page-shell border-b border-inverse-surface/80 text-inverse-on-surface">
+        <div className="mx-auto flex h-20 items-center justify-between gap-4 px-4 sm:px-6 lg:gap-6">
           {/* Brand */}
           <Link
             href="/"
-            className="flex shrink-0 flex-col rounded-lg bg-card"
+            className="flex shrink-0 flex-col rounded-lg bg-card px-3 py-1.5"
             aria-label={`${SITE_CONFIG.name} home`}
           >
             {/* logo */}
             <Image
-              className="h-16 w-auto"
+              className="h-10 w-auto sm:h-11"
               src={LogoImage}
               alt="Logo"
               width={200}
               height={200}
             />
           </Link>
-          <div className="flex flex-1">
+
+          <div className="flex flex-1 items-center justify-end gap-4 lg:justify-between lg:gap-6">
             {/* Search */}
-            <div className="mx-2 hidden max-w-2xl flex-1 flex-col gap-1 lg:flex">
+            <div className="hidden max-w-2xl flex-1 flex-col gap-1 lg:flex">
               <form
                 action="/search"
                 method="GET"
                 role="search"
-                className="flex items-center rounded-lg transition-colors focus-within:border-primary"
+                className="flex h-11 items-center overflow-hidden rounded-lg bg-background pl-3 transition-colors focus-within:ring-2 focus-within:ring-primary/50"
               >
                 <label htmlFor="desktop-search" className="sr-only">
                   Search products
                 </label>
+
+                <FaMagnifyingGlass className="mr-2 size-4 shrink-0 text-muted-foreground" />
 
                 <Input
                   id="desktop-search"
                   name="q"
                   type="search"
                   placeholder="Search components, laptops, displays..."
-                  className="h-16 rounded-md rounded-r-none border-0 bg-background text-foreground shadow-none outline-0 focus-visible:ring-0"
+                  className="h-full flex-1 border-0 bg-transparent px-0 pr-3 text-sm text-foreground shadow-none outline-0 focus-visible:ring-0"
                 />
 
                 <Button
                   type="submit"
-                  className="h-full flex-1 rounded-l-none rounded-r-lg border-none"
+                  className="h-full w-12 shrink-0 rounded-none border-none p-0"
                   aria-label="Search products"
                 >
                   <FaMagnifyingGlass className="size-4" />
@@ -182,24 +185,24 @@ export default function Header({
 
               {/* Trending Keywords */}
               {/* <div className="flex items-center gap-2 overflow-hidden text-xs whitespace-nowrap">
-                <span className="shrink-0 text-sm font-bold text-muted-foreground uppercase">
-                  Trending:
-                </span>
+        <span className="shrink-0 text-sm font-bold text-muted-foreground uppercase">
+          Trending:
+        </span>
 
-                {trendingKeywords.map((keyword) => (
-                  <Link
-                    key={keyword}
-                    href={`/search?q=${encodeURIComponent(keyword)}`}
-                    className="rounded bg-surface-container px-1.5 py-0.5 font-semibold text-muted-foreground transition-colors hover:text-primary"
-                  >
-                    {keyword}
-                  </Link>
-                ))}
-              </div> */}
+        {trendingKeywords.map((keyword) => (
+          <Link
+            key={keyword}
+            href={`/search?q=${encodeURIComponent(keyword)}`}
+            className="rounded bg-surface-container px-1.5 py-0.5 font-semibold text-muted-foreground transition-colors hover:text-primary"
+          >
+            {keyword}
+          </Link>
+        ))}
+      </div> */}
             </div>
 
             {/* Header Actions */}
-            <div className="flex shrink-0 items-center gap-1 self-start sm:gap-2">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               {/* Mobile Search */}
               <Button
                 asChild
@@ -212,11 +215,11 @@ export default function Header({
                   <FaMagnifyingGlass className="size-5" />
                 </Link>
               </Button>
+
               {/* offers */}
               <Button
                 asChild
-                // variant="default"
-                className="hidden h-16 rounded-full border-primary/30 bg-primary px-4 text-white sm:inline-flex"
+                className="hidden h-10 rounded-full border border-white/25 bg-white/10 px-4 text-sm font-medium text-white transition-colors hover:border-primary hover:bg-primary sm:inline-flex"
               >
                 <Link href="/flash-deals">
                   <LuGift className="size-4" />
@@ -227,7 +230,7 @@ export default function Header({
               {/* PC Builder */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button className="hidden h-16 rounded-full border-primary/30 bg-primary px-4 text-white sm:inline-flex">
+                  <Button className="hidden h-10 rounded-full border-primary/30 bg-primary px-4 text-sm font-medium text-white sm:inline-flex">
                     <FaScrewdriverWrench className="size-4" />
                     System Builder
                     <FaChevronDown className="ml-1 size-3" />
@@ -238,7 +241,6 @@ export default function Header({
                   align="end"
                   sideOffset={8}
                   className="w-(--radix-dropdown-menu-trigger-width) min-w-0 rounded-md"
-                  // className="w-(--radix-dropdown-menu-trigger-width) rounded-md"
                 >
                   <DropdownMenuItem
                     asChild
@@ -264,30 +266,30 @@ export default function Header({
 
               {/* Compare */}
               {/* <Button asChild variant="ghost" size="icon" className="relative">
-                <Link href="/compare" aria-label="Compare products">
-                  <FaArrowRightArrowLeft className="size-5" />
-                  {compareItemsCount > 0 && (
-                    <Badge className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full p-0 text-xs">
-                      {compareItemsCount}
-                    </Badge>
-                  )}
-                </Link>
-              </Button> */}
+        <Link href="/compare" aria-label="Compare products">
+          <FaArrowRightArrowLeft className="size-5" />
+          {compareItemsCount > 0 && (
+            <Badge className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full p-0 text-xs">
+              {compareItemsCount}
+            </Badge>
+          )}
+        </Link>
+      </Button> */}
 
               {/* favorite list */}
               {/* <Button asChild variant="ghost" size="icon" className="relative">
-                <Link href="/favorites" aria-label="favorites">
-                  <FaRegHeart className="size-5" />
-                  {favoriteItemCount > 0 && (
-                    <Badge
-                      variant="destructive"
-                      className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full p-0 text-xs"
-                    >
-                      {favoriteItemCount}
-                    </Badge>
-                  )}
-                </Link>
-              </Button> */}
+        <Link href="/favorites" aria-label="favorites">
+          <FaRegHeart className="size-5" />
+          {favoriteItemCount > 0 && (
+            <Badge
+              variant="destructive"
+              className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full p-0 text-xs"
+            >
+              {favoriteItemCount}
+            </Badge>
+          )}
+        </Link>
+      </Button> */}
 
               {/* Cart */}
               {/* <HeaderCartButton /> */}
@@ -299,10 +301,10 @@ export default function Header({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hidden sm:flex"
+                      className="hidden size-10 rounded-full sm:flex"
                       aria-label="Account menu"
                     >
-                      <Avatar className="size-9">
+                      <Avatar className="size-10">
                         <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
                           {initials}
                         </AvatarFallback>
@@ -360,10 +362,10 @@ export default function Header({
                   variant="ghost"
                   onClick={() => openLoginModal("login")}
                   size="icon"
-                  className="hidden sm:flex"
+                  className="hidden size-10 rounded-full sm:flex"
                   aria-label="Login or register"
                 >
-                  <Avatar className="size-9">
+                  <Avatar className="size-10">
                     <AvatarFallback className="bg-primary text-primary-foreground">
                       <FaUser className="size-4" />
                     </AvatarFallback>
@@ -376,7 +378,7 @@ export default function Header({
       </div>
       {/* 3. Categories and Navigation */}
       <div className="relative border-b bg-card shadow-xs">
-        <div className="page-shell mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="page-shell mx-auto flex items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center">
             {/* Categories Navigation Bar (Desktop & Mobile) */}
             <CategoriesSidebar categories={categories} />

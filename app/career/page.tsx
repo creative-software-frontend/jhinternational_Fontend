@@ -60,7 +60,8 @@ export default async function CareerPage() {
     settingsResult.status === "fulfilled"
       ? settingsResult.value
       : getDefaultCompanySettings()
-  const careersEmail = companySettings.career || SITE_CONFIG.contact.careersEmail
+  const careersEmail =
+    companySettings.career || SITE_CONFIG.contact.careersEmail
 
   const steps = [
     {
@@ -91,7 +92,7 @@ export default async function CareerPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Breadcrumb & Hero */}
-      <section className="page-shell px-4 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 sm:px-6">
         <div className="mb-6">
           <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
             <Link href="/" className="hover:text-primary">
@@ -113,7 +114,7 @@ export default async function CareerPage() {
               <FaBriefcase size={14} />
               Careers
             </span>
-            <h1 className="mt-4 font-heading text-2xl leading-tight font-black tracking-tight text-white sm:text-3xl">
+            <h1 className="font-heading mt-4 text-2xl leading-tight font-black tracking-tight text-white sm:text-3xl">
               Build Your Career With {SITE_CONFIG.shortName}
             </h1>
             <p className="mt-4 max-w-xl text-base text-inverse-on-surface/85">
@@ -135,7 +136,7 @@ export default async function CareerPage() {
       </section>
 
       {/* Benefits */}
-      <section className="page-shell px-4 pt-12 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 pt-12 sm:px-6">
         <div className="mb-6">
           <h2 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
             Why Work With Us
@@ -172,7 +173,7 @@ export default async function CareerPage() {
       {/* Openings */}
       <section
         id="openings"
-        className="page-shell scroll-mt-44 px-4 pt-12 sm:px-6 lg:px-8"
+        className="page-shell scroll-mt-44 px-4 pt-12 sm:px-6"
       >
         <div className="mb-6">
           <h2 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
@@ -253,7 +254,7 @@ export default async function CareerPage() {
                       </span>
                     )}
                   </div>
-                  <h3 className="mt-4 font-heading text-sm font-bold text-foreground transition-colors group-hover:text-primary sm:text-base">
+                  <h3 className="font-heading mt-4 text-sm font-bold text-foreground transition-colors group-hover:text-primary sm:text-base">
                     {job.title}
                   </h3>
                   {job.location && (
@@ -296,7 +297,7 @@ export default async function CareerPage() {
       </section>
 
       {/* Hiring Steps */}
-      <section className="page-shell px-4 py-12 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 py-12 sm:px-6">
         <div className="rounded-2xl border border-border bg-surface-container p-6 sm:p-8">
           <h2 className="font-heading text-2xl font-extrabold tracking-tight text-foreground">
             How Hiring Works
@@ -307,7 +308,7 @@ export default async function CareerPage() {
                 <span className="font-heading text-3xl font-extrabold text-primary/40">
                   {step.step}
                 </span>
-                <h3 className="mt-2 font-heading text-sm font-bold text-foreground sm:text-base">
+                <h3 className="font-heading mt-2 text-sm font-bold text-foreground sm:text-base">
                   {step.title}
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">

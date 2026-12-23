@@ -12,7 +12,7 @@ export default async function CategoryIndexPage() {
   const categories = await getCategories()
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6">
       <div className="page-shell space-y-8">
         {/* Top Header & Breadcrumb */}
         <div className="flex flex-col items-start justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
@@ -20,7 +20,7 @@ export default async function CategoryIndexPage() {
             <BreadcrumbComponent
               urlList={[{ name: "Categories", url: null, active: true }]}
             />
-            <h1 className="flex items-center gap-3 font-heading text-2xl font-black tracking-tight sm:text-3xl">
+            <h1 className="font-heading flex items-center gap-3 text-2xl font-black tracking-tight sm:text-3xl">
               <span>Explore All Categories</span>
               <Badge
                 variant="outline"

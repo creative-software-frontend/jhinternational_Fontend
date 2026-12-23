@@ -47,7 +47,7 @@ export default async function FlashDealsPage({
   //     : flashDealProducts?.filter((p) => p.category === selectedCategory)
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6">
       <div className="page-shell space-y-8">
         {/* Breadcrumb & Header */}
         <div className="space-y-4 border-b border-border pb-6">
@@ -65,7 +65,7 @@ export default async function FlashDealsPage({
                   Limited Time Offer
                 </span>
               </div>
-              <h1 className="flex items-center gap-3 font-heading text-2xl font-black tracking-tight sm:text-3xl lg:text-4xl">
+              <h1 className="font-heading flex items-center gap-3 text-2xl font-black tracking-tight sm:text-3xl lg:text-4xl">
                 <span>Mega Flash Deals</span>
               </h1>
               <p className="max-w-lg text-xs text-muted-foreground sm:text-sm">

@@ -63,7 +63,10 @@ async function RelatedProductsLoader({ product }: { product: Product }) {
   try {
     relatedProducts = await getRelatedProducts(product, 5)
   } catch (error) {
-    console.warn("[product] getRelatedProducts() failed; showing empty sidebar.", error)
+    console.warn(
+      "[product] getRelatedProducts() failed; showing empty sidebar.",
+      error
+    )
   }
   return <RelatedProductsSidebar products={relatedProducts} />
 }
@@ -128,7 +131,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     },
   ]
   return (
-    <div className="page-shell px-4 py-6 sm:px-6 lg:px-8">
+    <div className="page-shell px-4 py-6 sm:px-6">
       <BreadcrumbComponent urlList={breadcrumbs} />
 
       <div className="mt-4 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">

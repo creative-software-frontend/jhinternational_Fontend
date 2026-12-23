@@ -59,7 +59,7 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Breadcrumb & Hero */}
-      <section className="page-shell px-4 sm:px-6 lg:px-8">
+      <section className="page-shell px-4 sm:px-6">
         <div className="mb-6">
           <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
             <Link href="/" className="hover:text-primary">
@@ -77,7 +77,7 @@ export default function TermsPage() {
             <FaScaleBalanced size={14} />
             The Fine Print
           </span>
-          <h1 className="mt-4 font-heading text-2xl leading-tight font-black tracking-tight text-white sm:text-3xl">
+          <h1 className="font-heading mt-4 text-2xl leading-tight font-black tracking-tight text-white sm:text-3xl">
             Terms &amp; Conditions
           </h1>
           <p className="mt-3 max-w-2xl text-base text-inverse-on-surface/85">
@@ -87,7 +87,7 @@ export default function TermsPage() {
       </section>
 
       {/* Content */}
-      <section className="mx-auto w-full max-w-4xl px-4 pt-10 sm:px-6 lg:px-8">
+      <section className="mx-auto w-full max-w-4xl px-4 pt-10 sm:px-6">
         <Card className="rounded-xl border-border bg-card py-0 shadow-sm">
           <CardContent className="p-6 sm:p-8">
             <div className="space-y-6">
