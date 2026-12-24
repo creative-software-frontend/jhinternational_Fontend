@@ -466,7 +466,7 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
                   "relative flex items-center px-3.5 py-2.5 text-xs font-semibold transition-colors select-none xl:text-[13px]",
                   isOpen
                     ? "rounded-md bg-primary/8 font-bold text-primary"
-                    : "text-foreground/85 hover:bg-primary/5 hover:text-primary"
+                    : "hover:bg-primary/5 hover:text-primary"
                 )}
               >
                 {/* অ্যাক্টিভ ইন্ডিকেটর বার (রেফারেন্স ইমেজের মতো নীল টপ বার) */}

@@ -16,6 +16,7 @@ import {
   FaVideo,
   FaHeart,
   FaRightFromBracket,
+  FaLaptop,
 } from "react-icons/fa6"
 
 import { Button } from "../ui/button"
@@ -34,9 +35,9 @@ import Image from "next/image"
 import LogoImage from "@/public/images/logo.png"
 import { useAuth } from "@/context/AuthContext"
 import { logout as logoutSession } from "@/lib/api/auth.api"
-import { LuGift } from "react-icons/lu"
 import type { Category } from "@/lib/data/Categories.data"
 import type { ResolvedCompanySettings } from "@/lib/api/settings.api"
+import { FaGift } from "react-icons/fa"
 
 // const trendingKeywords: string[] = [
 //   "RTX 4080 Super",
@@ -138,16 +139,16 @@ export default function Header({
           {/* Brand */}
           <Link
             href="/"
-            className="flex shrink-0 flex-col rounded-lg bg-card px-3 py-1.5"
+            // className="flex shrink-0 flex-col rounded-lg bg-card px-3 py-1.5"
             aria-label={`${SITE_CONFIG.name} home`}
           >
             {/* logo */}
             <Image
-              className="h-10 w-auto sm:h-11"
+              className="h-10 w-auto sm:h-15"
               src={LogoImage}
               alt="Logo"
-              width={200}
-              height={200}
+              width={300}
+              height={300}
             />
           </Link>
 
@@ -158,25 +159,27 @@ export default function Header({
                 action="/search"
                 method="GET"
                 role="search"
-                className="flex h-11 items-center overflow-hidden rounded-lg bg-background pl-3 transition-colors focus-within:ring-2 focus-within:ring-primary/50"
+                className="flex h-11 items-stretch rounded-lg bg-transparent transition-colors focus-within:ring-2 focus-within:ring-primary/50"
               >
                 <label htmlFor="desktop-search" className="sr-only">
                   Search products
                 </label>
 
-                <FaMagnifyingGlass className="mr-2 size-4 shrink-0 text-muted-foreground" />
+                <div className="flex flex-1 items-center rounded-l-lg bg-background pl-3">
+                  <FaMagnifyingGlass className="mr-2 size-4 shrink-0 text-muted-foreground" />
 
-                <Input
-                  id="desktop-search"
-                  name="q"
-                  type="search"
-                  placeholder="Search components, laptops, displays..."
-                  className="h-full flex-1 border-0 bg-transparent px-0 pr-3 text-sm text-foreground shadow-none outline-0 focus-visible:ring-0"
-                />
+                  <Input
+                    id="desktop-search"
+                    name="q"
+                    type="search"
+                    placeholder="Search components, laptops, displays..."
+                    className="h-full flex-1 border-0 bg-transparent px-0 pr-3 text-sm text-foreground shadow-none outline-0 focus-visible:ring-0"
+                  />
+                </div>
 
                 <Button
                   type="submit"
-                  className="h-full w-12 shrink-0 rounded-none border-none p-0"
+                  className="-ml-px h-full w-12 shrink-0 rounded-l-none rounded-r-lg border-0 p-0"
                   aria-label="Search products"
                 >
                   <FaMagnifyingGlass className="size-4" />
@@ -219,10 +222,19 @@ export default function Header({
               {/* offers */}
               <Button
                 asChild
-                className="hidden h-10 rounded-full border border-white/25 bg-white/10 px-4 text-sm font-medium text-white transition-colors hover:border-primary hover:bg-primary sm:inline-flex"
+                className="offers-shine hidden h-10 rounded-full px-4 text-sm font-medium text-white transition-transform duration-200 hover:scale-[1.02] sm:inline-flex"
               >
                 <Link href="/flash-deals">
-                  <LuGift className="size-4" />
+                  <FaGift className="size-4" />
+                  Offers
+                </Link>
+              </Button>
+              <Button
+                asChild
+                className="hidden h-10 rounded-full border border-primary/30 bg-primary px-4 text-sm font-medium text-white transition-colors sm:inline-flex"
+              >
+                <Link href="/flash-deals">
+                  <FaLaptop className="size-4" />
                   IT Solution
                 </Link>
               </Button>
@@ -359,17 +371,16 @@ export default function Header({
                 </DropdownMenu>
               ) : (
                 <Button
-                  variant="ghost"
                   onClick={() => openLoginModal("login")}
-                  size="icon"
-                  className="hidden size-10 rounded-full sm:flex"
+                  className="hidden h-10 rounded-full border border-primary/30 bg-primary px-4 text-sm font-medium text-white transition-colors sm:inline-flex"
                   aria-label="Login or register"
                 >
-                  <Avatar className="size-10">
+                  Account
+                  {/* <Avatar className="size-10">
                     <AvatarFallback className="bg-primary text-primary-foreground">
                       <FaUser className="size-4" />
                     </AvatarFallback>
-                  </Avatar>
+                  </Avatar> */}
                 </Button>
               )}
             </div>

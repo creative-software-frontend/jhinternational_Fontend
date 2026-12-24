@@ -17,7 +17,6 @@ export default function FeaturedCategories({
   const visibleCategories = getVisibleCategories(categories)
 
   if (visibleCategories.length === 0) return null
-  console.log({ length: visibleCategories.length, ca: categories.length })
   return (
     <section className="page-shell px-4 pt-10 sm:px-6">
       {/* Section Header */}

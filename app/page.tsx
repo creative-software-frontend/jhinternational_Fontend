@@ -58,9 +58,9 @@ export default async function Page() {
   return (
     <>
       <HeroSection />
+      <FeaturedCategories categories={categories} />
       <HurryUpDeals />
       <ValuePillars />
-      <FeaturedCategories categories={categories} />
       {/* <FlashDeals flashProducts={flashProducts} /> */}
       <ExclusiveDeals products={exclusiveProducts} />
       <Suspense

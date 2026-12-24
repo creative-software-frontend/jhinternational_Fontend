@@ -245,3 +245,74 @@
 .animate-marquee:hover {
   animation-play-state: paused;
 }
+
+.offers-shine {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* border-color: rgb(255 255 255 / 22%); */
+  /* background: linear-gradient(
+    105deg,
+    #dc2626 0%,
+    #ef4444 40%,
+    #f97316 58%,
+    #dc2626 100%
+  ); */
+  background-size: 200% 100%;
+  /* box-shadow: 0 8px 22px rgb(220 38 38 / 22%); */
+  animation: offers-gradient 3.2s ease-in-out infinite;
+}
+
+.offers-shine::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: -30%;
+  bottom: -30%;
+  left: -45%;
+  width: 38%;
+  transform: skewX(-18deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 18%),
+    rgb(255 255 255 / 75%),
+    rgb(255 255 255 / 18%),
+    transparent
+  );
+  filter: blur(1px);
+  animation: offers-shine 2.4s ease-in-out infinite;
+}
+
+.offers-shine > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes offers-shine {
+  0%,
+  25% {
+    left: -45%;
+  }
+  70%,
+  100% {
+    left: 125%;
+  }
+}
+
+@keyframes offers-gradient {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offers-shine,
+  .offers-shine::before {
+    animation: none;
+  }
+}
