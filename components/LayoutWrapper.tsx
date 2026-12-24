@@ -2,7 +2,10 @@
 
 import { usePathname } from "next/navigation"
 import type { Category } from "@/lib/data/Categories.data"
-import type { ResolvedCompanySettings } from "@/lib/api/settings.api"
+import type {
+  ResolvedCompanySettings,
+  ResolvedSocialLink,
+} from "@/lib/api/settings.api"
 import Header from "./layout/Header"
 import Footer from "./layout/Footer"
 import MockModeBanner from "./MockModeBanner"
@@ -11,10 +14,12 @@ export default function LayoutWrapper({
   children,
   categories,
   companySettings,
+  socialLinks = [],
 }: {
   children: React.ReactNode
   categories?: Category[]
   companySettings: ResolvedCompanySettings
+  socialLinks?: ResolvedSocialLink[]
 }) {
   const pathname = usePathname()
 
@@ -31,7 +36,7 @@ export default function LayoutWrapper({
       <Header categories={categories} companySettings={companySettings} />
       <MockModeBanner />
       <main className="min-h-screen pt-48">{children}</main>
-      <Footer companySettings={companySettings} />
+      <Footer companySettings={companySettings} socialLinks={socialLinks} />
     </>
   )
 }

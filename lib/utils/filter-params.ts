@@ -7,6 +7,7 @@ const RESERVED_KEYS = new Set([
   "min_price",
   "max_price",
   "q",
+  "collection",
 ])
 
 export function parseFilterParams(
@@ -41,9 +42,11 @@ export function buildFilterParams(
   const sort = current.get("sort")
   const limit = current.get("limit")
   const q = current.get("q")
+  const collection = current.get("collection")
   if (sort) params.set("sort", sort)
   if (limit) params.set("limit", limit)
   if (q) params.set("q", q)
+  if (collection) params.set("collection", collection)
 
   if (next.minPrice !== undefined)
     params.set("min_price", String(next.minPrice))

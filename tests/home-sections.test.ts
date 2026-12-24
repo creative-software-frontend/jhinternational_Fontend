@@ -1,9 +1,13 @@
+import type { ReactNode } from "react"
+import Image from "next/image"
 import { describe, expect, it } from "vitest"
 import {
   buildMarqueeBrands,
   hasBrandLogo,
 } from "@/components/layout/BrandsMarquee"
-import { getVisibleCategories } from "@/components/layout/FeaturedCategories"
+import FeaturedCategories, {
+  getVisibleCategories,
+} from "@/components/layout/FeaturedCategories"
 import type { Brand } from "@/lib/data/types"
 import type { Category } from "@/lib/data/Categories.data"
 
@@ -22,18 +26,84 @@ function makeCategory(overrides: Partial<Category> = {}): Category {
   return { id: "c", name: "Category", slug: "category", ...overrides }
 }
 
+type PassedImageProps = {
+  children?: ReactNode
+  src?: string
+  alt?: string
+  width?: number
+  height?: number
+  className?: string
+}
+
+function collectRenderedImages(node: ReactNode): PassedImageProps[] {
+  const images: PassedImageProps[] = []
+  const visit = (current: ReactNode): void => {
+    if (Array.isArray(current)) {
+      for (const child of current) visit(child)
+      return
+    }
+    if (!current || typeof current !== "object" || !("props" in current)) return
+    const element = current as { type?: unknown; props?: PassedImageProps }
+    const props = element.props ?? {}
+    if (
+      element.type === Image &&
+      typeof props.src === "string" &&
+      "alt" in props
+    ) {
+      images.push(props)
+    }
+    if (props.children !== undefined) visit(props.children)
+  }
+  visit(node)
+  return images
+}
+
 describe("FeaturedCategories live-data fallbacks", () => {
   it("returns no visible categories for an empty list", () => {
     expect(getVisibleCategories([])).toEqual([])
   })
 
-  it("caps top-level categories at 14", () => {
+  it("caps top-level categories at 16", () => {
     const all = Array.from({ length: 20 }, (_, index) =>
       makeCategory({ id: `c-${index}`, slug: `cat-${index}` })
     )
 
-    expect(getVisibleCategories(all)).toHaveLength(14)
-    expect(getVisibleCategories(all)[13].slug).toBe("cat-13")
+    expect(getVisibleCategories(all)).toHaveLength(16)
+    expect(getVisibleCategories(all)[15].slug).toBe("cat-15")
+  })
+
+  it("renders iconUrl before image and falls back to a React icon", () => {
+    const tree = FeaturedCategories({
+      categories: [
+        makeCategory({
+          id: "a",
+          slug: "a",
+          iconUrl: "https://cdn.example.test/icons/a.png",
+          image: "/products/a.png",
+        }),
+        makeCategory({ id: "b", slug: "b", image: "/products/b.png" }),
+        makeCategory({ id: "c", slug: "c" }),
+      ],
+    })
+
+    expect(collectRenderedImages(tree)).toEqual([
+      {
+        children: undefined,
+        src: "https://cdn.example.test/icons/a.png",
+        alt: "Category",
+        width: 56,
+        height: 56,
+        className: "size-14 object-contain",
+      },
+      {
+        children: undefined,
+        src: "/products/b.png",
+        alt: "Category",
+        width: 56,
+        height: 56,
+        className: "size-14 object-contain",
+      },
+    ])
   })
 })
 

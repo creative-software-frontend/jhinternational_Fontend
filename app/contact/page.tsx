@@ -10,11 +10,20 @@ import {
 } from "react-icons/fa"
 import {
   FaFacebookF,
+  FaFacebookMessenger,
   FaYoutube,
   FaInstagram,
   FaLinkedinIn,
+  FaTiktok,
+  FaXTwitter,
 } from "react-icons/fa6"
-import { getCompanySettings } from "@/lib/api/settings.api"
+import type { IconType } from "react-icons"
+import {
+  getCompanySettings,
+  getSocialLinks,
+  isSafeSocialUrl,
+  type SocialPlatformKey,
+} from "@/lib/api/settings.api"
 
 export const dynamic = "force-dynamic"
 
@@ -23,15 +32,25 @@ export const metadata = {
   description: `Get in touch with ${SITE_CONFIG.name} for sales, support, and queries about your next build.`,
 }
 
-const socialIcons = {
+const socialIcons: Record<SocialPlatformKey, IconType> = {
   facebook: FaFacebookF,
+  messenger: FaFacebookMessenger,
   youtube: FaYoutube,
   instagram: FaInstagram,
   linkedin: FaLinkedinIn,
+  tiktok: FaTiktok,
+  x: FaXTwitter,
 }
 
 export default async function ContactPage() {
-  const settings = await getCompanySettings({ fresh: true })
+  const [settings, socialLinks] = await Promise.all([
+    getCompanySettings({ fresh: true }),
+    getSocialLinks({ fresh: true }),
+  ])
+
+  const visibleSocialLinks = socialLinks.filter(
+    (link) => socialIcons[link.key] && isSafeSocialUrl(link.href)
+  )
 
   const contacts = [
     {
@@ -165,21 +184,25 @@ export default async function ContactPage() {
                 <h3 className="font-heading text-sm font-bold text-foreground sm:text-base">
                   Follow Us
                 </h3>
-                <div className="mt-3 flex items-center gap-2">
-                  {SITE_CONFIG.socialLinks.map((social) => {
-                    const Icon = socialIcons[social.key]
-                    return (
-                      <a
-                        key={social.key}
-                        href={social.href}
-                        aria-label={social.label}
-                        className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-container text-muted-foreground transition-all hover:bg-primary hover:text-primary-foreground"
-                      >
-                        <Icon className="text-sm" />
-                      </a>
-                    )
-                  })}
-                </div>
+                {visibleSocialLinks.length > 0 && (
+                  <div className="mt-3 flex items-center gap-2">
+                    {visibleSocialLinks.map((social) => {
+                      const Icon = socialIcons[social.key]
+                      return (
+                        <a
+                          key={social.key}
+                          href={social.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={social.label}
+                          className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-container text-muted-foreground transition-all hover:bg-primary hover:text-primary-foreground"
+                        >
+                          <Icon className="text-sm" />
+                        </a>
+                      )
+                    })}
+                  </div>
+                )}
                 <Link
                   href="/about"
                   className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-primary transition-all hover:underline"

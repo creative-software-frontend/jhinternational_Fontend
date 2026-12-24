@@ -1,10 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { adaptLiveBlog, type LiveBlogDto } from "@/lib/api/adapters/blog.adapter"
 import {
+  adaptSocialLinks,
   getDefaultCompanySettings,
   mergeCompanySettings,
   type LiveCompanySettingsDto,
 } from "@/lib/api/settings.api"
+import {
+  adaptLiveCategory,
+  adaptMegamenu,
+  type LiveCategoryDto,
+  type LiveMegamenuNodeDto,
+} from "@/lib/api/adapters/category.adapter"
 
 describe("adaptLiveBlog", () => {
   it("adapts a blog list/detail item with HTML content, related products and root related_blogs", () => {
@@ -284,5 +291,277 @@ describe("cache directives for settings, categories and brands", () => {
 
     await getBrands()
     expect(fetchInit(fetchSpy, 1).next).toEqual({ revalidate: 300 })
+  })
+
+  it("caches featured categories and megamenu for 300 seconds", async () => {
+    const [, { getFeaturedCategories, getMegamenu }] = await loadLiveApis()
+    const requestedUrls: string[] = []
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation((input) => {
+        requestedUrls.push(String(input))
+        return Promise.resolve(jsonResponse({ data: [] }))
+      })
+
+    await getFeaturedCategories()
+    expect(fetchInit(fetchSpy, 0).next).toEqual({ revalidate: 300 })
+    expect(requestedUrls[0]).toContain("/product-categories/featured")
+
+    await getMegamenu()
+    expect(fetchInit(fetchSpy, 1).next).toEqual({ revalidate: 300 })
+    expect(requestedUrls[1]).toContain("/megamenu")
+  })
+})
+
+function makeCategoryDto(
+  overrides: Partial<LiveCategoryDto> = {}
+): LiveCategoryDto {
+  return { id: 1, name: "Laptops", slug: "laptops", ...overrides }
+}
+
+describe("adaptLiveCategory icon URLs", () => {
+  it("prefers safe icon, then display_image, then image", () => {
+    expect(
+      adaptLiveCategory(
+        makeCategoryDto({
+          icon: "https://cdn.example.test/icon.png",
+          display_image: "https://cdn.example.test/display.png",
+          image: "/storage/images/laptop.png",
+        })
+      ).iconUrl
+    ).toBe("https://cdn.example.test/icon.png")
+
+    expect(
+      adaptLiveCategory(
+        makeCategoryDto({
+          icon: null,
+          display_image: "https://cdn.example.test/display.png",
+          image: "/storage/images/laptop.png",
+        })
+      ).iconUrl
+    ).toBe("https://cdn.example.test/display.png")
+
+    expect(
+      adaptLiveCategory(
+        makeCategoryDto({ icon: null, display_image: null, image: "/images/a.png" })
+      )
+    ).toMatchObject({ iconUrl: "/images/a.png", image: "/images/a.png" })
+  })
+
+  it("rejects unsafe or storage-relative URLs and keeps the React icon fallback", () => {
+    const unsafe = [
+      "storage/icons/laptop.png",
+      "javascript:alert(1)",
+      "data:image/png;base64,AAA",
+      "//cdn.example.test/icon.png",
+    ]
+
+    for (const url of unsafe) {
+      const category = adaptLiveCategory(
+        makeCategoryDto({
+          icon: url,
+          display_image: url,
+          image: url,
+        })
+      )
+      expect(category.iconUrl).toBeUndefined()
+      expect(category.image).toBeUndefined()
+      expect(typeof category.icon).toBe("function")
+    }
+  })
+
+  it("skips an unsafe icon in favor of a safe display_image", () => {
+    const category = adaptLiveCategory(
+      makeCategoryDto({
+        icon: "storage/icons/laptop.png",
+        display_image: "https://cdn.example.test/display.png",
+      })
+    )
+    expect(category.iconUrl).toBe("https://cdn.example.test/display.png")
+  })
+})
+
+describe("adaptMegamenu", () => {
+  const menu: LiveMegamenuNodeDto[] = [
+    {
+      name: "Ledis & Sandle",
+      slug: "ledis-sandle",
+      children: [
+        {
+          name: "Jutar Bari",
+          slug: "jutar-bari",
+          brands: [{ name: "Apex", slug: "apex", count: 4 }],
+        },
+        {
+          name: "Lit/Chair",
+          slug: "lit-chair",
+          children: [
+            {
+              name: "Office",
+              slug: "office",
+              brands: [{ name: "Apex", slug: "apex", count: 1 }],
+            },
+          ],
+          brands: [{ name: "Apex", slug: "apex", count: 2 }],
+        },
+      ],
+    },
+  ]
+
+  function collectIds(nodes: ReturnType<typeof adaptMegamenu>): string[] {
+    return nodes.flatMap((node) => [
+      node.id,
+      ...collectIds(node.children ?? []),
+    ])
+  }
+
+  it("builds deterministic path-based hrefs and unique ids across nested children and brands", () => {
+    const result = adaptMegamenu(menu)
+    expect(result).toHaveLength(1)
+
+    const [top] = result
+    expect(top.id).toBe("cat:ledis-sandle")
+    expect(top.href).toBe("/category/ledis-sandle")
+
+    const jutarBari = top.children?.find((c) => c.slug === "jutar-bari")
+    expect(jutarBari?.id).toBe("cat:ledis-sandle/jutar-bari")
+    expect(jutarBari?.href).toBe("/category/ledis-sandle/jutar-bari")
+
+    const apex = jutarBari?.children?.[0]
+    expect(apex?.id).toBe("brand:ledis-sandle/jutar-bari:apex")
+    expect(apex?.name).toBe("Apex")
+    expect(apex?.href).toBe("/category/ledis-sandle/jutar-bari?brand=apex")
+
+    const office = top.children
+      ?.find((c) => c.slug === "lit-chair")
+      ?.children?.find((c) => c.slug === "office")
+    expect(office?.id).toBe("cat:ledis-sandle/lit-chair/office")
+    expect(office?.href).toBe("/category/ledis-sandle/lit-chair/office")
+    expect(office?.children?.[0]?.href).toBe(
+      "/category/ledis-sandle/lit-chair/office?brand=apex"
+    )
+
+    const ids = collectIds(result)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(collectIds(adaptMegamenu(menu))).toEqual(ids)
+  })
+
+  it("returns an empty list for malformed payloads", () => {
+    expect(adaptMegamenu(null)).toEqual([])
+    expect(adaptMegamenu([{ name: "Missing slug" }])).toEqual([])
+  })
+})
+
+describe("adaptSocialLinks", () => {
+  it("filters #/null/empty/unsafe URLs, normalizes twitter -> x and keeps display order", () => {
+    const links = adaptSocialLinks({
+      x: "https://x.com/jhinternational",
+      twitter: "https://twitter.com/oldhandle",
+      instagram: null,
+      linkedin: "",
+      youtube: "#",
+      messenger: "javascript:alert(1)",
+      tiktok: "data:text/html,<script>alert(1)</script>",
+      facebook: "  https://www.facebook.com/  ",
+      " FACEBOOK ": "https://evil.example.test",
+      unknown: "https://example.test",
+    })
+
+    expect(links).toEqual([
+      { key: "facebook", label: "Facebook", href: "https://www.facebook.com/" },
+      { key: "x", label: "X", href: "https://x.com/jhinternational" },
+    ])
+  })
+
+  it("accepts safe http(s) URLs and rejects whitespace/control chars or non-object payloads", () => {
+    expect(
+      adaptSocialLinks({
+        youtube: "  https://youtube.com/watch?v=1  ",
+        instagram: "https://instagram.com/a b",
+        linkedin: "ftp://linkedin.com/company/jh",
+        tiktok: "https://",
+        messenger: "https://m.me/jh\u0000bad",
+      })
+    ).toEqual([
+      {
+        key: "youtube",
+        label: "YouTube",
+        href: "https://youtube.com/watch?v=1",
+      },
+    ])
+
+    expect(adaptSocialLinks(null)).toEqual([])
+    expect(adaptSocialLinks([])).toEqual([])
+  })
+})
+
+describe("getSocialLinks", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  async function loadLiveSettings() {
+    vi.resetModules()
+    vi.stubEnv("NODE_ENV", "development")
+    vi.stubEnv("NEXT_PUBLIC_DATA_MODE", "live")
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.test/api/v1")
+    const { getSocialLinks: load } = await import("@/lib/api/settings.api")
+    return load
+  }
+
+  function jsonResponse(body: unknown, status = 200): Response {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    })
+  }
+
+  function fetchInit(
+    fetchSpy: { mock: { calls: unknown[][] } },
+    index = 0
+  ): RequestInit & { next?: { revalidate?: number | false } } {
+    return (fetchSpy.mock.calls[index]?.[1] ?? {}) as RequestInit & {
+      next?: { revalidate?: number | false }
+    }
+  }
+
+  it("uses revalidate 300 by default and no-store when fresh", async () => {
+    const load = await loadLiveSettings()
+    const requestedUrls: string[] = []
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation((input) => {
+        requestedUrls.push(String(input))
+        return Promise.resolve(
+          jsonResponse({
+            success: true,
+            data: { facebook: "https://www.facebook.com/" },
+          })
+        )
+      })
+
+    expect(await load()).toEqual([
+      {
+        key: "facebook",
+        label: "Facebook",
+        href: "https://www.facebook.com/",
+      },
+    ])
+    expect(requestedUrls[0]).toContain("/social-links")
+    expect(fetchInit(fetchSpy, 0).next).toEqual({ revalidate: 300 })
+    expect(fetchInit(fetchSpy, 0).cache).toBeUndefined()
+
+    await load({ fresh: true })
+    expect(fetchInit(fetchSpy, 1).cache).toBe("no-store")
+    expect(fetchInit(fetchSpy, 1).next).toBeUndefined()
+  })
+
+  it("returns [] on fetch failure", async () => {
+    const load = await loadLiveSettings()
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"))
+
+    expect(await load()).toEqual([])
+    expect(await load({ fresh: true })).toEqual([])
   })
 })

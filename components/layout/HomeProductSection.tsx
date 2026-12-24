@@ -26,7 +26,7 @@ export default function HomeProductSection({
     <section className={`page-shell px-4 py-10 sm:px-6 ${className}`}>
       <div className="flex flex-col items-start justify-between gap-4 pb-6 sm:flex-row sm:items-center">
         <div>
-          <h2 className="font-heading text-2xl font-black tracking-tight text-foreground sm:text-3xl">
+          <h2 className="font-heading text-2xl font-black tracking-tight text-foreground">
             {title}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground sm:text-sm">

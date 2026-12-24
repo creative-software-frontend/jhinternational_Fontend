@@ -1,6 +1,23 @@
 import { categories as staticCategories, type Category } from "@/lib/data/Categories.data"
 import { ApiError, apiFetch, isMockMode } from "./client"
-import { adaptLiveCategory, adaptLiveCategoryList } from "./adapters/category.adapter"
+import {
+  adaptLiveCategory,
+  adaptLiveCategoryList,
+  adaptMegamenu,
+} from "./adapters/category.adapter"
+
+function extractCategoryItems(payload: unknown): unknown[] {
+  if (Array.isArray(payload)) return payload
+  if (payload && typeof payload === "object" && "data" in payload) {
+    const nested = (payload as { data?: unknown }).data
+    if (Array.isArray(nested)) return nested
+    if (nested && typeof nested === "object" && "data" in nested) {
+      const inner = (nested as { data?: unknown }).data
+      if (Array.isArray(inner)) return inner
+    }
+  }
+  return []
+}
 
 export async function getCategories(): Promise<Category[]> {
   if (isMockMode()) return staticCategories
@@ -9,10 +26,25 @@ export async function getCategories(): Promise<Category[]> {
     query: { with_counts: 1 },
     next: { revalidate: 300 },
   })
-  const items = Array.isArray(response.data)
-    ? response.data
-    : (response.data as { data?: unknown[] } | null)?.data ?? response.data
-  return adaptLiveCategoryList(items)
+  return adaptLiveCategoryList(extractCategoryItems(response.data))
+}
+
+export async function getFeaturedCategories(): Promise<Category[]> {
+  if (isMockMode()) return staticCategories
+
+  const response = await apiFetch<unknown>("/product-categories/featured", {
+    next: { revalidate: 300 },
+  })
+  return adaptLiveCategoryList(extractCategoryItems(response.data))
+}
+
+export async function getMegamenu(): Promise<Category[]> {
+  if (isMockMode()) return staticCategories
+
+  const response = await apiFetch<unknown>("/megamenu", {
+    next: { revalidate: 300 },
+  })
+  return adaptMegamenu(extractCategoryItems(response.data))
 }
 
 export async function getCategoryBySlug(slug: string): Promise<Category | null> {

@@ -1,4 +1,5 @@
 import {
+  bestSellers,
   featuredProducts,
   newArrivals,
   products,
@@ -297,6 +298,10 @@ async function queryLiveProducts(
     return fetchLiveProductList("/products/exclusive-deals", query, revalidateSeconds)
   }
 
+  if (params.section === "bestSellers") {
+    return fetchLiveProductList("/products/best-sellers", query, revalidateSeconds)
+  }
+
   return fetchLiveProductList("/products", query, revalidateSeconds)
 }
 
@@ -502,6 +507,16 @@ export async function getFeaturedProducts(): Promise<Product[]> {
     ).slice(0, 6)
   }
   return [...featuredProducts].slice(0, 6)
+}
+
+// fetch best seller products
+export async function getBestSellerProducts(): Promise<Product[]> {
+  if (!isMockMode()) {
+    return (
+      await fetchLiveProductList("/products/best-sellers", { per_page: 6 }, 60)
+    ).slice(0, 6)
+  }
+  return [...bestSellers].slice(0, 6)
 }
 
 // fetch products by nested category slug path

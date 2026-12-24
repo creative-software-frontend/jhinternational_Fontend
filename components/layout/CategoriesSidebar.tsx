@@ -85,6 +85,10 @@ function getCategoryIcon(category: Category): IconType {
   return category.icon ?? ICON_BY_SLUG[category.slug.toLowerCase()] ?? FaTag
 }
 
+function categoryHref(category: Category): string {
+  return category.href ?? `/category/${category.slug}`
+}
+
 /* ==========================================================================
    ১. CascadingSubMenu (ডেস্কটপ মাল্টি-লেভেল ৩-কলাম ফ্লাইআউট মেনু)
    - কলাম ১ (লেভেল ১): মূল সাব-ক্যাটেগরি (যেমন: Headphone & Headsets)
@@ -101,74 +105,60 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
   const router = useRouter()
   const [, startTransition] = useTransition()
 
-  // কলাম ১ এর প্রথম আইটেম ডিফল্ট অ্যাক্টিভ থাকবে (ইমেজের মতো)
-  const [activeL1Id, setActiveL1Id] = useState<string>(
-    () => category.children?.[0]?.id ?? ""
-  )
-
-  // কলাম ২ এর প্রথম আইটেম যা চিলড্রেন বহন করে তা অ্যাক্টিভ থাকবে
-  const [activeL2Id, setActiveL2Id] = useState<string>(() => {
-    const firstL1 = category.children?.[0]
-    return (
-      firstL1?.children?.find((c) => Boolean(c.children?.length))?.id ??
-      firstL1?.children?.[0]?.id ??
-      ""
-    )
-  })
+  // প্রাথমিকভাবে কোনো আইটেম active থাকবে না — হোভার করলেই active হবে
+  const [activeL1Id, setActiveL1Id] = useState<string>("")
+  const [activeL2Id, setActiveL2Id] = useState<string>("")
+  const [hoveredL3Id, setHoveredL3Id] = useState<string>("")
 
   useEffect(() => {
-    const firstL1Id = category.children?.[0]?.id ?? ""
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setActiveL1Id(firstL1Id)
-
-    const firstL1 = category.children?.[0]
-    const nextL2 =
-      firstL1?.children?.find((c) => Boolean(c.children?.length))?.id ??
-      firstL1?.children?.[0]?.id ??
-      ""
-    setActiveL2Id(nextL2)
+    setActiveL1Id("")
+    setActiveL2Id("")
+    setHoveredL3Id("")
   }, [category])
 
-  // বর্তমান অ্যাক্টিভ লেভেল ১ অবজেক্ট
   const activeL1 = category.children?.find((c) => c.id === activeL1Id)
-
-  // বর্তমান অ্যাক্টিভ লেভেল ২ অবজেক্ট
   const activeL2 = activeL1?.children?.find((c) => c.id === activeL2Id)
 
-  // লেভেল ১ আইটেম হোভার হ্যান্ডলার
+  // L1 হোভার: শুধু L1 active হবে; L2/L3 রিসেট (auto-open/auto-active হবে না)
   const handleL1Hover = useCallback((item: Category) => {
     setActiveL1Id(item.id)
-    if (item.children && item.children.length > 0) {
-      const nextL2 =
-        item.children.find((c) => Boolean(c.children?.length))?.id ??
-        item.children[0]?.id ??
-        ""
-      setActiveL2Id(nextL2)
-    } else {
-      setActiveL2Id("")
-    }
+    setActiveL2Id("")
+    setHoveredL3Id("")
   }, [])
 
-  // লেভেল ২ আইটেম হোভার হ্যান্ডলার
+  // L2 হোভার: হোভার করলেই কেবল L2 active হবে
   const handleL2Hover = useCallback((item: Category) => {
     setActiveL2Id(item.id)
+    setHoveredL3Id("")
   }, [])
 
-  // কোনো লিংকে ক্লিক করলে মেনু ক্লোজ করে নেভিগেট করবে
-  const handleNavigate = (slug: string) => {
+  // L3 হোভার
+  const handleL3Hover = useCallback((item: Category) => {
+    setHoveredL3Id(item.id)
+  }, [])
+
+  const handleL3Leave = useCallback(() => {
+    setHoveredL3Id("")
+  }, [])
+
+  const handleNavigate = (href: string) => {
     onClose?.()
     startTransition(() => {
-      router.push(`/category/${slug}`)
+      router.push(href)
     })
   }
 
   const hasL2 = Boolean(activeL1?.children && activeL1.children.length > 0)
   const hasL3 = Boolean(activeL2?.children && activeL2.children.length > 0)
 
+  // প্রতিটি কলামের কমন স্টাইল (কনটেন্ট অনুযায়ী মিনিমাল প্রস্থ ও উচ্চতা)
+  const columnClass =
+    "max-h-[480px] w-max shrink-0 overflow-y-auto rounded-b-md border border-border/80 bg-popover py-1 text-popover-foreground"
+
   return (
-    <div className="flex flex-row items-stretch overflow-hidden rounded-b-lg border border-border/80 bg-popover text-popover-foreground shadow-2xl">
+    <div className="flex w-max items-start drop-shadow-2xl">
       {/* ----------------- COLUMN 1 (Level 1) ----------------- */}
-      <div className="max-h-[480px] w-56 shrink-0 overflow-y-auto border-r border-border/60 py-1.5">
+      <div className={columnClass}>
         {category.children?.map((item) => {
           const isActive = item.id === activeL1Id
           const hasChildren = Boolean(item.children && item.children.length > 0)
@@ -180,23 +170,23 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
               className="relative"
             >
               <Link
-                href={`/category/${item.slug}`}
+                href={categoryHref(item)}
                 onClick={(e) => {
                   e.preventDefault()
-                  handleNavigate(item.slug)
+                  handleNavigate(categoryHref(item))
                 }}
                 className={cn(
-                  "flex items-center justify-between px-4 py-2 text-[13px] transition-colors select-none",
+                  "flex items-center justify-between gap-3 px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors select-none",
                   isActive
-                    ? "bg-primary font-medium text-primary-foreground shadow-xs"
+                    ? "bg-primary font-medium text-primary-foreground"
                     : "text-foreground/90 hover:bg-muted/70 hover:text-foreground"
                 )}
               >
-                <span className="truncate">{item.name}</span>
+                <span>{item.name}</span>
                 {hasChildren && (
                   <FaChevronRight
                     className={cn(
-                      "ml-2 shrink-0 text-[10px] transition-transform",
+                      "shrink-0 text-[10px]",
                       isActive
                         ? "text-primary-foreground"
                         : "text-muted-foreground/60"
@@ -211,12 +201,7 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
 
       {/* ----------------- COLUMN 2 (Level 2) ----------------- */}
       {hasL2 && (
-        <div
-          className={cn(
-            "max-h-[480px] w-52 shrink-0 overflow-y-auto bg-popover py-1.5",
-            hasL3 && "border-r border-border/60"
-          )}
-        >
+        <div className={cn(columnClass, "-ml-px")}>
           {activeL1?.children?.map((item) => {
             const isActive = item.id === activeL2Id
             const hasChildren = Boolean(
@@ -230,24 +215,26 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
                 className="relative"
               >
                 <Link
-                  href={`/category/${item.slug}`}
+                  href={categoryHref(item)}
                   onClick={(e) => {
                     e.preventDefault()
-                    handleNavigate(item.slug)
+                    handleNavigate(categoryHref(item))
                   }}
                   className={cn(
-                    "flex items-center justify-between px-4 py-2 text-[13px] transition-colors select-none",
+                    "flex items-center justify-between gap-3 px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors select-none",
                     isActive
-                      ? "bg-muted font-medium text-primary"
-                      : "text-foreground/90 hover:bg-muted/60 hover:text-foreground"
+                      ? "bg-primary font-medium text-primary-foreground"
+                      : "text-foreground/90 hover:bg-muted/70 hover:text-foreground"
                   )}
                 >
-                  <span className="truncate">{item.name}</span>
+                  <span>{item.name}</span>
                   {hasChildren && (
                     <FaChevronRight
                       className={cn(
-                        "ml-2 shrink-0 text-[10px]",
-                        isActive ? "text-primary" : "text-muted-foreground/60"
+                        "shrink-0 text-[10px]",
+                        isActive
+                          ? "text-primary-foreground"
+                          : "text-muted-foreground/60"
                       )}
                     />
                   )}
@@ -260,25 +247,42 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
 
       {/* ----------------- COLUMN 3 (Level 3) ----------------- */}
       {hasL3 && (
-        <div className="max-h-[480px] w-56 shrink-0 overflow-y-auto bg-popover py-1.5">
+        <div className={cn(columnClass, "-ml-px")} onMouseLeave={handleL3Leave}>
           {activeL2?.children?.map((item) => {
+            const isHovered = item.id === hoveredL3Id
             const hasChildren = Boolean(
               item.children && item.children.length > 0
             )
 
             return (
-              <div key={item.id} className="relative">
+              <div
+                key={item.id}
+                onMouseEnter={() => handleL3Hover(item)}
+                className="relative"
+              >
                 <Link
-                  href={`/category/${item.slug}`}
+                  href={categoryHref(item)}
                   onClick={(e) => {
                     e.preventDefault()
-                    handleNavigate(item.slug)
+                    handleNavigate(categoryHref(item))
                   }}
-                  className="flex items-center justify-between px-4 py-2 text-[13px] text-foreground/90 transition-colors select-none hover:bg-muted/60 hover:text-primary"
+                  className={cn(
+                    "flex items-center justify-between gap-3 px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors select-none",
+                    isHovered
+                      ? "bg-primary font-medium text-primary-foreground"
+                      : "text-foreground/90 hover:bg-muted/70 hover:text-foreground"
+                  )}
                 >
-                  <span className="truncate">{item.name}</span>
+                  <span>{item.name}</span>
                   {hasChildren && (
-                    <FaChevronRight className="ml-2 shrink-0 text-[10px] text-muted-foreground/60" />
+                    <FaChevronRight
+                      className={cn(
+                        "shrink-0 text-[10px]",
+                        isHovered
+                          ? "text-primary-foreground"
+                          : "text-muted-foreground/60"
+                      )}
+                    />
                   )}
                 </Link>
               </div>
@@ -289,27 +293,23 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
     </div>
   )
 }
-
 // ক্যাটেগরি অনুযায়ী ড্রপডাউনের সঠিক প্রস্থ (Width) গণনা
 function getDropdownWidth(category: Category): number {
   if (!category.children || category.children.length === 0) return 0
-  let width = 224 // কলাম ১ (w-56)
+  let width = 130 // Column 1 (w-max আনুমানিক)
 
-  // কলাম ২ আছে কিনা চেক
   const hasL2 = category.children.some((c) =>
     Boolean(c.children && c.children.length > 0)
   )
   if (hasL2) {
-    width += 208 // কলাম ২ (w-52)
-
-    // কলাম ৩ আছে কিনা চেক
+    width += 120 // Column 2
     const hasL3 = category.children.some((c) =>
       c.children?.some((sub) =>
         Boolean(sub.children && sub.children.length > 0)
       )
     )
     if (hasL3) {
-      width += 224 // কলাম ৩ (w-56)
+      width += 120 // Column 3
     }
   }
 
@@ -460,19 +460,17 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
               className="relative shrink-0"
             >
               <Link
-                href={`/category/${category.slug}`}
+                href={categoryHref(category)}
                 onClick={handleClose}
                 className={cn(
                   "relative flex items-center px-3.5 py-2.5 text-xs font-semibold transition-colors select-none xl:text-[13px]",
-                  isOpen
-                    ? "rounded-md bg-primary/8 font-bold text-primary"
-                    : "hover:bg-primary/5 hover:text-primary"
+                  isOpen ? "font-bold text-primary" : "hover:text-primary"
                 )}
               >
-                {/* অ্যাক্টিভ ইন্ডিকেটর বার (রেফারেন্স ইমেজের মতো নীল টপ বার) */}
+                {/* অ্যাক্টিভ ইন্ডিকেটর বার */}
                 {isOpen && (
                   <span
-                    className="absolute inset-x-0 -top-1.25 h-0.75 animate-in rounded-t-sm bg-primary duration-150 fade-in-50"
+                    className="absolute inset-x-0 bottom-0 h-0.75 animate-in bg-primary duration-150 fade-in-50"
                     aria-hidden="true"
                   />
                 )}
@@ -545,7 +543,7 @@ function MobileCategoryLinks({
             >
               <SheetClose asChild>
                 <Link
-                  href={`/category/${category.slug}`}
+                  href={categoryHref(category)}
                   onClick={onClose}
                   className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-xs font-medium text-foreground no-underline transition-colors hover:bg-muted hover:text-primary"
                 >
@@ -566,7 +564,7 @@ function MobileCategoryLinks({
             <div className="mr-3 flex min-h-10 items-center">
               <SheetClose asChild>
                 <Link
-                  href={`/category/${category.slug}`}
+                  href={categoryHref(category)}
                   onClick={onClose}
                   className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted hover:text-primary"
                 >

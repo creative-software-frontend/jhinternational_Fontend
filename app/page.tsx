@@ -1,5 +1,6 @@
 import { SITE_CONFIG } from "@/lib/config/site.config"
 import BrandsMarquee from "@/components/layout/BrandsMarquee"
+import BestSellers from "@/components/layout/BestSellers"
 import FeaturedCategories from "@/components/layout/FeaturedCategories"
 import ExclusiveDeals from "@/components/layout/ExclusiveDeals"
 import FeaturedProducts from "@/components/layout/FeaturedProducts"
@@ -8,11 +9,12 @@ import HurryUpDeals from "@/components/layout/HurryUpDeals"
 import LatestProductsSection from "@/components/layout/LatestProductsSection"
 import ValuePillars from "@/components/layout/ValuePillars"
 import {
+  getBestSellerProducts,
   getExclusiveDealProducts,
   getFeaturedProducts,
 } from "@/lib/api/product.api"
 import { getBrands } from "@/lib/api/brand.api"
-import { getCategories } from "@/lib/api/category.api"
+import { getFeaturedCategories } from "@/lib/api/category.api"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
@@ -28,21 +30,26 @@ export default async function Page() {
   // while category/brand failures are tolerated so the homepage always renders.
   const [productsResult, categoriesResult, brandsResult] =
     await Promise.allSettled([
-      Promise.all([getExclusiveDealProducts(), getFeaturedProducts()]),
-      getCategories(),
+      Promise.all([
+        getExclusiveDealProducts(),
+        getFeaturedProducts(),
+        getBestSellerProducts(),
+      ]),
+      getFeaturedCategories(),
       getBrands(),
     ])
 
   if (productsResult.status === "rejected") {
     throw productsResult.reason
   }
-  const [exclusiveProducts, featuredProducts] = productsResult.value
+  const [exclusiveProducts, featuredProducts, bestSellerProducts] =
+    productsResult.value
 
   const categories =
     categoriesResult.status === "fulfilled" ? categoriesResult.value : []
   if (categoriesResult.status === "rejected") {
     console.warn(
-      "[home] getCategories() failed; hiding featured categories.",
+      "[home] getFeaturedCategories() failed; hiding featured categories.",
       categoriesResult.reason
     )
   }
@@ -71,6 +78,7 @@ export default async function Page() {
         <LatestProductsSection />
       </Suspense>
       <FeaturedProducts products={featuredProducts} />
+      <BestSellers products={bestSellerProducts} />
       <BrandsMarquee brands={brands} />
     </>
   )

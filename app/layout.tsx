@@ -13,8 +13,8 @@ import AuthModal from "@/components/modal/AuthModal"
 import { AuthProvider } from "@/context/AuthContext"
 import BottomNav from "@/components/BottomNav"
 import FloatingActionButtons from "@/components/FloatingActionButtons"
-import { getCategories } from "@/lib/api/category.api"
-import { getCompanySettings } from "@/lib/api/settings.api"
+import { getMegamenu } from "@/lib/api/category.api"
+import { getCompanySettings, getSocialLinks } from "@/lib/api/settings.api"
 import type { Category } from "@/lib/data/Categories.data"
 
 function stripCategoryIcons(categories: Category[]): Category[] {
@@ -107,14 +107,15 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const [categories, companySettings] = await Promise.all([
-    getCategories()
+  const [categories, companySettings, socialLinks] = await Promise.all([
+    getMegamenu()
       .then((items) => stripCategoryIcons(items))
       .catch((error) => {
         console.error("[layout] Failed to load categories:", error)
         return undefined
       }),
     getCompanySettings(),
+    getSocialLinks(),
   ])
 
   return (
@@ -126,7 +127,11 @@ export default async function RootLayout({
       <body>
         <AuthProvider>
           <ShopProvider>
-            <LayoutWrapper categories={categories} companySettings={companySettings}>
+            <LayoutWrapper
+              categories={categories}
+              companySettings={companySettings}
+              socialLinks={socialLinks}
+            >
               {children}
             </LayoutWrapper>
             <CartSidebar />

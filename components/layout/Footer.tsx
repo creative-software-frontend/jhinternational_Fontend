@@ -13,38 +13,54 @@ import {
   FaFacebookMessenger,
   FaWhatsapp,
 } from "react-icons/fa"
+import { FaTiktok, FaXTwitter } from "react-icons/fa6"
+import type { IconType } from "react-icons"
 import Image from "next/image"
-import type { ResolvedCompanySettings } from "@/lib/api/settings.api"
+import {
+  isSafeSocialUrl,
+  type ResolvedCompanySettings,
+  type ResolvedSocialLink,
+  type SocialPlatformKey,
+} from "@/lib/api/settings.api"
+
+const socialIconStyles: Record<
+  SocialPlatformKey,
+  { Icon: IconType; className: string }
+> = {
+  facebook: { Icon: FaFacebookF, className: "bg-[#1877F2]" },
+  messenger: { Icon: FaFacebookMessenger, className: "bg-[#0084FF]" },
+  youtube: { Icon: FaYoutube, className: "bg-[#FF0000]" },
+  instagram: { Icon: FaInstagram, className: "bg-[#E4405F]" },
+  linkedin: { Icon: FaLinkedinIn, className: "bg-[#0A66C2]" },
+  tiktok: { Icon: FaTiktok, className: "bg-[#000000]" },
+  x: { Icon: FaXTwitter, className: "bg-[#000000]" },
+}
 
 export default function Footer({
   companySettings,
+  socialLinks = [],
 }: {
   companySettings: ResolvedCompanySettings
+  socialLinks?: ResolvedSocialLink[]
 }) {
-  const whatsappHref = companySettings.whatsapp
-    ? `https://wa.me/${companySettings.whatsapp.replace(/[^0-9]/g, "")}`
-    : `https://wa.me/88${SITE_CONFIG.contact.hotlineShort}`
+  const visibleSocialLinks = socialLinks.filter(
+    (link) => socialIconStyles[link.key] && isSafeSocialUrl(link.href)
+  )
+  const socialWhatsapp = socialLinks.find(
+    (link: { key: string; href: string }) => link.key === "whatsapp"
+  )
+  const whatsappDigits = companySettings.whatsapp.replace(/[^0-9]/g, "")
+  const whatsappHref =
+    socialWhatsapp && isSafeSocialUrl(socialWhatsapp.href)
+      ? socialWhatsapp.href
+      : whatsappDigits
+        ? `https://wa.me/${whatsappDigits}`
+        : `https://wa.me/88${SITE_CONFIG.contact.hotlineShort}`
+
   return (
     <footer className="mt-16 border-t border-inverse-surface/80 bg-black pt-6 pb-8 text-inverse-on-surface *:antialiased">
       {/* sm:px-6 */}
       <div className="page-shell px-6 pt-8">
-        {/* socials */}
-        {/* <div className="mb-6 flex items-center justify-center gap-2">
-          {SITE_CONFIG.socialLinks.map((social) => {
-            const Icon = socialIcons[social.key]
-            return (
-              <a
-                key={social.key}
-                href={social.href}
-                aria-label={social.label}
-                className="hover:opacity-50-foreground flex w-fit items-center justify-center rounded-full p-3 transition-all hover:bg-primary"
-              >
-                <Icon className="text-3xl" />
-              </a>
-            )
-          })}
-        </div> */}
-
         {/* Main Footer Links Grid */}
         <div className="border-b border-border pb-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 *:xl:border-slate-700">
@@ -93,71 +109,26 @@ export default function Footer({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <a
-                  href={
-                    SITE_CONFIG.socialLinks.find(
-                      (item) => item.key === "facebook"
-                    )?.href ?? "#"
-                  }
-                  aria-label="Facebook"
-                  className="flex size-10 items-center justify-center rounded-full bg-[#1877F2] transition-transform hover:-translate-y-0.5"
-                >
-                  <FaFacebookF className="text-lg" />
-                </a>
-                <a
-                  href="#"
-                  aria-label="Messenger"
-                  className="flex size-10 items-center justify-center rounded-full bg-[#0084FF] transition-transform hover:-translate-y-0.5"
-                >
-                  <FaFacebookMessenger className="text-lg" />
-                </a>
-                {SITE_CONFIG.socialLinks.find(
-                  (item) => item.key === "youtube"
-                ) && (
-                  <a
-                    href={
-                      SITE_CONFIG.socialLinks.find(
-                        (item) => item.key === "youtube"
-                      )?.href ?? "#"
-                    }
-                    aria-label="YouTube"
-                    className="flex size-10 items-center justify-center rounded-full bg-[#FF0000] transition-transform hover:-translate-y-0.5"
-                  >
-                    <FaYoutube className="text-lg" />
-                  </a>
-                )}
-                {SITE_CONFIG.socialLinks.find(
-                  (item) => item.key === "instagram"
-                ) && (
-                  <a
-                    href={
-                      SITE_CONFIG.socialLinks.find(
-                        (item) => item.key === "instagram"
-                      )?.href ?? "#"
-                    }
-                    aria-label="Instagram"
-                    className="flex size-10 items-center justify-center rounded-full bg-[#E4405F] transition-transform hover:-translate-y-0.5"
-                  >
-                    <FaInstagram className="text-lg" />
-                  </a>
-                )}
-                {SITE_CONFIG.socialLinks.find(
-                  (item) => item.key === "linkedin"
-                ) && (
-                  <a
-                    href={
-                      SITE_CONFIG.socialLinks.find(
-                        (item) => item.key === "linkedin"
-                      )?.href ?? "#"
-                    }
-                    aria-label="LinkedIn"
-                    className="flex size-10 items-center justify-center rounded-full bg-[#0A66C2] transition-transform hover:-translate-y-0.5"
-                  >
-                    <FaLinkedinIn className="text-lg" />
-                  </a>
-                )}
+                {visibleSocialLinks.map((social) => {
+                  const style = socialIconStyles[social.key]
+                  const Icon = style.Icon
+                  return (
+                    <a
+                      key={social.key}
+                      href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={social.label}
+                      className={`flex size-10 items-center justify-center rounded-full transition-transform hover:-translate-y-0.5 ${style.className}`}
+                    >
+                      <Icon className="text-lg" />
+                    </a>
+                  )
+                })}
                 <a
                   href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label="WhatsApp"
                   className="flex size-10 items-center justify-center rounded-full bg-[#25D366] transition-transform hover:-translate-y-0.5"
                 >

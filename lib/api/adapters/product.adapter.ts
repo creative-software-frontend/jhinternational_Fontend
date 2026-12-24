@@ -60,6 +60,7 @@ export interface LiveProductDto {
   stock?: StockStatus
   product_type?: string | null
   is_featured?: boolean
+  is_best_seller?: boolean
   free_shipping?: boolean
   image?: string | null
   gallery?: string[] | null
@@ -220,15 +221,21 @@ function normalizeStock(raw: LiveProductDto): StockStatus {
 }
 
 function normalizeSections(raw: LiveProductDto): ProductSection[] {
-  if (Array.isArray(raw.sections)) {
-    const valid = raw.sections.filter(
-      (s): s is ProductSection =>
-        s === "bestSellers" || s === "newArrivals" || s === "topDeals" || s === "featured"
-    )
-    if (valid.length > 0) return valid
-  }
   const sections: ProductSection[] = []
+  if (Array.isArray(raw.sections)) {
+    for (const s of raw.sections) {
+      if (
+        s === "bestSellers" ||
+        s === "newArrivals" ||
+        s === "topDeals" ||
+        s === "featured"
+      ) {
+        sections.push(s)
+      }
+    }
+  }
   if (raw.is_featured) sections.push("featured")
+  if (raw.is_best_seller) sections.push("bestSellers")
   const section = toStringOrEmpty(raw.section).toLowerCase()
   if (section === "featured") sections.push("featured")
   if (section === "new" || section === "latest" || section === "newarrivals") sections.push("newArrivals")

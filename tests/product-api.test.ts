@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { bestSellers } from "@/lib/data/products.data"
 
 type GuardEnv = {
   NODE_ENV?: string
@@ -121,6 +122,33 @@ describe("queryProducts live collection routing", () => {
     expect(calledUrl).toContain("sort=priceLowToHigh")
     expect(calledUrl).toContain("brand=Samsung")
   })
+
+  it("routes bestSellers to /products/best-sellers and preserves filters", async () => {
+    const { queryProducts } = await loadProductApi(liveEnv())
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse({ data: [] }, 200))
+
+    await expect(
+      queryProducts({
+        section: "bestSellers",
+        q: "ssd",
+        filters: { brand: ["Samsung"] },
+      })
+    ).resolves.toEqual([])
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    const calledUrl = String(fetchSpy.mock.calls[0]?.[0])
+    expect(calledUrl).toContain("/products/best-sellers?")
+    expect(calledUrl).not.toContain("section=")
+    expect(calledUrl).toContain("per_page=36")
+    expect(calledUrl).toContain("search=ssd")
+    expect(calledUrl).toContain("brand=Samsung")
+    expect(
+      ((fetchSpy.mock.calls[0]?.[1] ?? {}) as { next?: { revalidate?: number } })
+        .next
+    ).toEqual({ revalidate: 60 })
+  })
 })
 
 describe("live product API cache directives", () => {
@@ -147,6 +175,44 @@ describe("live product API cache directives", () => {
 
     await api.getExclusiveDealProducts()
     expect(fetchInit(fetchSpy, 2).next).toEqual({ revalidate: 60 })
+
+    await api.getBestSellerProducts()
+    expect(fetchInit(fetchSpy, 3).next).toEqual({ revalidate: 60 })
+  })
+
+  it("fetches at most 6 best sellers from /products/best-sellers", async () => {
+    const { getBestSellerProducts } = await loadProductApi(liveEnv())
+    const items = Array.from({ length: 8 }, (_, index) => ({
+      id: index + 1,
+      name: `Best Seller ${index + 1}`,
+      price: 100 + index,
+      is_best_seller: true,
+    }))
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse({ data: items, meta: { total: 8 } }, 200))
+
+    const products = await getBestSellerProducts()
+
+    expect(products).toHaveLength(6)
+    expect(products.map((p) => p.sections)).toEqual(
+      Array.from({ length: 6 }, () => ["bestSellers"])
+    )
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain(
+      "/products/best-sellers?per_page=6"
+    )
+  })
+
+  it("returns bestSellers.slice(0, 6) in mock mode", async () => {
+    const { getBestSellerProducts } = await loadProductApi({
+      NODE_ENV: "development",
+      NEXT_PUBLIC_DATA_MODE: "mock",
+      NEXT_PUBLIC_API_BASE_URL: undefined,
+    })
+
+    await expect(getBestSellerProducts()).resolves.toEqual(
+      bestSellers.slice(0, 6)
+    )
   })
 
   it("caches single product lookups for 30 seconds and preserves 404 -> undefined", async () => {

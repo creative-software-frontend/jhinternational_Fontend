@@ -18,14 +18,28 @@ export default async function LatestProductsPage({
   const urlParams = toSearchParams(resolvedSearchParams)
   const filters = parseFilterParams(urlParams)
   const collection = urlParams.get("collection")
+  const isBestSellersCollection = collection === "best-sellers"
   const isFeaturedCollection = collection === "featured"
-  const section = isFeaturedCollection ? "featured" : "newArrivals"
-  const title = isFeaturedCollection
-    ? "Featured Products"
-    : "Latest Products & New Arrivals"
-  const breadcrumbLabel = isFeaturedCollection
-    ? "Featured Products"
-    : "Latest Products"
+  const section = isBestSellersCollection
+    ? "bestSellers"
+    : isFeaturedCollection
+      ? "featured"
+      : "newArrivals"
+  const title = isBestSellersCollection
+    ? "Best Sellers"
+    : isFeaturedCollection
+      ? "Featured Products"
+      : "Latest Products & New Arrivals"
+  const breadcrumbLabel = isBestSellersCollection
+    ? "Best Sellers"
+    : isFeaturedCollection
+      ? "Featured Products"
+      : "Latest Products"
+  const breadcrumbUrl = isBestSellersCollection
+    ? "/latest-products?collection=best-sellers"
+    : isFeaturedCollection
+      ? "/latest-products?collection=featured"
+      : "/latest-products"
 
   const productsPromise = queryProducts({
     section,
@@ -45,6 +59,7 @@ export default async function LatestProductsPage({
         productsPromise={productsPromise}
         title={title}
         breadcrumbLabel={breadcrumbLabel}
+        breadcrumbUrl={breadcrumbUrl}
         filterGroups={filterGroups}
       />
     </Suspense>

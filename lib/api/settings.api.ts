@@ -45,6 +45,45 @@ export interface ResolvedCompanySettings {
   tradingId: string
 }
 
+export type SocialPlatformKey =
+  | "facebook"
+  | "messenger"
+  | "youtube"
+  | "instagram"
+  | "linkedin"
+  | "tiktok"
+  | "x"
+
+export interface ResolvedSocialLink {
+  key: SocialPlatformKey
+  label: string
+  href: string
+}
+
+const SOCIAL_PLATFORM_ORDER: ReadonlyArray<{
+  key: SocialPlatformKey
+  label: string
+}> = [
+  { key: "facebook", label: "Facebook" },
+  { key: "messenger", label: "Messenger" },
+  { key: "youtube", label: "YouTube" },
+  { key: "instagram", label: "Instagram" },
+  { key: "linkedin", label: "LinkedIn" },
+  { key: "tiktok", label: "TikTok" },
+  { key: "x", label: "X" },
+]
+
+const SOCIAL_KEY_ALIASES: Record<string, SocialPlatformKey> = {
+  facebook: "facebook",
+  messenger: "messenger",
+  youtube: "youtube",
+  instagram: "instagram",
+  linkedin: "linkedin",
+  tiktok: "tiktok",
+  x: "x",
+  twitter: "x",
+}
+
 const DEFAULT_MAP_EMBED_URL =
   "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3538.312932169006!2d90.4096674751987!3d23.731253778683403!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3755b8f621647fcf%3A0x6bcbf4197983235!2sJh%20International!5e1!3m2!1sen!2sus!4v1795098212596!5m2!1sen!2sus"
 
@@ -161,5 +200,67 @@ export async function getCompanySettings(options?: {
   } catch {
     // Layout-safe fallback: never break the storefront on settings fetch issues.
     return getDefaultCompanySettings()
+  }
+}
+
+/**
+ * Only absolute http(s) URLs with a host and no whitespace/control characters
+ * are safe to render as external social links.
+ */
+export function isSafeSocialUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false
+  const trimmed = value.trim()
+  if (!trimmed || /[\s\u0000-\u001f\u007f]/.test(trimmed)) return false
+
+  try {
+    const parsed = new URL(trimmed)
+    return (
+      (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+      parsed.hostname.length > 0
+    )
+  } catch {
+    return false
+  }
+}
+
+export function adaptSocialLinks(raw: unknown): ResolvedSocialLink[] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return []
+
+  const source = raw as Record<string, unknown>
+  const byKey = new Map<SocialPlatformKey, string>()
+
+  for (const [rawKey, rawHref] of Object.entries(source)) {
+    const key = SOCIAL_KEY_ALIASES[rawKey.trim().toLowerCase()]
+    if (!key || byKey.has(key)) continue
+    if (!isSafeSocialUrl(rawHref)) continue
+    byKey.set(key, rawHref.trim())
+  }
+
+  return SOCIAL_PLATFORM_ORDER.flatMap(({ key, label }) => {
+    const href = byKey.get(key)
+    return href ? [{ key, label, href }] : []
+  })
+}
+
+export async function getSocialLinks(options?: {
+  fresh?: boolean
+}): Promise<ResolvedSocialLink[]> {
+  if (isMockMode()) {
+    return adaptSocialLinks(
+      Object.fromEntries(
+        SITE_CONFIG.socialLinks.map((link) => [link.key, link.href])
+      )
+    )
+  }
+
+  try {
+    const response = await apiFetch<Record<string, unknown> | null>(
+      "/social-links",
+      options?.fresh ? { cache: "no-store" } : { next: { revalidate: 300 } }
+    )
+    return adaptSocialLinks(response.data)
+  } catch {
+    // Layout-safe fallback: unconfigured or unavailable links are omitted.
+    return []
   }
 }
