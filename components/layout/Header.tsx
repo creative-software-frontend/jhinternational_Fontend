@@ -330,7 +330,7 @@ export default function Header({
                   >
                     <div className="px-2.5 py-2">
                       <p className="truncate text-xs font-bold text-foreground">
-                        {user.name}
+                        {user.name.trim() || "Account"}
                       </p>
                       <p className="truncate text-[11px] text-muted-foreground">
                         {user.identifier}

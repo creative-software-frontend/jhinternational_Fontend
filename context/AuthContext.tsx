@@ -15,6 +15,10 @@ export type User = {
 
 type AuthModalMode = "login" | "register"
 
+type LoginOptions = {
+  keepModalOpen?: boolean
+}
+
 type AuthContextType = {
   user: User | null
   isLoading: boolean
@@ -22,7 +26,7 @@ type AuthContextType = {
   modalMode: AuthModalMode
   openLoginModal: (mode?: AuthModalMode) => void
   closeLoginModal: () => void
-  login: (userData: User, token: string) => void
+  login: (userData: User, token: string, options?: LoginOptions) => void
   logout: () => void
   updateUser: (userData: Partial<User>) => void
 }
@@ -85,13 +89,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const closeLoginModal = () => setIsLoginModalOpen(false)
 
-  const login = (userData: User, token: string) => {
+  const login = (userData: User, token: string, options?: LoginOptions) => {
     setUser(userData)
     localStorage.setItem(STORAGE_KEYS.AUTH_USER, JSON.stringify(userData))
     localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, token)
     localStorage.removeItem(LEGACY_AUTH_USER_KEY)
     localStorage.removeItem(LEGACY_AUTH_TOKEN_KEY)
-    closeLoginModal() // সফলভাবে লগইন হলে মডাল বন্ধ হয়ে যাবে
+    if (!options?.keepModalOpen) {
+      closeLoginModal() // সফলভাবে লগইন হলে মডাল বন্ধ হয়ে যাবে
+    }
   }
 
   const logout = () => {
