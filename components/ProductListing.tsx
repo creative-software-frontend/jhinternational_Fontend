@@ -300,8 +300,14 @@ export default function ProductListing(props: ProductListingProps) {
 
   const handleToggleOption = (groupKey: string, value: string) => {
     const currentList = activeFilters.values[groupKey] ?? []
-    const nextList = currentList.includes(value)
-      ? currentList.filter((item) => item !== value)
+    const normalizedValue = value.trim().toLowerCase()
+    const isSelected = currentList.some(
+      (item) => item.trim().toLowerCase() === normalizedValue
+    )
+    const nextList = isSelected
+      ? currentList.filter(
+          (item) => item.trim().toLowerCase() !== normalizedValue
+        )
       : [...currentList, value]
 
     const nextValues = { ...activeFilters.values }

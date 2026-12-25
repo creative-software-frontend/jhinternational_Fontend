@@ -286,7 +286,10 @@ function CheckboxSection({
 
           <div className="space-y-1.5">
             {visible.map((option) => {
-              const checked = selected.includes(option.value)
+              const normalizedValue = option.value.trim().toLowerCase()
+              const checked = selected.some(
+                (item) => item.trim().toLowerCase() === normalizedValue
+              )
               const disabled =
                 typeof option.count === "number" &&
                 option.count === 0 &&
