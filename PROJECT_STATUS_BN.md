@@ -287,3 +287,84 @@ NEXT_PUBLIC_DATA_MODE=
 - `POST /builders/pc/compatibility` live shape/backend rule change হলে adapter normalization adjust লাগতে পারে (frontend already defensive)।
 - CC compatibility endpoint নেই (intentionally not called). Backend দিলে আলাদা scoped pass লাগবে।
 - Orders/Auth/Shipping/Tracking/Coupon POST flows এই পাসে untouched।
+
+## 24) এই পাস আপডেট (Category 404 + uncounted filters + BuyNowModal overflow)
+
+### কী পরিবর্তন হয়েছে
+- **`lib/api/product.api.ts`:** লাইভ `queryProducts()` এ `categorySlug` থাকলে `/product-categories/{slug}/products` 404 দিলে আর ক্র্যাশ করে না — `[]` রিটার্ন করে। 404 ছাড়া সব ApiError/network error আগের মতোই rethrow হয় (query serialization অপরিবর্তিত)।
+- **`components/ProductListing.tsx`:** `mode="build"` এ খালি লিস্টে এখন নির্দিষ্ট মেসেজ এবং `breadcrumbs[0].url` ব্যবহার করে “Back to …” লিংক দেখায়; `default`/`grab` মোড ও আগের empty state অপরিবর্তিত।
+- **`lib/types/filter.ts` + `lib/api/adapters/filter.adapter.ts`:** `FilterOption.count` এখন optional। লাইভ `/filters` response-এ availability বা string spec option-এ count না থাকলে আগের হার্ডকোডেড `0` এর বদলে `count: undefined` যায়। Brand-এ আসল number count থাকলে সেটি অপরিবর্তিত থাকে, না থাকলে `undefined`।
+- **`components/filters/FilterSidebar.tsx`:** শুধুমাত্র `typeof option.count === "number" && option.count === 0` হলেই (checked না হলে) option disable হয়; count unknown হলে checkbox enable থাকে এবং ডানদিকের count badge render হয় না। Mock/brand-এর real `0` count আগের মতোই disabled থাকে।
+- **`components/ui/dialog.tsx`:** `DialogContent`-এ `grid-cols-1` + `min-w-0` যোগ করা হয়েছে, ফলে wide child দিয়ে horizontal blowout হয় না। `AuthModal`-এর `sm:max-w-4xl` দুই-কলাম লেআউট অপরিবর্তিত।
+- **`components/modal/BuyNowModal.tsx`:** `overflow-hidden` সরিয়ে `flex flex-col` + `overflow-x-hidden overflow-y-auto` (`max-h-[calc(100dvh-2rem)]`) ব্যবহার — ছোট ভিউপোর্টে vertical scroll কাজ করে। Header-এ `pr-12`, form/ wrappers/selects-এ `w-full min-w-0`, city/area-এ `grid-cols-1 sm:grid-cols-2`, এবং product title-এ `truncate text-wrap` এর বদলে `line-clamp-2 break-words`।
+- **Tests:** নতুন `tests/product-api.test.ts` (404 → `[]`, 500/network → rethrow); `tests/adapters.test.ts` (uncounted availability/specs/brand, availability value mapping) ও `tests/product-query.test.ts` (`inStock`/`outOfStock`/`preOrder`/`upComing` mapping) আপডেট করা হয়েছে।
+
+### যাচাইকরণ (এই পাস, শেষ এডিটের পর)
+- `npm test` ✅ (8 files, 46 tests)
+- `npm run typecheck` ✅ (`strict: true`; কোনো `any`/`@ts-ignore`/`@ts-expect-error` নেই)
+- `npm run lint` ✅ (0 errors; 2 pre-existing warnings in `app/checkout/page.tsx`)
+- `npm run build` ✅
+
+### Open / next
+- লাইভ `/filters` যখন real count পাঠাবে, তখন count badge/disable আগের মতো কাজ করবে; এখন count না থাকলে সব option selectable থাকে।
+- BuyNowModal-এর চূড়ান্ত visually responsive check browser-এ করা যেতে পারে (unit tests/node environment-এ CSS render টেস্ট করা হয়নি)।
+
+## 25) এই পাস আপডেট (Phase 1 pre-launch: checkout/order-api/formatBdt/site config)
+
+### কী পরিবর্তন হয়েছে
+- **`formatBdt` extraction:** `lib/utils/format.ts` এ একই formatter export করা হয়েছে। `lib/data/products.data.ts` এখন শুধু re-export করে; runtime imports (`app/checkout/page.tsx`, `components/ui/ProductCard.tsx`, `components/CartSidebar.tsx`, `components/modal/BuyNowModal.tsx`, `components/product-detail/*`, `lib/api/order.api.ts`, `lib/api/adapters/order.adapter.ts`) সরাসরি `@/lib/utils/format` থেকে নেয়।
+- **`lib/api/order.api.ts` (coupon live bugfix):** `CouponValidationPayload`-এ optional `subtotal?: number` যোগ। Live mode-এ `validateCoupon()` আর mock `products` lookup (`getSubtotalFromItems`) কল করে না; `subtotal` না থাকলে/invalid হলে network request ছাড়াই `valid:false` + "Cart subtotal is required..." রিটার্ন করে। valid subtotal থাকলে `/coupons/validate` এ শুধু `{code, subtotal}` পাঠায়। Mock mode-এ explicit subtotal থাকলে সেটি, না থাকলে আগের mock lookup fallback।
+- **`createOrder()` cleanup:** live path থেকে dead `hasToken`/spread সরানো হয়েছে; `getAuthToken` import রাখা হয়েছে (track/my-orders context-safe)।
+- **`app/checkout/page.tsx` (pre-launch UX):** unused `login`/`openLoginModal` destructure warning সরানো; `redirectToOrder(order, phone)` এখন `/order-success?order=...&phone=...` পাঠায়। Payment method COD-only (`z.literal("cod")`, bKash/SSL/Upay অপশন/UI সরানো) + honest helper note। Coupon input/apply flow সাময়িকভাবে disabled (muted notice), কারণ backend `POST /orders` coupon apply নিশ্চিত নয়; তাই coupon state/handler/import/discount summary cleanup করা হয়েছে। Order note textarea disabled + helper note (payload এ note না পাঠানোর কারণে silent loss এড়াতে)। Shipping summary-তে subtle note: "Delivery charge is confirmed by our team if adjusted for your area." Shipping rate logic/FALLBACK zones অপরিবর্তিত।
+- **`lib/config/site.config.ts` typo fixes:** URL trailing dot সরানো (`https://jhinternationalbd.com`), contact/store hours normalize (`Sat - Thu: 9:00 AM - 8:00 PM`), footer service label `Mult photocopier Servicing` → `Multifunction Photocopier Servicing`। `stores[0].image`, `socialLinks`, `#` hrefs স্পর্শ করা হয়নি।
+- **Tests:** `tests/order-api.test.ts` যোগ (live coupon missing/invalid subtotal => no fetch + error; live coupon sends explicit subtotal; `formatBdt` output)।
+
+### যাচাইকরণ (শেষ এডিটের পর)
+- `npm test` ✅ (9 files, 50 tests)
+- `npm run typecheck` ✅
+- `npm run lint` ✅ (0 errors, 0 warnings)
+- `npm run build` ✅
+
+### Open / backend-blocked
+- Backend `POST /orders` এ `coupon_code` server-side apply/verify নিশ্চিত হলে checkout coupon UI পুনরায় চালু করা যাবে।
+- Backend order-note field নিশ্চিত হলে note textarea enable + payload এ পাঠানো যাবে।
+- Online payment gateways (bKash/SSL/Upay) backend/payment flow নিশ্চিত হলে checkout-এ পুনরায় যোগ করা যাবে।
+- `stores[0].image` এখনো `/latest-products/zotac-rtx-5060-amp.webp` (অপরিবর্তিত); `public/` এ store/logo asset আছে কিনা রিপোর্টে উল্লেখ করা হলো।
+
+## 26) এই পাস আপডেট (Live shipping methods GET /shipping/methods integration)
+
+### কী পরিবর্তন হয়েছে
+- **`GET /shipping/methods` live wiring (`lib/api/order.api.ts`):** `getShippingZones()` এখন live mode-এ `/shipping/methods` কল করে এবং root `meta.free_above` (apiFetch envelope preserve করে) পড়েছে। DTO normalize/validate করা হয় (`fee/base_fee/free_delivery/districts/is_fallback`)। Live mode-এ fetch fail/empty/invalid হলে hardcoded `79/119/150/2000/3000` fallback হয় না — error throw হয় যাতে UI honest unavailable state দেখাতে পারে।
+- **Shipping model:** `ShippingMethod` type + `ShippingZonesResponse` এ `methods[]`, `freeShippingThreshold: number|null`, `source` যোগ করা হয়েছে। `ShippingZone` এ `sub-dhaka` যোগ; `Narayanganj` কে `sub-dhaka` তে ঠিক করা হয়েছে।
+- **Helpers:** `buildCitiesFromShippingMethods()`, `resolveShippingMethodForCity()` (case-insensitive, fallback method support), `calculateShippingFee()` (null method/loading-safe, `free_above` threshold, `freeDelivery`) export করা হয়েছে।
+- **Mock alignment:** `SITE_CONFIG.shipping` mock-only defaults live verified values এ align (`3000/80/120/150`, `subDhaka: 120`)। Mock shipping zones এখন একই values/method shape দেয়।
+- **Checkout (`app/checkout/page.tsx`):** city select backend-driven methods/cities থেকে; fallback method থাকলে "Other District (Outside Dhaka)" option + custom district input। Known areas থাকলে select, backend-only district (e.g. Gazipur/Savar/Keraniganj/Tongi) হলে area text input (fake sub-area invent করা হয়নি)। Shipping method auto-matched read-only cards (manual override নেই, Chattogram -> Inside Dhaka সম্ভব নয়)। Live error/loading এ fake fee দেখায় না; summary তে "To be confirmed"/"Total (excl. delivery)" দেখায়। Free-above badge `meta.free_above` থেকে দেখায়।
+- **BuyNowModal:** একই shipping resolver/fee logic reuse, loading/error/other-district/area-text handling, matched method label, no fake live fallback prices। Existing overflow/mobile fixes অপরিবর্তিত।
+- **Tests:** `tests/shipping-api.test.ts` যোগ (live envelope+meta parsing, Narayanganj/Sub-Dhaka mapping, Gazipur/Savar/Keraniganj/Tongi empty areas, no hardcoded fallback on fetch fail/empty, resolver matches, fee calc 2500/3000/freeDelivery/null).
+
+### যাচাইকরণ (শেষ এডিটের পর)
+- `npm test` ✅
+- `npm run typecheck` ✅
+- `npm run lint` ✅
+- `npm run build` ✅
+
+### Open / backend-confirmation
+- `POST /orders` এ `shipping_method_id` পাঠানো এখনো করা হয়নি (backend contract confirm হয়নি; `delivery_area` আগের verified field-ই আছে)।
+- Product-level `free_shipping: true` business rule backend/order confirm flow-এর সাথে আলাদা নিশ্চিত করা লাগতে পারে।
+
+## 27) এই পাস আপডেট (Career live GET /jobs + store image + EMI 12-month fix)
+
+### কী করা হয়েছে
+- **`lib/api/job.api.ts` (নতুন):** `JobPost` interface, defensive `adaptLiveJobList(raw)` (array বা `{data:[...]}`, title-হীন/অবৈধ আইটেম বাদ, snake_case aliases, id/slug/index fallback), এবং `getJobs()` — live mode-এ `GET /jobs` (`cache: "no-store"`), mock mode-এ `[]`, error caller-এ propagated (fake job নেই)।
+- **`app/career/page.tsx`:** `force-dynamic`; `getJobs()` + `getCompanySettings({fresh:true})` `Promise.allSettled` দিয়ে fetch; live company settings `career` email use (`SITE_CONFIG` fallback); ৪টি হার্ডকোডেড opening সরানো; ৩টি অবস্থা (error / empty / live jobs) — কোনো fake fallback নেই; `Apply Now` mailto subject এখন `encodeURIComponent("Application: ${job.title}")`; `"6 Store Locations"` → `"Prime Dhaka Location"`; hiring step 01 ও bottom CTA-তে dynamic `careersEmail`।
+- **`lib/config/site.config.ts`:** শুধু `stores[0].image` → `/images/logo.png` (ডিস্কে `public/images/logo.png` ফাইলের উপস্থিতি যাচাই করা হয়েছে)।
+- **`components/product-detail/ProductDetailView.tsx`:** EMI Calculation `activePrice / 12`; `activePrice >= 5000` হলে `${formatBdt(emiMonthly)} /mo` + `"Up to 12 months"`, নিচে হলে `"Available from ৳5,000"` + `"0% EMI on eligible orders"` (monthly figure নেই) — `View EMI Plans` লিংক অপরিবর্তিত।
+- **`tests/job-api.test.ts` (নতুন):** adapter invalids/aliases/index-id, live `/jobs` fetch + normalization, network/500 error propagation, mock mode `[]` (no fetch)।
+
+### যাচাইকরণ (শেষ এডিটের পর)
+- শেষ এডিটের পর `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` — সবই রান করা হয়েছে; ফলাফল রিপোর্টে দেওয়া আছে।
+
+### Open / next
+- `/jobs` live response-এ এখন `data: []` — প্রকৃত job item schema seeded হলে optional fields (deadline-এর date format সহ) আবার যাচাই করতে হবে।
+- `POST /jobs/{id}/apply` field contract নিশ্চিত না হওয়ায় ইন-পেজ আবেদন ফর্ম যোগ করা হয়নি; আবেদন এখন mailto লিংক দিয়ে হয়।
+- `app/about/page.tsx` ও `lib/data/pillars.data.ts`-এ `"Up to 36 months"` EMI claim আছে — এই পাসের scope বাইরে, আলাদা পাসে fixing প্রয়োজন।

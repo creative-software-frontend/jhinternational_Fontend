@@ -6,15 +6,19 @@ import {
   topDeals,
 } from "../data/products.data"
 import { categories, type Category } from "../data/Categories.data"
-import type { Product } from "../data/types"
+import type { Product, ProductFaq, ProductReviewsPage } from "../data/types"
 import {
   applyProductQuery,
   tokenizeWords,
   type ProductFilterQuery,
 } from "../utils/product-query"
 import { cache } from "react"
-import { ApiError, apiFetch, isMockMode } from "./client"
-import { adaptLiveProductList } from "./adapters/product.adapter"
+import { ApiError, apiFetch, getAuthToken, isMockMode } from "./client"
+import {
+  adaptLiveFaqList,
+  adaptLiveProductList,
+  adaptLiveReviewsResponse,
+} from "./adapters/product.adapter"
 
 export interface ProductQueryParams extends ProductFilterQuery {
   categorySlug?: string[]
@@ -552,4 +556,142 @@ export async function getProductsByBrand(
   brandName: string
 ): Promise<Product[]> {
   return queryProducts({ brand: brandName })
+}
+
+function findMockProductBySlug(slug: string): Product | undefined {
+  const lookup = slug.trim().toLowerCase()
+  return products.find(
+    (product) =>
+      product.slug?.toLowerCase() === lookup || String(product.id) === lookup
+  )
+}
+
+export async function getProductFaqs(slug: string): Promise<ProductFaq[]> {
+  if (!isMockMode()) {
+    try {
+      const response = await apiFetch<unknown>(
+        `/products/${encodeURIComponent(slug)}/faqs`,
+        { next: { revalidate: 30 } }
+      )
+      return adaptLiveFaqList(response.data)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return []
+      throw error
+    }
+  }
+
+  const product = findMockProductBySlug(slug)
+  return product?.faqs ?? []
+}
+
+export async function getProductReviews(
+  slug: string,
+  page = 1
+): Promise<ProductReviewsPage> {
+  const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1
+
+  if (!isMockMode()) {
+    try {
+      const response = await apiFetch<unknown>(
+        `/products/${encodeURIComponent(slug)}/reviews`,
+        {
+          query: safePage > 1 ? { page: safePage } : undefined,
+          next: { revalidate: 30 },
+        }
+      )
+      // Response shape: { summary, data, meta } (summary/meta are top-level).
+      return adaptLiveReviewsResponse(response)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        return { reviews: [], currentPage: 1, lastPage: 1 }
+      }
+      throw error
+    }
+  }
+
+  const product = findMockProductBySlug(slug)
+  return { reviews: product?.reviews ?? [], currentPage: 1, lastPage: 1 }
+}
+
+export async function submitProductFaq(
+  slug: string,
+  question: string
+): Promise<{ message: string }> {
+  const trimmed = question.trim()
+  if (!trimmed) {
+    throw new ApiError(422, "Question is required.")
+  }
+  if (trimmed.length > 1000) {
+    throw new ApiError(422, "Question must be 1000 characters or fewer.")
+  }
+
+  if (isMockMode()) {
+    return { message: "Question submitted. It will appear here once answered." }
+  }
+
+  const token = getAuthToken()
+  if (!token) {
+    throw new ApiError(401, "Please sign in to ask a question.")
+  }
+
+  const response = await apiFetch<{ message?: string }>(
+    `/products/${encodeURIComponent(slug)}/faqs`,
+    {
+      method: "POST",
+      requiresAuth: true,
+      cache: "no-store",
+      body: JSON.stringify({ question: trimmed }),
+    }
+  )
+
+  return {
+    message:
+      typeof response.message === "string" && response.message.trim()
+        ? response.message.trim()
+        : "Question submitted. It will appear here once answered.",
+  }
+}
+
+export async function submitProductReview(
+  slug: string,
+  payload: { rating: number; comment: string }
+): Promise<{ message: string }> {
+  const rating = payload.rating
+  const comment = payload.comment.trim()
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new ApiError(422, "Rating must be an integer between 1 and 5.")
+  }
+  if (!comment) {
+    throw new ApiError(422, "Review comment is required.")
+  }
+  if (comment.length > 2000) {
+    throw new ApiError(422, "Review comment must be 2000 characters or fewer.")
+  }
+
+  if (isMockMode()) {
+    return { message: "Thank you! Your review will be visible after approval." }
+  }
+
+  const token = getAuthToken()
+  if (!token) {
+    throw new ApiError(401, "Please sign in to write a review.")
+  }
+
+  const response = await apiFetch<{ message?: string }>(
+    `/products/${encodeURIComponent(slug)}/reviews`,
+    {
+      method: "POST",
+      requiresAuth: true,
+      cache: "no-store",
+      body: JSON.stringify({ rating, comment }),
+    }
+  )
+
+  return {
+    message:
+      typeof response.message === "string" && response.message.trim()
+        ? response.message.trim()
+        : "Thank you! Your review will be visible after approval.",
+  }
 }

@@ -2,6 +2,9 @@ import type {
   Product,
   ProductFaq,
   ProductReview,
+  ProductReviewBreakdownItem,
+  ProductReviewSummary,
+  ProductReviewsPage,
   ProductSection,
   ProductSpecGroup,
   StockStatus,
@@ -500,4 +503,119 @@ export function adaptLiveProductList(items: unknown): Product[] {
   return items
     .filter((item): item is LiveProductDto | Product => isRecord(item))
     .map((item) => adaptLiveProduct(item as LiveProductDto))
+}
+
+function toPositiveInt(value: unknown): number | undefined {
+  const n = toOptionalNumber(value)
+  if (n === undefined) return undefined
+  const rounded = Math.round(n)
+  return rounded >= 0 ? rounded : undefined
+}
+
+export function adaptLiveFaqList(raw: unknown): ProductFaq[] {
+  const source = isRecord(raw) && Array.isArray(raw.data) ? raw.data : Array.isArray(raw) ? raw : []
+  const faqs: ProductFaq[] = []
+
+  for (const item of source) {
+    if (!isRecord(item)) continue
+    const question = toStringOrEmpty(item.question)
+    const answer = toStringOrEmpty(item.answer)
+    if (!question || !answer) continue
+
+    const faq: ProductFaq = { question, answer }
+    const id = item.id
+    if (typeof id === "string" || typeof id === "number") {
+      faq.id = id
+    }
+    faqs.push(faq)
+  }
+
+  return faqs
+}
+
+function normalizeBreakdown(raw: unknown, totalCount: number): ProductReviewBreakdownItem[] {
+  const byStar = new Map<number, number>()
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (!isRecord(item)) continue
+      const star = Math.round(toNumber(item.star, NaN))
+      if (star < 1 || star > 5) continue
+      const total = Math.max(0, Math.round(toNumber(item.total ?? item.count, 0)))
+      byStar.set(star, total)
+    }
+  }
+
+  const breakdown: ProductReviewBreakdownItem[] = []
+  for (let star = 5; star >= 1; star -= 1) {
+    breakdown.push({ star, total: byStar.get(star) ?? 0 })
+  }
+
+  // If the API omitted breakdown but provided a count, keep it honest (all zeros) rather than guessing.
+  // If a total was provided and breakdown sums mismatch, we still return the parsed breakdown as-is.
+  void totalCount
+  return breakdown
+}
+
+function normalizeReviewSummary(raw: unknown): ProductReviewSummary | undefined {
+  if (!isRecord(raw)) return undefined
+  const count = Math.max(0, Math.round(toNumber(raw.count, 0)))
+  const averageRaw = toNumber(raw.average, 0)
+  const average = Math.min(5, Math.max(0, Number.isFinite(averageRaw) ? averageRaw : 0))
+  const breakdown = normalizeBreakdown(raw.breakdown, count)
+  return { average, count, breakdown }
+}
+
+function normalizeReviewDate(value: unknown): string {
+  const dateStr = toStringOrEmpty(value)
+  if (!dateStr) return ""
+  // Keep ISO/date strings as-is; UI formats safely.
+  return dateStr
+}
+
+export function adaptLiveReviewsResponse(payload: unknown): ProductReviewsPage {
+  const root = isRecord(payload) ? payload : {}
+  const dataSource = Array.isArray(root.data) ? root.data : Array.isArray(payload) ? payload : []
+
+  const reviews: ProductReview[] = []
+  const usedIds = new Set<string>()
+
+  dataSource.forEach((item, index) => {
+    if (!isRecord(item)) return
+
+    const rawAuthor = toStringOrEmpty(item.name) || toStringOrEmpty(item.author)
+    const author = rawAuthor || "Customer"
+    const ratingNum = toNumber(item.rating, NaN)
+    if (!Number.isFinite(ratingNum)) return
+    const rating = Math.min(5, Math.max(1, Math.round(ratingNum)))
+    const comment = toStringOrEmpty(item.comment)
+    const date = normalizeReviewDate(item.date ?? item.created_at)
+
+    const rawId = item.id
+    let id: string
+    if (typeof rawId === "string" && rawId.trim()) {
+      id = rawId.trim()
+    } else if (typeof rawId === "number" && Number.isFinite(rawId)) {
+      id = String(rawId)
+    } else {
+      id = `review-${index + 1}-${author.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "customer"}`
+    }
+
+    // Ensure deterministic uniqueness within the page.
+    let uniqueId = id
+    let suffix = 2
+    while (usedIds.has(uniqueId)) {
+      uniqueId = `${id}-${suffix}`
+      suffix += 1
+    }
+    usedIds.add(uniqueId)
+
+    reviews.push({ id: uniqueId, author, rating, date, comment })
+  })
+
+  const summary = normalizeReviewSummary(root.summary)
+  const meta = isRecord(root.meta) ? root.meta : undefined
+  const currentPage = Math.max(1, toPositiveInt(meta?.current_page) ?? 1)
+  const lastPage = Math.max(currentPage, toPositiveInt(meta?.last_page) ?? 1)
+
+  return { reviews, summary, currentPage, lastPage }
 }

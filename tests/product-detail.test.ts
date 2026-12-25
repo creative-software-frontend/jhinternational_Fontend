@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { adaptLiveProduct } from "@/lib/api/adapters/product.adapter"
+import {
+  adaptLiveFaqList,
+  adaptLiveProduct,
+  adaptLiveReviewsResponse,
+} from "@/lib/api/adapters/product.adapter"
 import { resolveProductDetails } from "@/lib/utils/product-detail"
 import type { Product } from "@/lib/data/types"
 
@@ -131,5 +135,104 @@ describe("adaptLiveProduct category/spec normalization", () => {
     expect(product.specs.some((spec) => spec.startsWith("Category:"))).toBe(
       false
     )
+  })
+})
+
+describe("adaptLiveFaqList", () => {
+  it("extracts faq items and keeps id when present", () => {
+    const faqs = adaptLiveFaqList({
+      data: [
+        { id: 1, question: "  Q1?  ", answer: "  A1  " },
+        { question: "Q2?", answer: "A2" },
+      ],
+    })
+
+    expect(faqs).toEqual([
+      { id: 1, question: "Q1?", answer: "A1" },
+      { question: "Q2?", answer: "A2" },
+    ])
+  })
+
+  it("filters malformed or empty faq items", () => {
+    const faqs = adaptLiveFaqList({
+      data: [
+        null,
+        { question: "", answer: "A" },
+        { question: "Q", answer: "   " },
+        { question: "Q3", answer: "A3", id: "faq-3" },
+      ],
+    })
+
+    expect(faqs).toEqual([{ id: "faq-3", question: "Q3", answer: "A3" }])
+  })
+
+  it("returns empty array for unexpected payload", () => {
+    expect(adaptLiveFaqList(null)).toEqual([])
+    expect(adaptLiveFaqList({})).toEqual([])
+  })
+})
+
+describe("adaptLiveReviewsResponse", () => {
+  it("normalizes summary, breakdown (5..1), pagination and reviews", () => {
+    const page = adaptLiveReviewsResponse({
+      summary: {
+        average: 5,
+        count: 1,
+        breakdown: [{ star: 5, total: 1 }, { star: 3, total: 0 }],
+      },
+      data: [
+        { name: "  ", rating: 5, comment: "Great", date: "2026-12-24", id: 9 },
+        { author: "Real Name", rating: 4.4, comment: "Ok", created_at: "2026-12-20" },
+      ],
+      meta: { current_page: 2, last_page: 4 },
+    })
+
+    expect(page.summary).toEqual({
+      average: 5,
+      count: 1,
+      breakdown: [
+        { star: 5, total: 1 },
+        { star: 4, total: 0 },
+        { star: 3, total: 0 },
+        { star: 2, total: 0 },
+        { star: 1, total: 0 },
+      ],
+    })
+    expect(page.currentPage).toBe(2)
+    expect(page.lastPage).toBe(4)
+    expect(page.reviews).toHaveLength(2)
+    expect(page.reviews[0]).toMatchObject({
+      id: "9",
+      author: "Customer",
+      rating: 5,
+      comment: "Great",
+      date: "2026-12-24",
+    })
+    expect(page.reviews[1].author).toBe("Real Name")
+    expect(page.reviews[1].rating).toBe(4)
+    expect(page.reviews[1].date).toBe("2026-12-20")
+    expect(page.reviews[1].id).toMatch(/^review-2-/)
+  })
+
+  it("handles malformed inputs safely", () => {
+    const page = adaptLiveReviewsResponse({ data: [null, { rating: "bad" }, {}], meta: {} })
+    expect(page).toEqual({
+      reviews: [],
+      summary: undefined,
+      currentPage: 1,
+      lastPage: 1,
+    })
+  })
+
+  it("dedupes missing ids deterministically", () => {
+    const page = adaptLiveReviewsResponse({
+      data: [
+        { name: "A", rating: 5, comment: "x", date: "" },
+        { name: "A", rating: 4, comment: "y", date: "" },
+      ],
+    })
+    expect(page.reviews[0].id).not.toBe(page.reviews[1].id)
+    expect(page.reviews[0].id).toContain("review-1")
+    expect(page.reviews[1].id).toContain("review-2")
   })
 })

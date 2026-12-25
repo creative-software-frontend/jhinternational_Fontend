@@ -39,6 +39,7 @@ export interface ProductMeasurement {
 }
 
 export interface ProductFaq {
+  id?: string | number
   question: string
   answer: string
 }
@@ -49,6 +50,24 @@ export interface ProductReview {
   rating: number
   date: string
   comment: string
+}
+
+export interface ProductReviewBreakdownItem {
+  star: number
+  total: number
+}
+
+export interface ProductReviewSummary {
+  average: number
+  count: number
+  breakdown: ProductReviewBreakdownItem[]
+}
+
+export interface ProductReviewsPage {
+  reviews: ProductReview[]
+  summary?: ProductReviewSummary
+  currentPage: number
+  lastPage: number
 }
 
 export interface Product {

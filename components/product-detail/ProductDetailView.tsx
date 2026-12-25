@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react"
 import { cn } from "cn"
 import {
   FaBolt,
@@ -35,13 +35,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
+import { Textarea } from "@/components/ui/textarea"
 import { SITE_CONFIG } from "@/lib/config/site.config"
+import { useAuth } from "@/context/AuthContext"
 import { useShop } from "@/context/ShopContext"
+import { ApiError } from "@/lib/api/client"
+import { getProductReviews, submitProductFaq, submitProductReview } from "@/lib/api/product.api"
 import { formatBdt } from "@/lib/utils/format"
 import type {
   Product,
+  ProductFaq,
   ProductMeasurement,
   ProductReview,
+  ProductReviewSummary,
+  ProductReviewsPage,
   ProductSpecGroup,
 } from "@/lib/data/types"
 import {
@@ -59,6 +66,8 @@ const SHOW_MISSING_PRODUCT_FIELDS = true
 type ProductDetailViewProps = {
   product: Product
   details: ResolvedProductDetails
+  initialFaqs?: ProductFaq[]
+  initialReviews?: ProductReviewsPage
 }
 
 function getStockLabel(stock: Product["stock"]): string {
@@ -141,6 +150,17 @@ function buildRatingDistribution(reviews: ProductReview[], total: number) {
   }
 
   return distribution
+}
+
+function getDistributionFromSummary(summary: ProductReviewSummary) {
+  const byStar = new Map<number, number>()
+  for (const item of summary.breakdown) {
+    const star = Math.round(item.star)
+    if (star >= 1 && star <= 5) {
+      byStar.set(star, Math.max(0, Math.round(item.total)))
+    }
+  }
+  return [5, 4, 3, 2, 1].map((star) => ({ star, count: byStar.get(star) ?? 0 }))
 }
 
 function SpecificationPanel({
@@ -308,40 +328,153 @@ function DescriptionPanel({
   )
 }
 
-function FaqsPanel({ faqs }: { faqs: ResolvedProductDetails["faqs"] }) {
-  if (faqs.length === 0) {
-    // TODO(backend): Provide product FAQs to populate this section.
-    return (
-      <div className="rounded-xl border border-border bg-surface-container-low p-6 text-center">
-        <p className="text-sm font-semibold text-foreground">
-          No FAQs added for this product yet.
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Common questions and answers will appear here when available.
-        </p>
-      </div>
-    )
+function FaqsPanel({
+  faqs,
+  productSlug,
+}: {
+  faqs: ResolvedProductDetails["faqs"]
+  productSlug?: string
+}) {
+  const { user, openLoginModal, logout } = useAuth()
+  const [question, setQuestion] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!productSlug || isSubmitting) return
+
+    const trimmed = question.trim()
+    if (!trimmed) {
+      setErrorMessage("Please enter your question.")
+      return
+    }
+    if (trimmed.length > 1000) {
+      setErrorMessage("Question must be 1000 characters or fewer.")
+      return
+    }
+
+    setIsSubmitting(true)
+    setErrorMessage(null)
+    setSuccessMessage(null)
+    try {
+      const res = await submitProductFaq(productSlug, trimmed)
+      setSuccessMessage(res.message)
+      setQuestion("")
+      toast.success(res.message)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        logout()
+        openLoginModal("login")
+        setErrorMessage("Please sign in to ask a question.")
+      } else {
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : "Could not submit your question. Please try again."
+        setErrorMessage(message)
+        toast.error(message)
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
-    <Accordion
-      type="single"
-      collapsible
-      className="rounded-xl border border-border bg-card"
-    >
-      {faqs.map((faq, index) => (
-        <AccordionItem
-          key={`${faq.question}-${index}`}
-          value={`faq-${index}`}
-          className="border-border"
+    <div className="space-y-5">
+      {faqs.length === 0 ? (
+        <div className="rounded-xl border border-border bg-surface-container-low p-6 text-center">
+          <p className="text-sm font-semibold text-foreground">
+            No FAQs added for this product yet.
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Common questions and answers will appear here when available.
+          </p>
+        </div>
+      ) : (
+        <Accordion
+          type="single"
+          collapsible
+          className="rounded-xl border border-border bg-card"
         >
-          <AccordionTrigger>{faq.question}</AccordionTrigger>
-          <AccordionContent className="text-muted-foreground">
-            {faq.answer}
-          </AccordionContent>
-        </AccordionItem>
-      ))}
-    </Accordion>
+          {faqs.map((faq, index) => (
+            <AccordionItem
+              key={`${String(faq.id ?? "faq")}-${faq.question}-${index}`}
+              value={`faq-${index}`}
+              className="border-border"
+            >
+              <AccordionTrigger>{faq.question}</AccordionTrigger>
+              <AccordionContent className="text-muted-foreground">
+                {faq.answer}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      )}
+
+      <div className="rounded-xl border border-border bg-card p-4">
+        <h3 className="text-sm font-bold text-foreground">Ask a Question</h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Have a question about this product? Submit it and we&apos;ll publish
+          the answer once it&apos;s reviewed.
+        </p>
+
+        {!user ? (
+          <div className="mt-4">
+            <Button type="button" onClick={() => openLoginModal("login")}>
+              Sign in to ask a question
+            </Button>
+          </div>
+        ) : !productSlug ? (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Questions can&apos;t be submitted for this product right now.
+          </p>
+        ) : (
+          <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="product-faq-question"
+                className="text-xs font-semibold text-foreground"
+              >
+                Your question
+              </label>
+              <Textarea
+                id="product-faq-question"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder="Type your question here..."
+                maxLength={1000}
+                rows={4}
+                disabled={isSubmitting}
+                aria-describedby="product-faq-question-help"
+              />
+              <p
+                id="product-faq-question-help"
+                className="text-[11px] text-muted-foreground"
+              >
+                {question.trim().length}/1000 characters
+              </p>
+            </div>
+
+            {errorMessage && (
+              <p className="text-xs text-destructive" role="alert">
+                {errorMessage}
+              </p>
+            )}
+            {successMessage && (
+              <p className="text-xs text-primary" role="status" aria-live="polite">
+                {successMessage}
+              </p>
+            )}
+
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Submitting..." : "Submit Question"}
+            </Button>
+          </form>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -349,14 +482,105 @@ function ReviewsPanel({
   reviews,
   reviewCount,
   rating,
+  summary,
+  productSlug,
+  currentPage,
+  lastPage,
+  onReviewsLoaded,
 }: {
   reviews: ProductReview[]
   reviewCount: number
   rating: number
+  summary?: ProductReviewSummary
+  productSlug?: string
+  currentPage: number
+  lastPage: number
+  onReviewsLoaded: (page: ProductReviewsPage) => void
 }) {
-  const distribution = buildRatingDistribution(reviews, reviewCount)
-  const hasReviews = reviews.length > 0 || reviewCount > 0
-  const displayRating = hasReviews ? rating : 0
+  const { user, openLoginModal, logout } = useAuth()
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
+
+  const [draftRating, setDraftRating] = useState(5)
+  const [hoverRating, setHoverRating] = useState<number | null>(null)
+  const [comment, setComment] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null)
+
+  const effectiveRating = summary?.average ?? rating
+  const effectiveCount = summary?.count ?? reviewCount
+  const distribution = summary
+    ? getDistributionFromSummary(summary)
+    : buildRatingDistribution(reviews, effectiveCount)
+  const hasReviews = reviews.length > 0 || effectiveCount > 0
+  const displayRating = hasReviews ? effectiveRating : 0
+  const canLoadMore = Boolean(productSlug) && currentPage < lastPage
+
+  const handleLoadMore = async () => {
+    if (!productSlug || isLoadingMore || !canLoadMore) return
+    setIsLoadingMore(true)
+    setLoadMoreError(null)
+    try {
+      const next = await getProductReviews(productSlug, currentPage + 1)
+      onReviewsLoaded(next)
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : "Could not load more reviews. Please try again."
+      setLoadMoreError(message)
+      toast.error(message)
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!productSlug || isSubmitting) return
+
+    const trimmed = comment.trim()
+    if (!Number.isInteger(draftRating) || draftRating < 1 || draftRating > 5) {
+      setSubmitError("Please select a rating from 1 to 5.")
+      return
+    }
+    if (!trimmed) {
+      setSubmitError("Please write a short review comment.")
+      return
+    }
+
+    setIsSubmitting(true)
+    setSubmitError(null)
+    setSubmitSuccess(null)
+    try {
+      const res = await submitProductReview(productSlug, {
+        rating: draftRating,
+        comment: trimmed,
+      })
+      setSubmitSuccess(res.message)
+      setComment("")
+      setDraftRating(5)
+      toast.success(res.message)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        logout()
+        openLoginModal("login")
+        setSubmitError("Please sign in to write a review.")
+      } else {
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : "Could not submit your review. Please try again."
+        setSubmitError(message)
+        toast.error(message)
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const activeStar = hoverRating ?? draftRating
 
   return (
     <div className="space-y-5">
@@ -367,7 +591,7 @@ function ReviewsPanel({
           </div>
           <RatingStars rating={displayRating} className="mt-1 justify-center" />
           <p className="mt-1 text-xs text-muted-foreground">
-            Based on {reviewCount} {reviewCount === 1 ? "review" : "reviews"}
+            Based on {effectiveCount} {effectiveCount === 1 ? "review" : "reviews"}
           </p>
         </div>
 
@@ -382,7 +606,7 @@ function ReviewsPanel({
                   <div
                     className="h-full rounded-full bg-primary"
                     style={{
-                      width: `${reviewCount > 0 ? (count / reviewCount) * 100 : 0}%`,
+                      width: `${effectiveCount > 0 ? (count / effectiveCount) * 100 : 0}%`,
                     }}
                   />
                 </div>
@@ -393,7 +617,6 @@ function ReviewsPanel({
             ))}
           </div>
         ) : (
-          // TODO(backend): Provide real review summaries/distribution when reviews are enabled.
           <div className="text-center sm:text-left">
             <p className="text-sm font-semibold text-foreground">
               No ratings yet
@@ -407,7 +630,6 @@ function ReviewsPanel({
       </div>
 
       {reviews.length === 0 ? (
-        // TODO(backend): Provide real product reviews to replace this empty state.
         <div className="rounded-xl border border-border bg-card p-6 text-center">
           <p className="text-sm font-semibold text-foreground">
             No reviews yet
@@ -434,12 +656,14 @@ function ReviewsPanel({
                     </p>
                     <div className="flex items-center gap-2">
                       <RatingStars rating={review.rating} />
-                      <time
-                        dateTime={review.date}
-                        className="text-[10px] text-muted-foreground"
-                      >
-                        {formatReviewDate(review.date)}
-                      </time>
+                      {review.date ? (
+                        <time
+                          dateTime={review.date}
+                          className="text-[10px] text-muted-foreground"
+                        >
+                          {formatReviewDate(review.date)}
+                        </time>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -451,6 +675,123 @@ function ReviewsPanel({
           ))}
         </div>
       )}
+
+      {canLoadMore && (
+        <div className="flex flex-col items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleLoadMore}
+            disabled={isLoadingMore}
+          >
+            {isLoadingMore ? "Loading..." : "Load More Reviews"}
+          </Button>
+          {loadMoreError && (
+            <p className="text-xs text-destructive" role="alert">
+              {loadMoreError}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="rounded-xl border border-border bg-card p-4">
+        <h3 className="text-sm font-bold text-foreground">Write a Review</h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Share your experience. Reviews require a delivered order for this
+          product and appear after approval.
+        </p>
+
+        {!user ? (
+          <div className="mt-4">
+            <Button type="button" onClick={() => openLoginModal("login")}>
+              Sign in to write a review
+            </Button>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              You can only review products from orders that have been delivered.
+            </p>
+          </div>
+        ) : !productSlug ? (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Reviews can&apos;t be submitted for this product right now.
+          </p>
+        ) : (
+          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-foreground">
+                Your rating
+              </span>
+              <div className="flex items-center gap-1" aria-label="Rating" role="group">
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const selected = draftRating === star
+                  const filled = star <= activeStar
+                  return (
+                    <button
+                      key={star}
+                      type="button"
+                      aria-pressed={selected}
+                      aria-label={`${star} star${star === 1 ? "" : "s"}`}
+                      disabled={isSubmitting}
+                      onMouseEnter={() => setHoverRating(star)}
+                      onMouseLeave={() => setHoverRating(null)}
+                      onFocus={() => setHoverRating(star)}
+                      onBlur={() => setHoverRating(null)}
+                      onClick={() => setDraftRating(star)}
+                      className="rounded p-1 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:opacity-50"
+                    >
+                      <FaStar
+                        aria-hidden="true"
+                        className={cn(
+                          "size-5 transition-colors",
+                          filled ? "text-primary" : "text-border"
+                        )}
+                      />
+                    </button>
+                  )
+                })}
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {draftRating}/5
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="product-review-comment"
+                className="text-xs font-semibold text-foreground"
+              >
+                Your review
+              </label>
+              <Textarea
+                id="product-review-comment"
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="What did you like or dislike?"
+                maxLength={2000}
+                rows={4}
+                disabled={isSubmitting}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                {comment.trim().length}/2000 characters
+              </p>
+            </div>
+
+            {submitError && (
+              <p className="text-xs text-destructive" role="alert">
+                {submitError}
+              </p>
+            )}
+            {submitSuccess && (
+              <p className="text-xs text-primary" role="status" aria-live="polite">
+                {submitSuccess}
+              </p>
+            )}
+
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Submitting..." : "Submit Review"}
+            </Button>
+          </form>
+        )}
+      </div>
     </div>
   )
 }
@@ -458,6 +799,8 @@ function ReviewsPanel({
 export default function ProductDetailView({
   product,
   details,
+  initialFaqs,
+  initialReviews,
 }: ProductDetailViewProps) {
   const { addToCart, openBuyNow } = useShop()
   const hasVariants =
@@ -500,7 +843,19 @@ export default function ProductDetailView({
     activeOldPrice && activeOldPrice > activePrice
       ? activeOldPrice - activePrice
       : 0
-  const reviewCount = getProductReviewCount(product)
+  const faqs = initialFaqs ?? details.faqs
+  const [reviewsState, setReviewsState] = useState<ProductReviewsPage>(() => {
+    if (initialReviews) return initialReviews
+    return {
+      reviews: details.reviews,
+      currentPage: 1,
+      lastPage: 1,
+    }
+  })
+
+  const reviewCount =
+    reviewsState.summary?.count ?? getProductReviewCount(product)
+  const displayRating = reviewsState.summary?.average ?? product.rating
   const baseGallery =
     details.gallery.length > 0 ? details.gallery : [product.image]
   const gallery = selectedVariant?.image
@@ -574,6 +929,25 @@ export default function ProductDetailView({
     { key: "faqs", label: "FAQs" },
     { key: "reviews", label: `Reviews (${reviewCount})` },
   ]
+
+  const handleReviewsLoaded = (next: ProductReviewsPage) => {
+    setReviewsState((prev) => {
+      const seen = new Set(prev.reviews.map((r) => r.id))
+      const merged = [...prev.reviews]
+      for (const review of next.reviews) {
+        if (!seen.has(review.id)) {
+          seen.add(review.id)
+          merged.push(review)
+        }
+      }
+      return {
+        reviews: merged,
+        summary: next.summary ?? prev.summary,
+        currentPage: next.currentPage,
+        lastPage: next.lastPage,
+      }
+    })
+  }
 
   const handleAddToCart = () => {
     if (isOutOfStock) return
@@ -770,12 +1144,12 @@ export default function ProductDetailView({
             </h1>
 
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <RatingStars rating={product.rating} />
+              <RatingStars rating={displayRating} />
               <span className="text-sm font-bold text-foreground">
-                {product.rating.toFixed(1)}
+                {displayRating.toFixed(1)}
               </span>
               <span className="text-xs text-muted-foreground">
-                ({reviewCount} Reviews)
+                ({reviewCount} {reviewCount === 1 ? "Review" : "Reviews"})
               </span>
             </div>
 
@@ -1086,12 +1460,19 @@ export default function ProductDetailView({
               warranty={details.warranty}
             />
           )}
-          {activeTab === "faqs" && <FaqsPanel faqs={details.faqs} />}
+          {activeTab === "faqs" && (
+            <FaqsPanel faqs={faqs} productSlug={product.slug} />
+          )}
           {activeTab === "reviews" && (
             <ReviewsPanel
-              reviews={details.reviews}
+              reviews={reviewsState.reviews}
               reviewCount={reviewCount}
-              rating={product.rating}
+              rating={displayRating}
+              summary={reviewsState.summary}
+              productSlug={product.slug}
+              currentPage={reviewsState.currentPage}
+              lastPage={reviewsState.lastPage}
+              onReviewsLoaded={handleReviewsLoaded}
             />
           )}
         </div>

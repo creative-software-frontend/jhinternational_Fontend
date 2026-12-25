@@ -7,9 +7,14 @@ import BreadcrumbComponent, {
 import ProductDetailView from "@/components/product-detail/ProductDetailView"
 import RelatedProductsSidebar from "@/components/product-detail/RelatedProductsSidebar"
 import { Card } from "@/components/ui/card"
-import { getProductBySlugOrId, getRelatedProducts } from "@/lib/api/product.api"
+import {
+  getProductBySlugOrId,
+  getProductFaqs,
+  getProductReviews,
+  getRelatedProducts,
+} from "@/lib/api/product.api"
 import { SITE_CONFIG } from "@/lib/config/site.config"
-import type { Product } from "@/lib/data/types"
+import type { Product, ProductFaq, ProductReviewsPage } from "@/lib/data/types"
 import {
   getProductCategoryHref,
   resolveProductDetails,
@@ -119,6 +124,31 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   const details = resolveProductDetails(product)
 
+  let initialFaqs: ProductFaq[] | undefined
+  let initialReviews: ProductReviewsPage | undefined
+
+  if (product.slug) {
+    const [faqsResult, reviewsResult] = await Promise.allSettled([
+      getProductFaqs(product.slug),
+      getProductReviews(product.slug),
+    ])
+
+    if (faqsResult.status === "fulfilled") {
+      initialFaqs = faqsResult.value
+    } else {
+      console.warn("[product] getProductFaqs() failed; falling back to product data.", faqsResult.reason)
+    }
+
+    if (reviewsResult.status === "fulfilled") {
+      initialReviews = reviewsResult.value
+    } else {
+      console.warn(
+        "[product] getProductReviews() failed; falling back to product data.",
+        reviewsResult.reason
+      )
+    }
+  }
+
   const breadcrumbs: ListingBreadcrumb[] = [
     {
       name: product.category,
@@ -136,7 +166,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
       <div className="mt-4 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="lg:col-span-9">
-          <ProductDetailView product={product} details={details} />
+          <ProductDetailView
+            product={product}
+            details={details}
+            initialFaqs={initialFaqs}
+            initialReviews={initialReviews}
+          />
         </div>
 
         <aside className="lg:col-span-3">

@@ -33,6 +33,7 @@ function jsonResponse(body: unknown, status: number): Response {
 
 afterEach(() => {
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
@@ -297,5 +298,192 @@ describe("live product API cache directives", () => {
     await searchProducts("a")
     expect(fetchSpy).toHaveBeenCalledTimes(2)
     expect(fetchInit(fetchSpy, 1).next?.revalidate).toBeUndefined()
+  })
+})
+
+describe("live product FAQs and reviews", () => {
+  it("getProductFaqs uses live endpoint with revalidate 30 and returns empty on 404", async () => {
+    const { getProductFaqs } = await loadProductApi(liveEnv())
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+    fetchSpy.mockResolvedValueOnce(
+      jsonResponse({ data: [{ id: 1, question: "Q?", answer: "A." }] }, 200)
+    )
+    await expect(getProductFaqs("my-slug")).resolves.toEqual([
+      { id: 1, question: "Q?", answer: "A." },
+    ])
+    const init0 = (fetchSpy.mock.calls[0]?.[1] ?? {}) as RequestInit & { next?: { revalidate?: number } }
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain("/products/my-slug/faqs")
+    expect(init0.next).toEqual({ revalidate: 30 })
+
+    fetchSpy.mockResolvedValueOnce(jsonResponse({ message: "Not Found" }, 404))
+    await expect(getProductFaqs("missing")).resolves.toEqual([])
+  })
+
+  it("getProductFaqs rethrows 500", async () => {
+    const { getProductFaqs } = await loadProductApi(liveEnv())
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ message: "Boom" }, 500))
+    await expect(getProductFaqs("x")).rejects.toMatchObject({ name: "ApiError", status: 500 })
+  })
+
+  it("getProductReviews uses live endpoint with revalidate 30, page query, and 404 fallback", async () => {
+    const { getProductReviews } = await loadProductApi(liveEnv())
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+    fetchSpy.mockResolvedValueOnce(
+      jsonResponse(
+        {
+          summary: { average: 5, count: 1, breakdown: [{ star: 5, total: 1 }] },
+          data: [{ name: "Test User", rating: 5, comment: "Nice", date: "2026-12-24" }],
+          meta: { current_page: 1, last_page: 2 },
+        },
+        200
+      )
+    )
+
+    const page1 = await getProductReviews("my-slug")
+    expect(page1.summary?.average).toBe(5)
+    expect(page1.summary?.count).toBe(1)
+    expect(page1.reviews[0].author).toBe("Test User")
+    expect(page1.lastPage).toBe(2)
+
+    const init0 = (fetchSpy.mock.calls[0]?.[1] ?? {}) as RequestInit & { next?: { revalidate?: number } }
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain("/products/my-slug/reviews")
+    expect(String(fetchSpy.mock.calls[0]?.[0])).not.toContain("page=")
+    expect(init0.next).toEqual({ revalidate: 30 })
+
+    fetchSpy.mockResolvedValueOnce(jsonResponse({ data: [], meta: { current_page: 2, last_page: 2 } }, 200))
+    await getProductReviews("my-slug", 2)
+    expect(String(fetchSpy.mock.calls[1]?.[0])).toContain("page=2")
+
+    fetchSpy.mockResolvedValueOnce(jsonResponse({ message: "Not Found" }, 404))
+    await expect(getProductReviews("missing")).resolves.toEqual({ reviews: [], currentPage: 1, lastPage: 1 })
+  })
+
+  it("getProductReviews rethrows 500", async () => {
+    const { getProductReviews } = await loadProductApi(liveEnv())
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ message: "Boom" }, 500))
+    await expect(getProductReviews("x")).rejects.toMatchObject({ name: "ApiError", status: 500 })
+  })
+
+  it("returns mock FAQ/review data in mock mode", async () => {
+    vi.resetModules()
+    vi.stubEnv("NODE_ENV", "development")
+    vi.stubEnv("NEXT_PUBLIC_DATA_MODE", "mock")
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", undefined)
+    const { getProductFaqs, getProductReviews } = await import("@/lib/api/product.api")
+
+    const faqs = await getProductFaqs("hp-15s-fq5786tu-core-i3-12th-gen-laptop")
+    expect(Array.isArray(faqs)).toBe(true)
+
+    const reviews = await getProductReviews("hp-15s-fq5786tu-core-i3-12th-gen-laptop")
+    expect(reviews.currentPage).toBe(1)
+    expect(Array.isArray(reviews.reviews)).toBe(true)
+  })
+})
+
+describe("submitProductFaq / submitProductReview", () => {
+  it("throws 401 without fetch when auth token is missing (FAQ)", async () => {
+    const { submitProductFaq } = await loadProductApi(liveEnv())
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    await expect(submitProductFaq("slug", "Hello?")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 401,
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it("throws 401 without fetch when auth token is missing (review)", async () => {
+    const { submitProductReview } = await loadProductApi(liveEnv())
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    await expect(
+      submitProductReview("slug", { rating: 5, comment: "Nice" })
+    ).rejects.toMatchObject({ name: "ApiError", status: 401 })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it("posts FAQ with auth header, no-store, and trimmed payload", async () => {
+    const localStorage = { getItem: () => "test-token", setItem: () => undefined, removeItem: () => undefined };
+    vi.stubGlobal("window", { localStorage });
+    const { submitProductFaq } = await loadProductApi(liveEnv())
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse({ message: "  Submitted!  " }, 200))
+
+    const res = await submitProductFaq("my-slug", "  Is this real?  ")
+    expect(res.message).toBe("Submitted!")
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+    expect(String(url)).toContain("/products/my-slug/faqs")
+    expect(init.method).toBe("POST")
+    expect(init.cache).toBe("no-store")
+    const headers = new Headers(init.headers)
+    expect(headers.get("Authorization")).toBe("Bearer test-token")
+    expect(JSON.parse(String(init.body))).toEqual({ question: "Is this real?" })
+  })
+
+  it("posts review with auth header, no-store, and payload", async () => {
+    const localStorage = { getItem: () => "test-token", setItem: () => undefined, removeItem: () => undefined };
+    vi.stubGlobal("window", { localStorage });
+    const { submitProductReview } = await loadProductApi(liveEnv())
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse({ message: "Thanks" }, 200))
+
+    const res = await submitProductReview("my-slug", { rating: 5, comment: "  Great product  " })
+    expect(res.message).toBe("Thanks")
+
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+    expect(String(url)).toContain("/products/my-slug/reviews")
+    expect(init.method).toBe("POST")
+    expect(init.cache).toBe("no-store")
+    const headers = new Headers(init.headers)
+    expect(headers.get("Authorization")).toBe("Bearer test-token")
+    expect(JSON.parse(String(init.body))).toEqual({ rating: 5, comment: "Great product" })
+  })
+
+  it("propagates 422/403 API error messages", async () => {
+    const localStorage = { getItem: () => "test-token", setItem: () => undefined, removeItem: () => undefined };
+    vi.stubGlobal("window", { localStorage });
+    const { submitProductReview, submitProductFaq } = await loadProductApi(liveEnv())
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+    fetchSpy.mockResolvedValueOnce(jsonResponse({ message: "Not eligible" }, 403))
+    await expect(
+      submitProductReview("slug", { rating: 5, comment: "Hi" })
+    ).rejects.toMatchObject({ status: 403, message: "Not eligible" })
+
+    fetchSpy.mockResolvedValueOnce(jsonResponse({ message: "Invalid question" }, 422))
+    await expect(submitProductFaq("slug", "ok")).rejects.toMatchObject({
+      status: 422,
+      message: "Invalid question",
+    })
+  })
+
+  it("validates inputs locally", async () => {
+    const { submitProductFaq, submitProductReview } = await loadProductApi(liveEnv())
+    await expect(submitProductFaq("slug", "   ")).rejects.toMatchObject({ status: 422 })
+    await expect(
+      submitProductReview("slug", { rating: 6, comment: "x" })
+    ).rejects.toMatchObject({ status: 422 })
+    await expect(
+      submitProductReview("slug", { rating: 5, comment: "   " })
+    ).rejects.toMatchObject({ status: 422 })
+  })
+
+  it("returns mock success messages in mock mode", async () => {
+    vi.resetModules()
+    vi.stubEnv("NODE_ENV", "development")
+    vi.stubEnv("NEXT_PUBLIC_DATA_MODE", "mock")
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", undefined)
+    const { submitProductFaq, submitProductReview } = await import("@/lib/api/product.api")
+
+    await expect(submitProductFaq("slug", "Q?")).resolves.toMatchObject({
+      message: expect.stringMatching(/submitted/i),
+    })
+    await expect(submitProductReview("slug", { rating: 5, comment: "ok" })).resolves.toMatchObject({
+      message: expect.stringMatching(/approval/i),
+    })
   })
 })

@@ -11,6 +11,11 @@
 # testing
 /coverage
 
+# playwright
+/playwright-report/
+/test-results/
+/e2e/.auth/
+
 # next.js
 /.next/
 /out/
@@ -60,3 +65,4 @@ tests/order-adapter.test.ts
 tests/product-query.test.ts
 .gitignore
 .gitignore
+e2e/

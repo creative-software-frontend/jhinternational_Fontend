@@ -110,12 +110,6 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
   const [activeL2Id, setActiveL2Id] = useState<string>("")
   const [hoveredL3Id, setHoveredL3Id] = useState<string>("")
 
-  useEffect(() => {
-    setActiveL1Id("")
-    setActiveL2Id("")
-    setHoveredL3Id("")
-  }, [category])
-
   const activeL1 = category.children?.find((c) => c.id === activeL1Id)
   const activeL2 = activeL1?.children?.find((c) => c.id === activeL2Id)
 
@@ -507,7 +501,11 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
             onMouseLeave={handleDropdownMouseLeave}
             className="absolute top-full z-50 animate-in pt-0 duration-150 fade-in-50 zoom-in-95"
           >
-            <CascadingSubMenu category={activeCategory} onClose={handleClose} />
+            <CascadingSubMenu
+              key={activeCategory.id}
+              category={activeCategory}
+              onClose={handleClose}
+            />
           </div>
         )}
     </div>
