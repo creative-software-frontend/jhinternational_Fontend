@@ -21,7 +21,11 @@ interface LiveFilterSpec {
   name?: string
   type?: string
   unit?: string | null
-  options?: Array<string | number | { label?: string; value?: string | number; count?: number }>
+  options?: Array<
+    | string
+    | number
+    | { label?: string; value?: string | number; count?: number }
+  >
 }
 
 export interface LiveFiltersDto {
@@ -99,7 +103,9 @@ export function adaptLiveFilters(raw: unknown): FilterGroup[] {
 
   if (Array.isArray(dto.brands) && dto.brands.length > 0) {
     const options = dto.brands
-      .filter((b): b is LiveFilterBrand => isRecord(b) && typeof b.name === "string")
+      .filter(
+        (b): b is LiveFilterBrand => isRecord(b) && typeof b.name === "string"
+      )
       .map((b) => {
         const name = String(b.name)
         return {
@@ -124,8 +130,12 @@ export function adaptLiveFilters(raw: unknown): FilterGroup[] {
   if (Array.isArray(dto.specs)) {
     for (const spec of dto.specs) {
       if (!isRecord(spec)) continue
-      const slug = typeof spec.slug === "string" && spec.slug.trim() ? spec.slug : ""
-      const name = typeof spec.name === "string" && spec.name.trim() ? spec.name : toLabel(slug)
+      const slug =
+        typeof spec.slug === "string" && spec.slug.trim() ? spec.slug : ""
+      const name =
+        typeof spec.name === "string" && spec.name.trim()
+          ? spec.name
+          : toLabel(slug)
       if (!slug || !name) continue
       const rawOptions = Array.isArray(spec.options) ? spec.options : []
       const options = rawOptions
@@ -135,7 +145,10 @@ export function adaptLiveFilters(raw: unknown): FilterGroup[] {
             return { value: v, label: v, count: undefined }
           }
           if (isRecord(opt)) {
-            const value = opt.value !== undefined ? String(opt.value) : String(opt.label ?? "")
+            const value =
+              opt.value !== undefined
+                ? String(opt.value)
+                : String(opt.label ?? "")
             const label = opt.label !== undefined ? String(opt.label) : value
             if (!value) return null
             return {

@@ -299,11 +299,19 @@ async function queryLiveProducts(
   }
 
   if (params.section === "topDeals") {
-    return fetchLiveProductList("/products/exclusive-deals", query, revalidateSeconds)
+    return fetchLiveProductList(
+      "/products/exclusive-deals",
+      query,
+      revalidateSeconds
+    )
   }
 
   if (params.section === "bestSellers") {
-    return fetchLiveProductList("/products/best-sellers", query, revalidateSeconds)
+    return fetchLiveProductList(
+      "/products/best-sellers",
+      query,
+      revalidateSeconds
+    )
   }
 
   return fetchLiveProductList("/products", query, revalidateSeconds)
@@ -497,7 +505,11 @@ export async function getLatestProducts(): Promise<Product[]> {
 export async function getExclusiveDealProducts(): Promise<Product[]> {
   if (!isMockMode()) {
     return (
-      await fetchLiveProductList("/products/exclusive-deals", { per_page: 6 }, 60)
+      await fetchLiveProductList(
+        "/products/exclusive-deals",
+        { per_page: 6 },
+        60
+      )
     ).slice(0, 6)
   }
   return [...topDeals].slice(0, 6)

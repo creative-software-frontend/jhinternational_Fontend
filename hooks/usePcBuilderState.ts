@@ -22,9 +22,7 @@ function subscribePc(callback: () => void) {
   }
 }
 
-export function parseBuilderBuild(
-  json: string
-): Record<string, PcProduct> {
+export function parseBuilderBuild(json: string): Record<string, PcProduct> {
   try {
     const parsed = JSON.parse(json)
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {

@@ -288,7 +288,9 @@ function CheckboxSection({
             {visible.map((option) => {
               const checked = selected.includes(option.value)
               const disabled =
-                typeof option.count === "number" && option.count === 0 && !checked
+                typeof option.count === "number" &&
+                option.count === 0 &&
+                !checked
 
               return (
                 <label

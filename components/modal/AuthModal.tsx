@@ -2,12 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import {
-  FaShieldAlt,
-  FaShippingFast,
-  FaHeadset,
-  FaCheck,
-} from "react-icons/fa"
+import { FaShieldAlt, FaShippingFast, FaHeadset, FaCheck } from "react-icons/fa"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -131,7 +126,9 @@ export default function AuthModal() {
 
     const normalized = normalizeBdPhone(phone)
     if (!normalized) {
-      setError("Please enter a valid 11-digit Bangladesh mobile number (e.g. 017XXXXXXXX).")
+      setError(
+        "Please enter a valid 11-digit Bangladesh mobile number (e.g. 017XXXXXXXX)."
+      )
       return
     }
 
@@ -193,20 +190,26 @@ export default function AuthModal() {
 
     setIsVerifyingOtp(true)
     try {
-      const result = await verifyOtp({ phone: normalizedPhone, otp: trimmedOtp })
+      const result = await verifyOtp({
+        phone: normalizedPhone,
+        otp: trimmedOtp,
+      })
       if (!result.user.name.trim()) {
         login(result.user, result.accessToken, { keepModalOpen: true })
         setName("")
         setOtp("")
         setStep("name")
-        setInfo("Phone verified. Add your name to complete your profile (optional).")
+        setInfo(
+          "Phone verified. Add your name to complete your profile (optional)."
+        )
       } else {
         login(result.user, result.accessToken)
         resetState()
         toast.success("Signed in successfully.")
       }
     } catch (err) {
-      const fieldError = getFieldError(err, "otp") ?? getFieldError(err, "phone")
+      const fieldError =
+        getFieldError(err, "otp") ?? getFieldError(err, "phone")
       setError(
         fieldError ??
           getErrorMessage(err, "Could not verify OTP. Please try again.")
@@ -246,7 +249,12 @@ export default function AuthModal() {
         setError("Session expired. Please sign in again.")
         return
       }
-      setError(getErrorMessage(err, "Could not update your name. Please try again or skip for now."))
+      setError(
+        getErrorMessage(
+          err,
+          "Could not update your name. Please try again or skip for now."
+        )
+      )
     } finally {
       setIsSavingName(false)
     }
@@ -331,9 +339,13 @@ export default function AuthModal() {
           <div className="relative flex flex-col justify-between bg-background p-6 sm:p-8 lg:p-10">
             <div className="mb-6 pt-4 md:pt-0">
               <p className="text-xs font-medium tracking-wide text-primary">
-                {step === "name" ? "Step 3 of 3" : step === "otp" ? "Step 2 of 2" : "Step 1 of 2"}
+                {step === "name"
+                  ? "Step 3 of 3"
+                  : step === "otp"
+                    ? "Step 2 of 2"
+                    : "Step 1 of 2"}
               </p>
-              <h3 className="mt-2 font-heading text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              <h3 className="font-heading mt-2 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                 {step === "name"
                   ? "Complete your profile"
                   : step === "otp"
@@ -385,17 +397,25 @@ export default function AuthModal() {
                     disabled={isSendingOtp}
                     required
                   />
-                  <p id="auth-phone-help" className="text-xs text-muted-foreground">
+                  <p
+                    id="auth-phone-help"
+                    className="text-xs text-muted-foreground"
+                  >
                     Bangladesh mobile number only. No password needed.
                   </p>
                 </div>
 
-                <Button type="submit" className="w-full" disabled={isSendingOtp}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={isSendingOtp}
+                >
                   {isSendingOtp ? "Sending OTP..." : "Send OTP"}
                 </Button>
 
                 <p className="text-xs text-muted-foreground">
-                  Sign in uses phone OTP. Email/password sign-in is not available yet.
+                  Sign in uses phone OTP. Email/password sign-in is not
+                  available yet.
                 </p>
               </form>
             ) : null}
@@ -430,25 +450,36 @@ export default function AuthModal() {
                     autoComplete="one-time-code"
                     placeholder="Enter OTP"
                     value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                    onChange={(e) =>
+                      setOtp(e.target.value.replace(/\D/g, "").slice(0, 8))
+                    }
                     aria-invalid={Boolean(error)}
                     aria-describedby="auth-otp-help"
                     disabled={isVerifyingOtp}
                     maxLength={8}
                     required
                   />
-                  <p id="auth-otp-help" className="text-xs text-muted-foreground">
+                  <p
+                    id="auth-otp-help"
+                    className="text-xs text-muted-foreground"
+                  >
                     Enter the 4–8 digit code from your SMS.
                   </p>
                 </div>
 
-                <Button type="submit" className="w-full" disabled={isVerifyingOtp}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={isVerifyingOtp}
+                >
                   {isVerifyingOtp ? "Verifying..." : "Verify & Sign In"}
                 </Button>
 
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-xs text-muted-foreground">
-                    {cooldown > 0 ? `Resend available in ${cooldown}s` : "Didn’t get the code?"}
+                    {cooldown > 0
+                      ? `Resend available in ${cooldown}s`
+                      : "Didn’t get the code?"}
                   </p>
                   <Button
                     type="button"
@@ -482,7 +513,11 @@ export default function AuthModal() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full" disabled={isSavingName}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={isSavingName}
+                >
                   {isSavingName ? "Saving..." : "Save & Continue"}
                 </Button>
 

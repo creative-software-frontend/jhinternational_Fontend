@@ -20,7 +20,9 @@ export interface BlogQueryParams {
   page?: number
 }
 
-function normalizeStaticCategory(value: string | undefined): string | undefined {
+function normalizeStaticCategory(
+  value: string | undefined
+): string | undefined {
   const normalized = value?.trim()
   if (!normalized) return undefined
   if (normalized.toLowerCase() === "all posts") return undefined
@@ -109,7 +111,8 @@ export async function getBlogs(
         value.toLowerCase().includes(normalizedQuery)
       )
     const matchesFeatured =
-      typeof params.featured !== "boolean" || Boolean(post.featured) === params.featured
+      typeof params.featured !== "boolean" ||
+      Boolean(post.featured) === params.featured
     return matchesCategory && matchesQuery && matchesFeatured
   })
 
@@ -117,7 +120,8 @@ export async function getBlogs(
     result = [...result].reverse()
   }
 
-  const perPage = params.per_page && params.per_page > 0 ? params.per_page : result.length
+  const perPage =
+    params.per_page && params.per_page > 0 ? params.per_page : result.length
   const page = params.page && params.page > 0 ? params.page : 1
   const start = (page - 1) * perPage
   return result.slice(start, start + perPage)

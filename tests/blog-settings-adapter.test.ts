@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { adaptLiveBlog, type LiveBlogDto } from "@/lib/api/adapters/blog.adapter"
+import {
+  adaptLiveBlog,
+  type LiveBlogDto,
+} from "@/lib/api/adapters/blog.adapter"
 import {
   adaptSocialLinks,
   getDefaultCompanySettings,
@@ -20,7 +23,8 @@ describe("adaptLiveBlog", () => {
       title: "Build Guide",
       slug: "build-guide",
       excerpt: "Short excerpt",
-      content: "<h2>Hello</h2><p>World <strong>content</strong>.</p><script>alert(1)</script>",
+      content:
+        "<h2>Hello</h2><p>World <strong>content</strong>.</p><script>alert(1)</script>",
       image: null,
       is_featured: true,
       badge: "Featured Article",
@@ -29,7 +33,11 @@ describe("adaptLiveBlog", () => {
       read_time: "6 min read",
       published_at: "2026-10-18T10:00:00+06:00",
       published_date: "October 18, 2026",
-      category: { id: 1, name: "PC Building Guides", slug: "pc-building-guides" },
+      category: {
+        id: 1,
+        name: "PC Building Guides",
+        slug: "pc-building-guides",
+      },
       related_products: [
         {
           id: 5,
@@ -56,7 +64,11 @@ describe("adaptLiveBlog", () => {
         author_name: "Team",
         read_time: "3 min read",
         published_date: "October 10, 2026",
-        category: { id: 1, name: "PC Building Guides", slug: "pc-building-guides" },
+        category: {
+          id: 1,
+          name: "PC Building Guides",
+          slug: "pc-building-guides",
+        },
       },
     ]
 
@@ -76,7 +88,9 @@ describe("adaptLiveBlog", () => {
     expect(post.content).not.toContain("<script")
     expect(post.content).not.toContain("<p>")
     expect(post.content).not.toContain("<strong>")
-    expect(post.relatedProducts?.[0]?.title).toBe("Intel Core i7-14700K Processor")
+    expect(post.relatedProducts?.[0]?.title).toBe(
+      "Intel Core i7-14700K Processor"
+    )
     expect(post.related?.[0]?.slug).toBe("another-post")
   })
 
@@ -167,7 +181,9 @@ describe("mergeCompanySettings", () => {
     expect(merged.phones).toContain("01800000000")
     expect(merged.hotlineShort).toBe("01700000000")
     expect(merged.mapEmbedUrl).toBe(getDefaultCompanySettings().mapEmbedUrl)
-    expect(merged.mapEmbedUrl.startsWith("https://www.google.com/maps/embed")).toBe(true)
+    expect(
+      merged.mapEmbedUrl.startsWith("https://www.google.com/maps/embed")
+    ).toBe(true)
   })
 
   it("prefers live phones for store-facing settings and does not append stale default phones", () => {
@@ -265,9 +281,7 @@ describe("cache directives for settings, categories and brands", () => {
     const [{ getCompanySettings }] = await loadLiveApis()
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockImplementation(() =>
-        Promise.resolve(jsonResponse({ data: null }))
-      )
+      .mockImplementation(() => Promise.resolve(jsonResponse({ data: null })))
 
     await getCompanySettings()
     expect(fetchInit(fetchSpy, 0).next).toEqual({ revalidate: 300 })
@@ -282,9 +296,7 @@ describe("cache directives for settings, categories and brands", () => {
     const [, { getCategories }, { getBrands }] = await loadLiveApis()
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockImplementation(() =>
-        Promise.resolve(jsonResponse({ data: [] }))
-      )
+      .mockImplementation(() => Promise.resolve(jsonResponse({ data: [] })))
 
     await getCategories()
     expect(fetchInit(fetchSpy, 0).next).toEqual({ revalidate: 300 })
@@ -343,7 +355,11 @@ describe("adaptLiveCategory icon URLs", () => {
 
     expect(
       adaptLiveCategory(
-        makeCategoryDto({ icon: null, display_image: null, image: "/images/a.png" })
+        makeCategoryDto({
+          icon: null,
+          display_image: null,
+          image: "/images/a.png",
+        })
       )
     ).toMatchObject({ iconUrl: "/images/a.png", image: "/images/a.png" })
   })

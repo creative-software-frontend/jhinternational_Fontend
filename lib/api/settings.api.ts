@@ -87,7 +87,9 @@ const SOCIAL_KEY_ALIASES: Record<string, SocialPlatformKey> = {
 const DEFAULT_MAP_EMBED_URL =
   "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3538.312932169006!2d90.4096674751987!3d23.731253778683403!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3755b8f621647fcf%3A0x6bcbf4197983235!2sJh%20International!5e1!3m2!1sen!2sus!4v1795098212596!5m2!1sen!2sus"
 
-export function isSafeGoogleMapsEmbedUrl(value: string | null | undefined): boolean {
+export function isSafeGoogleMapsEmbedUrl(
+  value: string | null | undefined
+): boolean {
   if (typeof value !== "string") return false
   const trimmed = value.trim()
   return trimmed.startsWith("https://www.google.com/maps/embed")

@@ -22,9 +22,7 @@ function subscribeCc(callback: () => void) {
   }
 }
 
-export function parseCcBuilderBuild(
-  json: string
-): Record<string, CcProduct> {
+export function parseCcBuilderBuild(json: string): Record<string, CcProduct> {
   try {
     const parsed = JSON.parse(json)
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {

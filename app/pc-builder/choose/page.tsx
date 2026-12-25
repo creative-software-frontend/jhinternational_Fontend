@@ -1,4 +1,7 @@
-import { getBuilderCategories, getBuilderComponents } from "@/lib/api/builder.api"
+import {
+  getBuilderCategories,
+  getBuilderComponents,
+} from "@/lib/api/builder.api"
 import { getProductsByCategory } from "@/lib/api/product.api"
 import { PC_CATEGORIES } from "@/lib/data/Categories.data"
 import ChooseComponentClient from "./ChooseComponentClient"
@@ -12,7 +15,9 @@ export default async function ChooseComponentPage({
 }) {
   const params = await searchParams
   const category = params.cat || "processors"
-  const localMatch = PC_CATEGORIES.find((item) => item.id === category || item.slug === category)
+  const localMatch = PC_CATEGORIES.find(
+    (item) => item.id === category || item.slug === category
+  )
 
   let categoryName = localMatch?.name
   let productSlug = localMatch?.slug ?? category
@@ -28,7 +33,10 @@ export default async function ChooseComponentPage({
         productSlug = liveMatch.slug
       }
     } catch (error) {
-      console.warn("[pc-builder/choose] Failed to resolve live category; using URL slug.", error)
+      console.warn(
+        "[pc-builder/choose] Failed to resolve live category; using URL slug.",
+        error
+      )
     }
   }
 

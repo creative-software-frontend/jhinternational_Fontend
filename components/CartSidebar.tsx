@@ -187,7 +187,9 @@ export default function CartSidebar() {
                           type="button"
                           variant="ghost"
                           size="icon-xs"
-                          onClick={() => updateQuantity(item.id, -1, item.variantId)}
+                          onClick={() =>
+                            updateQuantity(item.id, -1, item.variantId)
+                          }
                           aria-label={`Decrease quantity of ${item.name}`}
                           className="rounded-none text-muted-foreground hover:text-foreground"
                         >
@@ -200,7 +202,9 @@ export default function CartSidebar() {
                           type="button"
                           variant="ghost"
                           size="icon-xs"
-                          onClick={() => updateQuantity(item.id, 1, item.variantId)}
+                          onClick={() =>
+                            updateQuantity(item.id, 1, item.variantId)
+                          }
                           aria-label={`Increase quantity of ${item.name}`}
                           className="rounded-none text-muted-foreground hover:text-foreground"
                         >
@@ -281,9 +285,7 @@ export default function CartSidebar() {
                 </div>
                 <div className="flex justify-between border-t border-border pt-1 text-sm font-extrabold text-foreground">
                   <span>Total</span>
-                  <span className="text-primary">
-                    {formatBdt(totalAmount)}
-                  </span>
+                  <span className="text-primary">{formatBdt(totalAmount)}</span>
                 </div>
               </div>
 

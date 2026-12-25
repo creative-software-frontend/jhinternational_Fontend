@@ -11,7 +11,9 @@ function extractData(payload: unknown): unknown {
   return payload
 }
 
-export async function getFilters(categorySlug?: string): Promise<FilterGroup[]> {
+export async function getFilters(
+  categorySlug?: string
+): Promise<FilterGroup[]> {
   if (isMockMode()) return getMockFiltersByCategory(categorySlug ?? "default")
 
   const response = await apiFetch<unknown>("/filters", {
@@ -20,6 +22,8 @@ export async function getFilters(categorySlug?: string): Promise<FilterGroup[]> 
   return adaptLiveFilters(extractData(response.data))
 }
 
-export async function getFiltersByCategory(categorySlug?: string): Promise<FilterGroup[]> {
+export async function getFiltersByCategory(
+  categorySlug?: string
+): Promise<FilterGroup[]> {
   return getFilters(categorySlug)
 }

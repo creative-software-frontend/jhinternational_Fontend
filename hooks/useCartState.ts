@@ -99,10 +99,7 @@ export default function useCartState() {
   const closeCart = () => setIsCartOpen(false)
   const toggleCart = () => setIsCartOpen(!isCartOpen)
 
-  const addToCart = (
-    product: Omit<CartItem, "quantity">,
-    quantity = 1
-  ) => {
+  const addToCart = (product: Omit<CartItem, "quantity">, quantity = 1) => {
     const safeQuantity = Number.isFinite(quantity)
       ? Math.max(1, Math.floor(quantity))
       : 1

@@ -10,14 +10,7 @@ export interface ProductFilterQuery {
   sort?: string
 }
 
-const CATEGORY_STOP_WORDS = new Set([
-  "and",
-  "by",
-  "for",
-  "of",
-  "the",
-  "with",
-])
+const CATEGORY_STOP_WORDS = new Set(["and", "by", "for", "of", "the", "with"])
 
 const AVAILABILITY_TO_STOCK: Record<string, StockStatus> = {
   in_stock: "inStock",
@@ -115,7 +108,10 @@ export function matchesAvailability(
     const trimmed = value.trim()
     if (!trimmed) return false
     const normalizedKey = trimmed.toLowerCase().replace(/[\s-]+/g, "_")
-    const status = AVAILABILITY_TO_STOCK[normalizedKey] ?? AVAILABILITY_TO_STOCK[trimmed] ?? trimmed
+    const status =
+      AVAILABILITY_TO_STOCK[normalizedKey] ??
+      AVAILABILITY_TO_STOCK[trimmed] ??
+      trimmed
     return status === product.stock
   })
 }

@@ -126,14 +126,18 @@ describe("requestOtp", () => {
     const { requestOtp } = await loadAuthApi(liveEnv())
     const fetchSpy = vi.spyOn(globalThis, "fetch")
 
-    fetchSpy.mockResolvedValueOnce(jsonResponse({ message: "The phone field format is invalid." }, 422))
+    fetchSpy.mockResolvedValueOnce(
+      jsonResponse({ message: "The phone field format is invalid." }, 422)
+    )
     await expect(requestOtp("01712345678")).rejects.toMatchObject({
       name: "ApiError",
       status: 422,
       message: "The phone field format is invalid.",
     })
 
-    fetchSpy.mockResolvedValueOnce(jsonResponse({ message: "Too many requests" }, 429))
+    fetchSpy.mockResolvedValueOnce(
+      jsonResponse({ message: "Too many requests" }, 429)
+    )
     await expect(requestOtp("01712345678")).rejects.toMatchObject({
       name: "ApiError",
       status: 429,
@@ -158,16 +162,24 @@ describe("verifyOtp", () => {
     const { verifyOtp } = await loadAuthApi(liveEnv())
     const fetchSpy = vi.spyOn(globalThis, "fetch")
 
-    await expect(verifyOtp({ phone: "bad", otp: "1234" })).rejects.toMatchObject({
+    await expect(
+      verifyOtp({ phone: "bad", otp: "1234" })
+    ).rejects.toMatchObject({
       status: 422,
     })
-    await expect(verifyOtp({ phone: "01712345678", otp: "12ab" })).rejects.toMatchObject({
+    await expect(
+      verifyOtp({ phone: "01712345678", otp: "12ab" })
+    ).rejects.toMatchObject({
       status: 422,
     })
-    await expect(verifyOtp({ phone: "01712345678", otp: "123" })).rejects.toMatchObject({
+    await expect(
+      verifyOtp({ phone: "01712345678", otp: "123" })
+    ).rejects.toMatchObject({
       status: 422,
     })
-    await expect(verifyOtp({ phone: "01712345678", otp: "123456789" })).rejects.toMatchObject({
+    await expect(
+      verifyOtp({ phone: "01712345678", otp: "123456789" })
+    ).rejects.toMatchObject({
       status: 422,
     })
     expect(fetchSpy).not.toHaveBeenCalled()
@@ -208,7 +220,9 @@ describe("verifyOtp", () => {
         user: { id: "u2", name: "", email: "u@example.com" },
       })
     )
-    await expect(verifyOtp({ phone: "01712345678", otp: "1234" })).resolves.toEqual({
+    await expect(
+      verifyOtp({ phone: "01712345678", otp: "1234" })
+    ).resolves.toEqual({
       accessToken: "jwt-2",
       user: { id: "u2", name: "", identifier: "u@example.com" },
     })
@@ -221,7 +235,9 @@ describe("verifyOtp", () => {
         },
       })
     )
-    await expect(verifyOtp({ phone: "01712345678", otp: "12345678" })).resolves.toEqual({
+    await expect(
+      verifyOtp({ phone: "01712345678", otp: "12345678" })
+    ).resolves.toEqual({
       accessToken: "jwt-3",
       user: { id: "3", name: "Name", identifier: "01712345678" },
     })
@@ -238,7 +254,9 @@ describe("verifyOtp", () => {
       })
     )
 
-    await expect(verifyOtp({ phone: "+8801712345678", otp: "9999" })).resolves.toEqual({
+    await expect(
+      verifyOtp({ phone: "+8801712345678", otp: "9999" })
+    ).resolves.toEqual({
       accessToken: "jwt-4",
       user: { id: "4", name: "", identifier: "01712345678" },
     })
@@ -250,7 +268,9 @@ describe("verifyOtp", () => {
       jsonResponse({ data: { user: { id: 1, name: "A" } } })
     )
 
-    await expect(verifyOtp({ phone: "01712345678", otp: "1234" })).rejects.toMatchObject({
+    await expect(
+      verifyOtp({ phone: "01712345678", otp: "1234" })
+    ).rejects.toMatchObject({
       name: "ApiError",
       status: 500,
       message: "Authentication token missing from API response.",
@@ -261,12 +281,17 @@ describe("verifyOtp", () => {
     const { verifyOtp } = await loadAuthApi(liveEnv())
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       jsonResponse(
-        { message: "The otp field is required.", errors: { otp: ["The otp field is required."] } },
+        {
+          message: "The otp field is required.",
+          errors: { otp: ["The otp field is required."] },
+        },
         422
       )
     )
 
-    await expect(verifyOtp({ phone: "01712345678", otp: "1234" })).rejects.toMatchObject({
+    await expect(
+      verifyOtp({ phone: "01712345678", otp: "1234" })
+    ).rejects.toMatchObject({
       name: "ApiError",
       status: 422,
       message: "The otp field is required.",
@@ -277,7 +302,9 @@ describe("verifyOtp", () => {
     const { verifyOtp } = await loadAuthApi(mockEnv())
     const fetchSpy = vi.spyOn(globalThis, "fetch")
 
-    await expect(verifyOtp({ phone: "01712345678", otp: "1234" })).resolves.toEqual({
+    await expect(
+      verifyOtp({ phone: "01712345678", otp: "1234" })
+    ).resolves.toEqual({
       accessToken: "mock-otp-token",
       user: {
         id: "mock-user",
@@ -294,8 +321,12 @@ describe("updateProfileName", () => {
     const { updateProfileName } = await loadAuthApi(liveEnv())
     const fetchSpy = vi.spyOn(globalThis, "fetch")
 
-    await expect(updateProfileName("   ")).rejects.toMatchObject({ status: 422 })
-    await expect(updateProfileName("a".repeat(101))).rejects.toMatchObject({ status: 422 })
+    await expect(updateProfileName("   ")).rejects.toMatchObject({
+      status: 422,
+    })
+    await expect(updateProfileName("a".repeat(101))).rejects.toMatchObject({
+      status: 422,
+    })
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
@@ -334,7 +365,9 @@ describe("updateProfileName", () => {
     expect(JSON.parse(String(init.body))).toEqual({ name: "Rasel" })
 
     fetchSpy.mockResolvedValueOnce(
-      jsonResponse({ user: { id: "u8", name: "Rasel", identifier: "01712345678" } })
+      jsonResponse({
+        user: { id: "u8", name: "Rasel", identifier: "01712345678" },
+      })
     )
     await expect(updateProfileName("Rasel")).resolves.toEqual({
       id: "u8",

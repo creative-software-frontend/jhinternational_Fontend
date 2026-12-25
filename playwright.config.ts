@@ -3,16 +3,15 @@ import fs from "node:fs"
 
 const projectRoot = process.cwd()
 
-const webServer =
-  fs.existsSync(`${projectRoot}/.next`)
-    ? {
-        command: "npm run start",
-        port: 3000,
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
-        existingServerTimeout: 300_000,
-      }
-    : undefined
+const webServer = fs.existsSync(`${projectRoot}/.next`)
+  ? {
+      command: "npm run start",
+      port: 3000,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      existingServerTimeout: 300_000,
+    }
+  : undefined
 
 export default defineConfig({
   testDir: "./e2e",

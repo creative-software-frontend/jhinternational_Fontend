@@ -70,7 +70,9 @@ describe("queryProducts live category fetch", () => {
 
   it("rethrows network errors from the category endpoint", async () => {
     const { queryProducts } = await loadProductApi(liveEnv())
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("network down"))
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(
+      new TypeError("network down")
+    )
 
     await expect(
       queryProducts({ categorySlug: ["processors"] })
@@ -146,8 +148,11 @@ describe("queryProducts live collection routing", () => {
     expect(calledUrl).toContain("search=ssd")
     expect(calledUrl).toContain("brand=Samsung")
     expect(
-      ((fetchSpy.mock.calls[0]?.[1] ?? {}) as { next?: { revalidate?: number } })
-        .next
+      (
+        (fetchSpy.mock.calls[0]?.[1] ?? {}) as {
+          next?: { revalidate?: number }
+        }
+      ).next
     ).toEqual({ revalidate: 60 })
   })
 })
@@ -166,7 +171,9 @@ describe("live product API cache directives", () => {
     const api = await loadProductApi(liveEnv())
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockImplementation(() => Promise.resolve(jsonResponse({ data: [] }, 200)))
+      .mockImplementation(() =>
+        Promise.resolve(jsonResponse({ data: [] }, 200))
+      )
 
     await api.getLatestProducts()
     expect(fetchInit(fetchSpy, 0).next).toEqual({ revalidate: 60 })
@@ -238,10 +245,10 @@ describe("live product API cache directives", () => {
     expect(product?.slug).toBe("hp-m22f")
     expect(fetchInit(fetchSpy, 0).next).toEqual({ revalidate: 30 })
 
-    fetchSpy.mockResolvedValueOnce(
-      jsonResponse({ message: "Not Found" }, 404)
-    )
-    await expect(getProductBySlugOrId("missing-product")).resolves.toBeUndefined()
+    fetchSpy.mockResolvedValueOnce(jsonResponse({ message: "Not Found" }, 404))
+    await expect(
+      getProductBySlugOrId("missing-product")
+    ).resolves.toBeUndefined()
   })
 
   it("does not memoize across separate calls outside a React render", async () => {
@@ -289,7 +296,9 @@ describe("live product API cache directives", () => {
     const { searchProducts } = await loadProductApi(liveEnv())
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockImplementation(() => Promise.resolve(jsonResponse({ data: [] }, 200)))
+      .mockImplementation(() =>
+        Promise.resolve(jsonResponse({ data: [] }, 200))
+      )
 
     await searchProducts("intel")
     expect(fetchSpy).toHaveBeenCalledTimes(1)
@@ -312,8 +321,12 @@ describe("live product FAQs and reviews", () => {
     await expect(getProductFaqs("my-slug")).resolves.toEqual([
       { id: 1, question: "Q?", answer: "A." },
     ])
-    const init0 = (fetchSpy.mock.calls[0]?.[1] ?? {}) as RequestInit & { next?: { revalidate?: number } }
-    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain("/products/my-slug/faqs")
+    const init0 = (fetchSpy.mock.calls[0]?.[1] ?? {}) as RequestInit & {
+      next?: { revalidate?: number }
+    }
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain(
+      "/products/my-slug/faqs"
+    )
     expect(init0.next).toEqual({ revalidate: 30 })
 
     fetchSpy.mockResolvedValueOnce(jsonResponse({ message: "Not Found" }, 404))
@@ -322,8 +335,13 @@ describe("live product FAQs and reviews", () => {
 
   it("getProductFaqs rethrows 500", async () => {
     const { getProductFaqs } = await loadProductApi(liveEnv())
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ message: "Boom" }, 500))
-    await expect(getProductFaqs("x")).rejects.toMatchObject({ name: "ApiError", status: 500 })
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({ message: "Boom" }, 500)
+    )
+    await expect(getProductFaqs("x")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 500,
+    })
   })
 
   it("getProductReviews uses live endpoint with revalidate 30, page query, and 404 fallback", async () => {
@@ -334,7 +352,14 @@ describe("live product FAQs and reviews", () => {
       jsonResponse(
         {
           summary: { average: 5, count: 1, breakdown: [{ star: 5, total: 1 }] },
-          data: [{ name: "Test User", rating: 5, comment: "Nice", date: "2026-12-24" }],
+          data: [
+            {
+              name: "Test User",
+              rating: 5,
+              comment: "Nice",
+              date: "2026-12-24",
+            },
+          ],
           meta: { current_page: 1, last_page: 2 },
         },
         200
@@ -347,23 +372,38 @@ describe("live product FAQs and reviews", () => {
     expect(page1.reviews[0].author).toBe("Test User")
     expect(page1.lastPage).toBe(2)
 
-    const init0 = (fetchSpy.mock.calls[0]?.[1] ?? {}) as RequestInit & { next?: { revalidate?: number } }
-    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain("/products/my-slug/reviews")
+    const init0 = (fetchSpy.mock.calls[0]?.[1] ?? {}) as RequestInit & {
+      next?: { revalidate?: number }
+    }
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain(
+      "/products/my-slug/reviews"
+    )
     expect(String(fetchSpy.mock.calls[0]?.[0])).not.toContain("page=")
     expect(init0.next).toEqual({ revalidate: 30 })
 
-    fetchSpy.mockResolvedValueOnce(jsonResponse({ data: [], meta: { current_page: 2, last_page: 2 } }, 200))
+    fetchSpy.mockResolvedValueOnce(
+      jsonResponse({ data: [], meta: { current_page: 2, last_page: 2 } }, 200)
+    )
     await getProductReviews("my-slug", 2)
     expect(String(fetchSpy.mock.calls[1]?.[0])).toContain("page=2")
 
     fetchSpy.mockResolvedValueOnce(jsonResponse({ message: "Not Found" }, 404))
-    await expect(getProductReviews("missing")).resolves.toEqual({ reviews: [], currentPage: 1, lastPage: 1 })
+    await expect(getProductReviews("missing")).resolves.toEqual({
+      reviews: [],
+      currentPage: 1,
+      lastPage: 1,
+    })
   })
 
   it("getProductReviews rethrows 500", async () => {
     const { getProductReviews } = await loadProductApi(liveEnv())
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ message: "Boom" }, 500))
-    await expect(getProductReviews("x")).rejects.toMatchObject({ name: "ApiError", status: 500 })
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({ message: "Boom" }, 500)
+    )
+    await expect(getProductReviews("x")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 500,
+    })
   })
 
   it("returns mock FAQ/review data in mock mode", async () => {
@@ -371,12 +411,15 @@ describe("live product FAQs and reviews", () => {
     vi.stubEnv("NODE_ENV", "development")
     vi.stubEnv("NEXT_PUBLIC_DATA_MODE", "mock")
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", undefined)
-    const { getProductFaqs, getProductReviews } = await import("@/lib/api/product.api")
+    const { getProductFaqs, getProductReviews } =
+      await import("@/lib/api/product.api")
 
     const faqs = await getProductFaqs("hp-15s-fq5786tu-core-i3-12th-gen-laptop")
     expect(Array.isArray(faqs)).toBe(true)
 
-    const reviews = await getProductReviews("hp-15s-fq5786tu-core-i3-12th-gen-laptop")
+    const reviews = await getProductReviews(
+      "hp-15s-fq5786tu-core-i3-12th-gen-laptop"
+    )
     expect(reviews.currentPage).toBe(1)
     expect(Array.isArray(reviews.reviews)).toBe(true)
   })
@@ -403,8 +446,12 @@ describe("submitProductFaq / submitProductReview", () => {
   })
 
   it("posts FAQ with auth header, no-store, and trimmed payload", async () => {
-    const localStorage = { getItem: () => "test-token", setItem: () => undefined, removeItem: () => undefined };
-    vi.stubGlobal("window", { localStorage });
+    const localStorage = {
+      getItem: () => "test-token",
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    }
+    vi.stubGlobal("window", { localStorage })
     const { submitProductFaq } = await loadProductApi(liveEnv())
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
@@ -424,14 +471,21 @@ describe("submitProductFaq / submitProductReview", () => {
   })
 
   it("posts review with auth header, no-store, and payload", async () => {
-    const localStorage = { getItem: () => "test-token", setItem: () => undefined, removeItem: () => undefined };
-    vi.stubGlobal("window", { localStorage });
+    const localStorage = {
+      getItem: () => "test-token",
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    }
+    vi.stubGlobal("window", { localStorage })
     const { submitProductReview } = await loadProductApi(liveEnv())
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(jsonResponse({ message: "Thanks" }, 200))
 
-    const res = await submitProductReview("my-slug", { rating: 5, comment: "  Great product  " })
+    const res = await submitProductReview("my-slug", {
+      rating: 5,
+      comment: "  Great product  ",
+    })
     expect(res.message).toBe("Thanks")
 
     const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
@@ -440,21 +494,33 @@ describe("submitProductFaq / submitProductReview", () => {
     expect(init.cache).toBe("no-store")
     const headers = new Headers(init.headers)
     expect(headers.get("Authorization")).toBe("Bearer test-token")
-    expect(JSON.parse(String(init.body))).toEqual({ rating: 5, comment: "Great product" })
+    expect(JSON.parse(String(init.body))).toEqual({
+      rating: 5,
+      comment: "Great product",
+    })
   })
 
   it("propagates 422/403 API error messages", async () => {
-    const localStorage = { getItem: () => "test-token", setItem: () => undefined, removeItem: () => undefined };
-    vi.stubGlobal("window", { localStorage });
-    const { submitProductReview, submitProductFaq } = await loadProductApi(liveEnv())
+    const localStorage = {
+      getItem: () => "test-token",
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    }
+    vi.stubGlobal("window", { localStorage })
+    const { submitProductReview, submitProductFaq } =
+      await loadProductApi(liveEnv())
     const fetchSpy = vi.spyOn(globalThis, "fetch")
 
-    fetchSpy.mockResolvedValueOnce(jsonResponse({ message: "Not eligible" }, 403))
+    fetchSpy.mockResolvedValueOnce(
+      jsonResponse({ message: "Not eligible" }, 403)
+    )
     await expect(
       submitProductReview("slug", { rating: 5, comment: "Hi" })
     ).rejects.toMatchObject({ status: 403, message: "Not eligible" })
 
-    fetchSpy.mockResolvedValueOnce(jsonResponse({ message: "Invalid question" }, 422))
+    fetchSpy.mockResolvedValueOnce(
+      jsonResponse({ message: "Invalid question" }, 422)
+    )
     await expect(submitProductFaq("slug", "ok")).rejects.toMatchObject({
       status: 422,
       message: "Invalid question",
@@ -462,8 +528,11 @@ describe("submitProductFaq / submitProductReview", () => {
   })
 
   it("validates inputs locally", async () => {
-    const { submitProductFaq, submitProductReview } = await loadProductApi(liveEnv())
-    await expect(submitProductFaq("slug", "   ")).rejects.toMatchObject({ status: 422 })
+    const { submitProductFaq, submitProductReview } =
+      await loadProductApi(liveEnv())
+    await expect(submitProductFaq("slug", "   ")).rejects.toMatchObject({
+      status: 422,
+    })
     await expect(
       submitProductReview("slug", { rating: 6, comment: "x" })
     ).rejects.toMatchObject({ status: 422 })
@@ -477,12 +546,15 @@ describe("submitProductFaq / submitProductReview", () => {
     vi.stubEnv("NODE_ENV", "development")
     vi.stubEnv("NEXT_PUBLIC_DATA_MODE", "mock")
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", undefined)
-    const { submitProductFaq, submitProductReview } = await import("@/lib/api/product.api")
+    const { submitProductFaq, submitProductReview } =
+      await import("@/lib/api/product.api")
 
     await expect(submitProductFaq("slug", "Q?")).resolves.toMatchObject({
       message: expect.stringMatching(/submitted/i),
     })
-    await expect(submitProductReview("slug", { rating: 5, comment: "ok" })).resolves.toMatchObject({
+    await expect(
+      submitProductReview("slug", { rating: 5, comment: "ok" })
+    ).resolves.toMatchObject({
       message: expect.stringMatching(/approval/i),
     })
   })

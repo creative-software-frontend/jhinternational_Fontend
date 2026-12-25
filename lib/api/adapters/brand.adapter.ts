@@ -21,12 +21,14 @@ export function adaptLiveBrand(raw: LiveBrandDto): Brand {
     id: String(raw.id),
     name: name || slug,
     slug,
-    logo: typeof raw.image === "string" && raw.image.trim() ? raw.image : undefined,
+    logo:
+      typeof raw.image === "string" && raw.image.trim() ? raw.image : undefined,
     bannerImage:
       typeof raw.banner_image === "string" && raw.banner_image.trim()
         ? raw.banner_image
         : undefined,
-    productCount: typeof raw.products_count === "number" ? raw.products_count : 0,
+    productCount:
+      typeof raw.products_count === "number" ? raw.products_count : 0,
     // The public brands endpoint currently has no category field; keep a safe label.
     category: "Brand",
   }
@@ -37,7 +39,9 @@ export function adaptLiveBrandList(items: unknown): Brand[] {
   return items
     .filter(
       (item): item is LiveBrandDto =>
-        isRecord(item) && typeof item.name === "string" && typeof item.slug === "string"
+        isRecord(item) &&
+        typeof item.name === "string" &&
+        typeof item.slug === "string"
     )
     .map(adaptLiveBrand)
 }

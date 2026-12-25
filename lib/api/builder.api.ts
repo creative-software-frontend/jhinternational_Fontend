@@ -119,13 +119,19 @@ export async function getBuilderComponents(
     }
     return adaptLiveProductList(items)
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 422)) {
+    if (
+      error instanceof ApiError &&
+      (error.status === 404 || error.status === 422)
+    ) {
       console.warn(
         `[builder] /builders/${type}/components ${error.status} on live API; caller should use category product fallback.`
       )
       return []
     }
-    console.warn(`[builder] /builders/${type}/components failed; caller should use category product fallback.`, error)
+    console.warn(
+      `[builder] /builders/${type}/components failed; caller should use category product fallback.`,
+      error
+    )
     return []
   }
 }
@@ -156,11 +162,12 @@ export async function checkPcCompatibility(
 
   // Per stellar-api-docs.md this endpoint returns the result object directly
   // (no { success, data } wrapper), but be defensive in case backend wraps it.
-  const payload = isRecord(response.data) && "compatible" in response.data
-    ? response.data
-    : isRecord(response) && "compatible" in response
-      ? response
-      : null
+  const payload =
+    isRecord(response.data) && "compatible" in response.data
+      ? response.data
+      : isRecord(response) && "compatible" in response
+        ? response
+        : null
 
   if (!payload) {
     return {
@@ -176,7 +183,10 @@ export async function checkPcCompatibility(
   const warnings = toStringArray(payload.warnings)
 
   return {
-    compatible: typeof payload.compatible === "boolean" ? payload.compatible : errors.length === 0,
+    compatible:
+      typeof payload.compatible === "boolean"
+        ? payload.compatible
+        : errors.length === 0,
     errors,
     warnings,
     estimated_watt: toNumber(payload.estimated_watt, 0),

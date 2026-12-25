@@ -1986,7 +1986,7 @@ const rawProducts: RawProduct[] = [
     title: "Hikvision 4MP PoE IP Camera with 30m IR Night Vision",
     category: "CC Camera",
     specs: [
-      "4MP (2560x1440) 1/3\" Progressive Scan CMOS",
+      '4MP (2560x1440) 1/3" Progressive Scan CMOS',
       "2.8mm fixed lens, 30m IR range",
       "IP67 weatherproof, PoE support",
       "H.265+ compression, motion detection",

@@ -167,7 +167,13 @@ export function adaptLiveBlogCategoryList(items: unknown): BlogCategory[] {
 }
 
 export function adaptLiveBlog(
-  raw: LiveBlogDto | (Record<string, unknown> & { id: unknown; slug: unknown; title: unknown }),
+  raw:
+    | LiveBlogDto
+    | (Record<string, unknown> & {
+        id: unknown
+        slug: unknown
+        title: unknown
+      }),
   rootRelatedBlogs?: unknown
 ): BlogPost {
   const dto = raw as LiveBlogDto
@@ -203,7 +209,9 @@ export function adaptLiveBlog(
     ...(content ? { content } : {}),
     ...(contentRaw ? { contentHtml: contentRaw } : {}),
     ...(related && related.length > 0 ? { related } : {}),
-    ...(relatedProducts && relatedProducts.length > 0 ? { relatedProducts } : {}),
+    ...(relatedProducts && relatedProducts.length > 0
+      ? { relatedProducts }
+      : {}),
   }
 }
 

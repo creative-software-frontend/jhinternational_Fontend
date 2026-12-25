@@ -50,7 +50,10 @@ function asTrimmedString(value: unknown): string | null {
   return trimmed ? trimmed : null
 }
 
-function pickString(record: Record<string, unknown> | null, keys: string[]): string | null {
+function pickString(
+  record: Record<string, unknown> | null,
+  keys: string[]
+): string | null {
   if (!record) return null
   for (const key of keys) {
     const value = asTrimmedString(record[key])
@@ -59,7 +62,10 @@ function pickString(record: Record<string, unknown> | null, keys: string[]): str
   return null
 }
 
-function pickNumber(record: Record<string, unknown> | null, keys: string[]): number | null {
+function pickNumber(
+  record: Record<string, unknown> | null,
+  keys: string[]
+): number | null {
   if (!record) return null
   for (const key of keys) {
     const value = record[key]
@@ -79,8 +85,10 @@ function normalizeExpiresInSeconds(value: number | null): number {
 
 function getFieldErrorMessage(error: ApiError, field: string): string | null {
   const fieldError = error.errors?.[field]?.[0]
-  if (typeof fieldError === "string" && fieldError.trim()) return fieldError.trim()
-  if (typeof error.message === "string" && error.message.trim()) return error.message.trim()
+  if (typeof fieldError === "string" && fieldError.trim())
+    return fieldError.trim()
+  if (typeof error.message === "string" && error.message.trim())
+    return error.message.trim()
   return null
 }
 
@@ -117,7 +125,10 @@ function requireValidOtp(otp: string): string {
   return trimmed
 }
 
-function extractAuthUser(value: unknown, fallbackIdentifier: string): AuthUser | null {
+function extractAuthUser(
+  value: unknown,
+  fallbackIdentifier: string
+): AuthUser | null {
   const record = isRecord(value) ? value : null
   if (!record) return null
 
@@ -155,7 +166,10 @@ function extractAuthUser(value: unknown, fallbackIdentifier: string): AuthUser |
   }
 }
 
-function extractAccessToken(root: Record<string, unknown> | null, data: Record<string, unknown> | null): string | null {
+function extractAccessToken(
+  root: Record<string, unknown> | null,
+  data: Record<string, unknown> | null
+): string | null {
   return (
     pickString(data, ["access_token", "accessToken", "token"]) ??
     pickString(root, ["access_token", "accessToken", "token"])
@@ -185,8 +199,18 @@ export async function requestOtp(phone: string): Promise<RequestOtpResponse> {
   const root = isRecord(response) ? response : null
   const data = isRecord(root?.data) ? root.data : null
   const expiresInSeconds = normalizeExpiresInSeconds(
-    pickNumber(data, ["expires_in_seconds", "expiresInSeconds", "expires_in", "expiresIn"]) ??
-      pickNumber(root, ["expires_in_seconds", "expiresInSeconds", "expires_in", "expiresIn"])
+    pickNumber(data, [
+      "expires_in_seconds",
+      "expiresInSeconds",
+      "expires_in",
+      "expiresIn",
+    ]) ??
+      pickNumber(root, [
+        "expires_in_seconds",
+        "expiresInSeconds",
+        "expires_in",
+        "expiresIn",
+      ])
   )
   const message =
     pickString(data, ["message"]) ??
@@ -246,8 +270,7 @@ export async function verifyOtp(
     throw new ApiError(500, "Authentication token missing from API response.")
   }
 
-  const user =
-    extractAuthUser(data, normalized) ??
+  const user = extractAuthUser(data, normalized) ??
     extractAuthUser(root, normalized) ?? {
       id: normalized,
       name: "",
@@ -282,7 +305,9 @@ export async function getMe(): Promise<AuthUser | null> {
  * Updates the authenticated user's display name.
  * Mock mode returns `null` (caller updates local state) to keep local auth flow clean.
  */
-export async function updateProfileName(name: string): Promise<AuthUser | null> {
+export async function updateProfileName(
+  name: string
+): Promise<AuthUser | null> {
   const trimmed = name.trim()
   if (!trimmed) {
     throw new ApiError(422, "Please enter your full name.")

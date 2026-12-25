@@ -103,10 +103,12 @@ describe("adaptLiveJobList", () => {
   it("derives an index-based id only for titled items without id/slug", async () => {
     const { adaptLiveJobList } = await loadJobApi(LIVE_ENV)
 
-    expect(adaptLiveJobList([{ title: "First" }, { title: "Second" }])).toEqual([
-      { id: "0", title: "First" },
-      { id: "1", title: "Second" },
-    ])
+    expect(adaptLiveJobList([{ title: "First" }, { title: "Second" }])).toEqual(
+      [
+        { id: "0", title: "First" },
+        { id: "1", title: "Second" },
+      ]
+    )
   })
 })
 

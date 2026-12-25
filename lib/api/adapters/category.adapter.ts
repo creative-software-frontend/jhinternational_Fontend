@@ -157,9 +157,7 @@ function adaptMegamenuNode(
   const nextPath = [...path, slug]
   const pathKey = nextPath.join("/")
   const name =
-    typeof node.name === "string" && node.name.trim()
-      ? node.name.trim()
-      : slug
+    typeof node.name === "string" && node.name.trim() ? node.name.trim() : slug
 
   const nested = Array.isArray(node.children)
     ? node.children

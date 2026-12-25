@@ -1,4 +1,7 @@
-import { categories as staticCategories, type Category } from "@/lib/data/Categories.data"
+import {
+  categories as staticCategories,
+  type Category,
+} from "@/lib/data/Categories.data"
 import { ApiError, apiFetch, isMockMode } from "./client"
 import {
   adaptLiveCategory,
@@ -47,7 +50,9 @@ export async function getMegamenu(): Promise<Category[]> {
   return adaptMegamenu(extractCategoryItems(response.data))
 }
 
-export async function getCategoryBySlug(slug: string): Promise<Category | null> {
+export async function getCategoryBySlug(
+  slug: string
+): Promise<Category | null> {
   if (isMockMode()) {
     const lookup = slug.trim().toLowerCase()
     const find = (nodes: Category[]): Category | null => {
@@ -66,8 +71,14 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
       `/product-categories/${encodeURIComponent(slug)}`
     )
     const payload = response.data
-    if (payload && typeof payload === "object" && "slug" in (payload as Record<string, unknown>)) {
-      return adaptLiveCategory(payload as Parameters<typeof adaptLiveCategory>[0])
+    if (
+      payload &&
+      typeof payload === "object" &&
+      "slug" in (payload as Record<string, unknown>)
+    ) {
+      return adaptLiveCategory(
+        payload as Parameters<typeof adaptLiveCategory>[0]
+      )
     }
     return null
   } catch (error) {

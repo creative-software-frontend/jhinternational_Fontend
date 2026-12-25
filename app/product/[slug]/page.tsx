@@ -136,7 +136,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
     if (faqsResult.status === "fulfilled") {
       initialFaqs = faqsResult.value
     } else {
-      console.warn("[product] getProductFaqs() failed; falling back to product data.", faqsResult.reason)
+      console.warn(
+        "[product] getProductFaqs() failed; falling back to product data.",
+        faqsResult.reason
+      )
     }
 
     if (reviewsResult.status === "fulfilled") {

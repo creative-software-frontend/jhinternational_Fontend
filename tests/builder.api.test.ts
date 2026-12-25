@@ -97,7 +97,9 @@ describe("builder.api", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
-          data: [{ slug: "oren-valdez", name: "Oren Valdez", products_count: 1 }],
+          data: [
+            { slug: "oren-valdez", name: "Oren Valdez", products_count: 1 },
+          ],
         }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       )
@@ -127,7 +129,14 @@ describe("builder.api", () => {
       )
     )
 
-    const result = await builder.checkPcCompatibility([1, 2.5, 0, -1, Number.NaN, 42])
+    const result = await builder.checkPcCompatibility([
+      1,
+      2.5,
+      0,
+      -1,
+      Number.NaN,
+      42,
+    ])
 
     expect(fetchSpy).toHaveBeenCalledTimes(1)
     const init = fetchSpy.mock.calls[0]?.[1] as RequestInit
@@ -207,7 +216,14 @@ describe("builder state helpers", () => {
 
     const parsed = pcHook.parseBuilderBuild(
       JSON.stringify({
-        processors: { id: 1, title: "CPU", price: 100, image: "/x.png", spec: "s", wattage: 65 },
+        processors: {
+          id: 1,
+          title: "CPU",
+          price: 100,
+          image: "/x.png",
+          spec: "s",
+          wattage: 65,
+        },
       })
     )
     expect(parsed.processors?.title).toBe("CPU")

@@ -104,7 +104,9 @@ describe("validateCoupon (live mode)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [, options] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(options.method).toBe("POST")
-    expect(options.body).toBe(JSON.stringify({ code: "SAVE10", subtotal: 5000 }))
+    expect(options.body).toBe(
+      JSON.stringify({ code: "SAVE10", subtotal: 5000 })
+    )
     expect(result).toMatchObject({
       valid: true,
       code: "SAVE10",

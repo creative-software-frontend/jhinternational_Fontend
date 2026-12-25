@@ -3,8 +3,7 @@
 export default function MockModeBanner() {
   const isDev = process.env.NODE_ENV !== "production"
   const mock =
-    isDev &&
-    process.env.NEXT_PUBLIC_DATA_MODE?.trim().toLowerCase() === "mock"
+    isDev && process.env.NEXT_PUBLIC_DATA_MODE?.trim().toLowerCase() === "mock"
 
   if (!isDev || !mock) return null
 

@@ -1,4 +1,7 @@
-import { getBuilderCategories, getBuilderComponents } from "@/lib/api/builder.api"
+import {
+  getBuilderCategories,
+  getBuilderComponents,
+} from "@/lib/api/builder.api"
 import { getProductsByCategory } from "@/lib/api/product.api"
 import { CC_CATEGORIES } from "@/lib/data/Categories.data"
 import ChooseCcComponentClient from "./ChooseComponentClient"
@@ -12,7 +15,9 @@ export default async function ChooseCcComponentPage({
 }) {
   const params = await searchParams
   const category = params.cat || "cc-camera"
-  const localMatch = CC_CATEGORIES.find((item) => item.id === category || item.slug === category)
+  const localMatch = CC_CATEGORIES.find(
+    (item) => item.id === category || item.slug === category
+  )
 
   let categoryName = localMatch?.name
   let productSlug = localMatch?.slug ?? category
@@ -28,7 +33,10 @@ export default async function ChooseCcComponentPage({
         productSlug = liveMatch.slug
       }
     } catch (error) {
-      console.warn("[cc-builder/choose] Failed to resolve live category; using URL slug.", error)
+      console.warn(
+        "[cc-builder/choose] Failed to resolve live category; using URL slug.",
+        error
+      )
     }
   }
 

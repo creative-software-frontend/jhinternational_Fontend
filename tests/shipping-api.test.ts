@@ -55,7 +55,13 @@ describe("shipping API (live mode)", () => {
               fee: 120,
               base_fee: 120,
               free_delivery: false,
-              districts: ["Gazipur", "Savar", "Narayanganj", "Keraniganj", "Tongi"],
+              districts: [
+                "Gazipur",
+                "Savar",
+                "Narayanganj",
+                "Keraniganj",
+                "Tongi",
+              ],
               is_fallback: false,
             },
             {
@@ -188,13 +194,25 @@ describe("shipping helpers", () => {
     }
 
     expect(
-      calculateShippingFee({ method, subtotal: 2500, freeShippingThreshold: 3000 })
+      calculateShippingFee({
+        method,
+        subtotal: 2500,
+        freeShippingThreshold: 3000,
+      })
     ).toBe(80)
     expect(
-      calculateShippingFee({ method, subtotal: 3000, freeShippingThreshold: 3000 })
+      calculateShippingFee({
+        method,
+        subtotal: 3000,
+        freeShippingThreshold: 3000,
+      })
     ).toBe(0)
     expect(
-      calculateShippingFee({ method, subtotal: 3500, freeShippingThreshold: 3000 })
+      calculateShippingFee({
+        method,
+        subtotal: 3500,
+        freeShippingThreshold: 3000,
+      })
     ).toBe(0)
     expect(
       calculateShippingFee({
@@ -204,7 +222,11 @@ describe("shipping helpers", () => {
       })
     ).toBe(0)
     expect(
-      calculateShippingFee({ method: null, subtotal: 5000, freeShippingThreshold: 3000 })
+      calculateShippingFee({
+        method: null,
+        subtotal: 5000,
+        freeShippingThreshold: 3000,
+      })
     ).toBeNull()
   })
 })

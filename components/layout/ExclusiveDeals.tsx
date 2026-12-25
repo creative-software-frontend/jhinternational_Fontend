@@ -1,11 +1,7 @@
 import type { Product } from "@/lib/data/types"
 import HomeProductSection from "./HomeProductSection"
 
-export default function ExclusiveDeals({
-  products,
-}: {
-  products: Product[]
-}) {
+export default function ExclusiveDeals({ products }: { products: Product[] }) {
   return (
     <HomeProductSection
       title="Exclusive Deals"

@@ -61,9 +61,7 @@ export function formatStatusLabel(rawStatus: string): string {
     hold: "On Hold",
   }
   if (known[key]) return known[key]
-  return rawStatus
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase())
+  return rawStatus.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
 function buildTimelineSteps(rawStatus: string): TrackingStep[] {
@@ -201,7 +199,10 @@ export function adaptLiveOrder(raw: LiveOrderDto | OrderDetails): OrderDetails {
     paymentStatus: toStringOrEmpty(dto.payment_status) || undefined,
     courier,
     estimatedDelivery: "",
-    shippingAddress: [toStringOrEmpty(dto.delivery_address), toStringOrEmpty(dto.delivery_area)]
+    shippingAddress: [
+      toStringOrEmpty(dto.delivery_address),
+      toStringOrEmpty(dto.delivery_area),
+    ]
       .filter(Boolean)
       .join(", "),
     items,

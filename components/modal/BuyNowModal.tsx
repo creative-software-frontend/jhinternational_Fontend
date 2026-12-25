@@ -99,8 +99,8 @@ export default function BuyNowModal() {
         if (!open) handleClose()
       }}
     >
-      <DialogContent className="flex w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-x-hidden overflow-y-auto rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-lg">
-        <DialogHeader className="flex flex-row items-center justify-between space-y-0 border-b border-border bg-muted/40 px-6 pr-12 py-4">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col overflow-x-hidden overflow-y-auto rounded-2xl border border-border bg-card p-0 shadow-2xl sm:max-w-lg">
+        <DialogHeader className="flex flex-row items-center justify-between space-y-0 border-b border-border bg-muted/40 px-6 py-4 pr-12">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
               <FaShoppingBag className="text-xs" />
@@ -198,7 +198,10 @@ function BuyNowForm({
         setZones((prev) => ({
           freeShippingThreshold: null,
           methods: [],
-          cities: prev.cities.length > 0 ? prev.cities : FALLBACK_SHIPPING_ZONES.cities,
+          cities:
+            prev.cities.length > 0
+              ? prev.cities
+              : FALLBACK_SHIPPING_ZONES.cities,
           source: "live",
         }))
         setShippingState("error")
@@ -217,7 +220,8 @@ function BuyNowForm({
   const areaOptions = selectedCity?.areas ?? []
   const shouldShowAreaSelect = !isOtherCity && areaOptions.length > 0
   const hasFallbackMethod =
-    zones.methods.some((method) => method.isFallback) || shippingState === "error"
+    zones.methods.some((method) => method.isFallback) ||
+    shippingState === "error"
 
   const matchedMethod = resolveShippingMethodForCity(
     cityNameForMatch,
@@ -281,7 +285,9 @@ function BuyNowForm({
       return
     }
 
-    const cityLabel = isOtherCity ? trimmedCustomCity : (selectedCity?.name ?? "")
+    const cityLabel = isOtherCity
+      ? trimmedCustomCity
+      : (selectedCity?.name ?? "")
     const deliveryArea = `${cityLabel}, ${trimmedArea}`.trim()
     const payload: CreateOrderPayload = {
       customer_name: trimmedName,
@@ -320,7 +326,7 @@ function BuyNowForm({
           />
         </div>
         <div className="w-full min-w-0 grow">
-          <h4 className="font-heading line-clamp-2 break-words text-xs font-bold text-foreground">
+          <h4 className="font-heading line-clamp-2 text-xs font-bold break-words text-foreground">
             {product.name}
           </h4>
           {product.variantName ? (
@@ -449,7 +455,9 @@ function BuyNowForm({
                   type="text"
                   value={area}
                   onChange={(event) => setArea(event.target.value)}
-                  placeholder={cityId ? "Enter area/thana" : "Select city first"}
+                  placeholder={
+                    cityId ? "Enter area/thana" : "Select city first"
+                  }
                   disabled={!cityId}
                   className="h-9 text-xs"
                 />
@@ -522,7 +530,9 @@ function BuyNowForm({
           </p>
         )}
         <div className="flex w-full min-w-0 justify-between border-t border-border pt-1 text-sm font-extrabold text-foreground">
-          <span>{shippingFee === null ? "Total (excl. delivery)" : "Total Payable"}</span>
+          <span>
+            {shippingFee === null ? "Total (excl. delivery)" : "Total Payable"}
+          </span>
           <span className="text-primary">
             {formatBdt(shippingFee === null ? subtotal : totalPayable)}
           </span>
