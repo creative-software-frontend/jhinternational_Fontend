@@ -178,11 +178,19 @@ describe("adaptLiveReviewsResponse", () => {
       summary: {
         average: 5,
         count: 1,
-        breakdown: [{ star: 5, total: 1 }, { star: 3, total: 0 }],
+        breakdown: [
+          { star: 5, total: 1 },
+          { star: 3, total: 0 },
+        ],
       },
       data: [
         { name: "  ", rating: 5, comment: "Great", date: "2026-12-24", id: 9 },
-        { author: "Real Name", rating: 4.4, comment: "Ok", created_at: "2026-12-20" },
+        {
+          author: "Real Name",
+          rating: 4.4,
+          comment: "Ok",
+          created_at: "2026-12-20",
+        },
       ],
       meta: { current_page: 2, last_page: 4 },
     })
@@ -211,11 +219,14 @@ describe("adaptLiveReviewsResponse", () => {
     expect(page.reviews[1].author).toBe("Real Name")
     expect(page.reviews[1].rating).toBe(4)
     expect(page.reviews[1].date).toBe("2026-12-20")
-    expect(page.reviews[1].id).toMatch(/^review-2-/)
+    expect(page.reviews[1].id).toMatch(/^review-p2-2-/)
   })
 
   it("handles malformed inputs safely", () => {
-    const page = adaptLiveReviewsResponse({ data: [null, { rating: "bad" }, {}], meta: {} })
+    const page = adaptLiveReviewsResponse({
+      data: [null, { rating: "bad" }, {}],
+      meta: {},
+    })
     expect(page).toEqual({
       reviews: [],
       summary: undefined,
@@ -224,15 +235,23 @@ describe("adaptLiveReviewsResponse", () => {
     })
   })
 
-  it("dedupes missing ids deterministically", () => {
-    const page = adaptLiveReviewsResponse({
+  it("dedupes missing ids deterministically within a page and across pages", () => {
+    const page1 = adaptLiveReviewsResponse({
       data: [
         { name: "A", rating: 5, comment: "x", date: "" },
         { name: "A", rating: 4, comment: "y", date: "" },
       ],
+      meta: { current_page: 1, last_page: 2 },
     })
-    expect(page.reviews[0].id).not.toBe(page.reviews[1].id)
-    expect(page.reviews[0].id).toContain("review-1")
-    expect(page.reviews[1].id).toContain("review-2")
+    const page2 = adaptLiveReviewsResponse({
+      data: [{ name: "A", rating: 3, comment: "z", date: "" }],
+      meta: { current_page: 2, last_page: 2 },
+    })
+
+    expect(page1.reviews[0].id).not.toBe(page1.reviews[1].id)
+    expect(page1.reviews[0].id).toContain("review-p1-1-")
+    expect(page1.reviews[1].id).toContain("review-p1-2-")
+    expect(page2.reviews[0].id).toContain("review-p2-1-")
+    expect(page2.reviews[0].id).not.toBe(page1.reviews[0].id)
   })
 })

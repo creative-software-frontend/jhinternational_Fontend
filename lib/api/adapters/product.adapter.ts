@@ -154,9 +154,17 @@ function normalizeAvailabilityLabel(value: string): StockStatus | null {
   const t = value.trim().toLowerCase()
   if (!t) return null
   if (t === "in stock" || t === "instock" || t === "in_stock") return "inStock"
-  if (t === "out of stock" || t === "outofstock" || t === "out_of_stock") return "outOfStock"
-  if (t === "pre-order" || t === "pre order" || t === "preorder" || t === "pre_order") return "preOrder"
-  if (t === "upcoming" || t === "up_coming" || t === "up coming") return "upComing"
+  if (t === "out of stock" || t === "outofstock" || t === "out_of_stock")
+    return "outOfStock"
+  if (
+    t === "pre-order" ||
+    t === "pre order" ||
+    t === "preorder" ||
+    t === "pre_order"
+  )
+    return "preOrder"
+  if (t === "upcoming" || t === "up_coming" || t === "up coming")
+    return "upComing"
   return null
 }
 
@@ -208,10 +216,18 @@ export function stripHtmlToParagraphs(input: unknown): string {
 }
 
 function normalizeStock(raw: LiveProductDto): StockStatus {
-  if (raw.stock === "inStock" || raw.stock === "outOfStock" || raw.stock === "upComing" || raw.stock === "preOrder") {
+  if (
+    raw.stock === "inStock" ||
+    raw.stock === "outOfStock" ||
+    raw.stock === "upComing" ||
+    raw.stock === "preOrder"
+  ) {
     return raw.stock
   }
-  const availability = typeof raw.availability === "string" ? normalizeAvailabilityLabel(raw.availability) : null
+  const availability =
+    typeof raw.availability === "string"
+      ? normalizeAvailabilityLabel(raw.availability)
+      : null
   if (availability) return availability
   if (typeof raw.in_stock === "boolean") {
     return raw.in_stock ? "inStock" : "outOfStock"
@@ -241,8 +257,10 @@ function normalizeSections(raw: LiveProductDto): ProductSection[] {
   if (raw.is_best_seller) sections.push("bestSellers")
   const section = toStringOrEmpty(raw.section).toLowerCase()
   if (section === "featured") sections.push("featured")
-  if (section === "new" || section === "latest" || section === "newarrivals") sections.push("newArrivals")
-  if (section === "top" || section === "topdeals" || section === "exclusive") sections.push("topDeals")
+  if (section === "new" || section === "latest" || section === "newarrivals")
+    sections.push("newArrivals")
+  if (section === "top" || section === "topdeals" || section === "exclusive")
+    sections.push("topDeals")
   return Array.from(new Set(sections))
 }
 
@@ -251,13 +269,22 @@ function normalizeSpecList(raw: LiveProductDto): Product["specList"] {
     const cleaned = raw.specList
       .map((item) => {
         const name = toStringOrEmpty(item?.name)
-        const slug = toStringOrEmpty(item?.slug) || toStringOrEmpty(item?.name).toLowerCase().replace(/[^a-z0-9]+/g, "-")
+        const slug =
+          toStringOrEmpty(item?.slug) ||
+          toStringOrEmpty(item?.name)
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
         const value = item?.value
         if (!name || value === undefined || value === null) return null
         const normalizedValue = Array.isArray(value)
           ? value.map((v) => String(v).trim()).filter(Boolean)
           : String(value).trim()
-        if (Array.isArray(normalizedValue) ? normalizedValue.length === 0 : !normalizedValue) return null
+        if (
+          Array.isArray(normalizedValue)
+            ? normalizedValue.length === 0
+            : !normalizedValue
+        )
+          return null
         return {
           name,
           slug,
@@ -269,11 +296,17 @@ function normalizeSpecList(raw: LiveProductDto): Product["specList"] {
     return cleaned.length > 0 ? cleaned : undefined
   }
 
-  if (!Array.isArray(raw.spec_list) || raw.spec_list.length === 0) return undefined
+  if (!Array.isArray(raw.spec_list) || raw.spec_list.length === 0)
+    return undefined
   const cleaned = raw.spec_list
     .map((item) => {
       const name = toStringOrEmpty(item?.name)
-      const slug = toStringOrEmpty(item?.slug) || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+      const slug =
+        toStringOrEmpty(item?.slug) ||
+        name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
       const formatted = formatSpecValue(item?.value, item?.unit)
       if (!name || !formatted) return null
       const rawValue = item?.value
@@ -286,7 +319,10 @@ function normalizeSpecList(raw: LiveProductDto): Product["specList"] {
   return cleaned.length > 0 ? cleaned : undefined
 }
 
-function buildSpecs(raw: LiveProductDto, specList?: Product["specList"]): string[] {
+function buildSpecs(
+  raw: LiveProductDto,
+  specList?: Product["specList"]
+): string[] {
   if (Array.isArray(raw.specs)) {
     const cleaned = raw.specs.map((s) => String(s).trim()).filter(Boolean)
     if (cleaned.length > 0) return cleaned
@@ -327,7 +363,10 @@ function buildSpecs(raw: LiveProductDto, specList?: Product["specList"]): string
   return Array.from(new Set(specs)).slice(0, 8)
 }
 
-function buildSpecGroups(raw: LiveProductDto, specList?: Product["specList"]): ProductSpecGroup[] | undefined {
+function buildSpecGroups(
+  raw: LiveProductDto,
+  specList?: Product["specList"]
+): ProductSpecGroup[] | undefined {
   if (Array.isArray(raw.specGroups) && raw.specGroups.length > 0) {
     const cleaned = raw.specGroups
       .map((g) => ({
@@ -380,20 +419,37 @@ function buildSpecGroups(raw: LiveProductDto, specList?: Product["specList"]): P
   return groups.length > 0 ? groups : undefined
 }
 
-function normalizeVariants(raw: LiveProductDto, basePrice: number): Product["variants"] {
-  if (!Array.isArray(raw.variants) || raw.variants.length === 0) return undefined
+function normalizeVariants(
+  raw: LiveProductDto,
+  basePrice: number
+): Product["variants"] {
+  if (!Array.isArray(raw.variants) || raw.variants.length === 0)
+    return undefined
   const variants = raw.variants
     .map((v) => {
       const id = v?.id ?? v?.sku ?? ""
       if (id === "" || id === null || id === undefined) return null
-      const optionsSource = (isRecord(v?.options) ? v?.options : isRecord(v?.attributes) ? v?.attributes : {}) as Record<string, unknown>
+      const optionsSource = (
+        isRecord(v?.options)
+          ? v?.options
+          : isRecord(v?.attributes)
+            ? v?.attributes
+            : {}
+      ) as Record<string, unknown>
       const options: Record<string, string> = {}
       for (const [k, val] of Object.entries(optionsSource)) {
-        if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
+        if (
+          typeof val === "string" ||
+          typeof val === "number" ||
+          typeof val === "boolean"
+        ) {
           options[k] = String(val)
         }
       }
-      const name = toStringOrEmpty(v?.name) || Object.values(options).join(" / ") || `Variant ${String(id)}`
+      const name =
+        toStringOrEmpty(v?.name) ||
+        Object.values(options).join(" / ") ||
+        `Variant ${String(id)}`
       const price = toOptionalNumber(v?.price) ?? basePrice
       const stockQuantity = toOptionalNumber(v?.stock_quantity) ?? 0
       return {
@@ -427,7 +483,8 @@ export function adaptLiveProduct(raw: LiveProductDto | Product): Product {
       image: p.image || gallery[0] || "/images/icon.png",
       rating: typeof p.rating === "number" ? p.rating : 0,
       reviewsCount: typeof p.reviewsCount === "number" ? p.reviewsCount : 0,
-      claimedPercent: typeof p.claimedPercent === "number" ? p.claimedPercent : 0,
+      claimedPercent:
+        typeof p.claimedPercent === "number" ? p.claimedPercent : 0,
       discount: typeof p.discount === "number" ? p.discount : 0,
     }
   }
@@ -442,7 +499,10 @@ export function adaptLiveProduct(raw: LiveProductDto | Product): Product {
       ? Math.round(((compareAt - price) / compareAt) * 100)
       : 0)
 
-  const title = toStringOrEmpty(dto.title) || toStringOrEmpty(dto.name) || "Untitled Product"
+  const title =
+    toStringOrEmpty(dto.title) ||
+    toStringOrEmpty(dto.name) ||
+    "Untitled Product"
   const brand = nameFromValue(dto.brand) || "Unknown"
   const category = nameFromValue(dto.category) || "Uncategorized"
   const subcategory = nameFromValue(dto.subcategory) || undefined
@@ -473,7 +533,10 @@ export function adaptLiveProduct(raw: LiveProductDto | Product): Product {
     oldPrice: compareAt && compareAt > price ? compareAt : undefined,
     discount: Math.max(0, Math.round(discount)),
     rating: toOptionalNumber(dto.rating) ?? 0,
-    reviewsCount: toOptionalNumber(dto.reviews_count) ?? toOptionalNumber(dto.reviewsCount) ?? 0,
+    reviewsCount:
+      toOptionalNumber(dto.reviews_count) ??
+      toOptionalNumber(dto.reviewsCount) ??
+      0,
     stock,
     badge: toStringOrEmpty(dto.badge) || undefined,
     sections: normalizeSections(dto),
@@ -483,7 +546,9 @@ export function adaptLiveProduct(raw: LiveProductDto | Product): Product {
     total: toOptionalNumber(dto.total),
     save:
       toOptionalNumber(dto.save) ??
-      (compareAt && compareAt > price ? Math.round(compareAt - price) : undefined),
+      (compareAt && compareAt > price
+        ? Math.round(compareAt - price)
+        : undefined),
     sku: toStringOrEmpty(dto.sku) || undefined,
     model: toStringOrEmpty(dto.model) || undefined,
     warranty: toStringOrEmpty(dto.warranty) || undefined,
@@ -491,7 +556,9 @@ export function adaptLiveProduct(raw: LiveProductDto | Product): Product {
     description: description || undefined,
     specGroups,
     specList,
-    productType: toStringOrEmpty(dto.product_type) || (variants && variants.length > 0 ? "variant" : "single"),
+    productType:
+      toStringOrEmpty(dto.product_type) ||
+      (variants && variants.length > 0 ? "variant" : "single"),
     stockQuantity,
     variants,
     priceRange: toStringOrEmpty(dto.price_range) || undefined,
@@ -513,7 +580,12 @@ function toPositiveInt(value: unknown): number | undefined {
 }
 
 export function adaptLiveFaqList(raw: unknown): ProductFaq[] {
-  const source = isRecord(raw) && Array.isArray(raw.data) ? raw.data : Array.isArray(raw) ? raw : []
+  const source =
+    isRecord(raw) && Array.isArray(raw.data)
+      ? raw.data
+      : Array.isArray(raw)
+        ? raw
+        : []
   const faqs: ProductFaq[] = []
 
   for (const item of source) {
@@ -533,14 +605,20 @@ export function adaptLiveFaqList(raw: unknown): ProductFaq[] {
   return faqs
 }
 
-function normalizeBreakdown(raw: unknown, totalCount: number): ProductReviewBreakdownItem[] {
+function normalizeBreakdown(
+  raw: unknown,
+  totalCount: number
+): ProductReviewBreakdownItem[] {
   const byStar = new Map<number, number>()
   if (Array.isArray(raw)) {
     for (const item of raw) {
       if (!isRecord(item)) continue
       const star = Math.round(toNumber(item.star, NaN))
       if (star < 1 || star > 5) continue
-      const total = Math.max(0, Math.round(toNumber(item.total ?? item.count, 0)))
+      const total = Math.max(
+        0,
+        Math.round(toNumber(item.total ?? item.count, 0))
+      )
       byStar.set(star, total)
     }
   }
@@ -556,11 +634,16 @@ function normalizeBreakdown(raw: unknown, totalCount: number): ProductReviewBrea
   return breakdown
 }
 
-function normalizeReviewSummary(raw: unknown): ProductReviewSummary | undefined {
+function normalizeReviewSummary(
+  raw: unknown
+): ProductReviewSummary | undefined {
   if (!isRecord(raw)) return undefined
   const count = Math.max(0, Math.round(toNumber(raw.count, 0)))
   const averageRaw = toNumber(raw.average, 0)
-  const average = Math.min(5, Math.max(0, Number.isFinite(averageRaw) ? averageRaw : 0))
+  const average = Math.min(
+    5,
+    Math.max(0, Number.isFinite(averageRaw) ? averageRaw : 0)
+  )
   const breakdown = normalizeBreakdown(raw.breakdown, count)
   return { average, count, breakdown }
 }
@@ -572,9 +655,26 @@ function normalizeReviewDate(value: unknown): string {
   return dateStr
 }
 
-export function adaptLiveReviewsResponse(payload: unknown): ProductReviewsPage {
+export function adaptLiveReviewsResponse(
+  payload: unknown,
+  fallbackPage = 1
+): ProductReviewsPage {
   const root = isRecord(payload) ? payload : {}
-  const dataSource = Array.isArray(root.data) ? root.data : Array.isArray(payload) ? payload : []
+  const dataSource = Array.isArray(root.data)
+    ? root.data
+    : Array.isArray(payload)
+      ? payload
+      : []
+  const meta = isRecord(root.meta) ? root.meta : undefined
+  const safeFallbackPage =
+    Number.isFinite(fallbackPage) && fallbackPage > 0
+      ? Math.floor(fallbackPage)
+      : 1
+  const currentPage = Math.max(
+    1,
+    toPositiveInt(meta?.current_page) ?? safeFallbackPage
+  )
+  const lastPage = Math.max(currentPage, toPositiveInt(meta?.last_page) ?? 1)
 
   const reviews: ProductReview[] = []
   const usedIds = new Set<string>()
@@ -597,7 +697,12 @@ export function adaptLiveReviewsResponse(payload: unknown): ProductReviewsPage {
     } else if (typeof rawId === "number" && Number.isFinite(rawId)) {
       id = String(rawId)
     } else {
-      id = `review-${index + 1}-${author.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "customer"}`
+      id = `review-p${currentPage}-${index + 1}-${
+        author
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "customer"
+      }`
     }
 
     // Ensure deterministic uniqueness within the page.
@@ -613,9 +718,6 @@ export function adaptLiveReviewsResponse(payload: unknown): ProductReviewsPage {
   })
 
   const summary = normalizeReviewSummary(root.summary)
-  const meta = isRecord(root.meta) ? root.meta : undefined
-  const currentPage = Math.max(1, toPositiveInt(meta?.current_page) ?? 1)
-  const lastPage = Math.max(currentPage, toPositiveInt(meta?.last_page) ?? 1)
 
   return { reviews, summary, currentPage, lastPage }
 }

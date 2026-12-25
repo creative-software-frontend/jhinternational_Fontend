@@ -2,7 +2,13 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react"
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react"
 import { cn } from "cn"
 import {
   FaBolt,
@@ -40,7 +46,11 @@ import { SITE_CONFIG } from "@/lib/config/site.config"
 import { useAuth } from "@/context/AuthContext"
 import { useShop } from "@/context/ShopContext"
 import { ApiError } from "@/lib/api/client"
-import { getProductReviews, submitProductFaq, submitProductReview } from "@/lib/api/product.api"
+import {
+  getProductReviews,
+  submitProductFaq,
+  submitProductReview,
+} from "@/lib/api/product.api"
 import { formatBdt } from "@/lib/utils/format"
 import type {
   Product,
@@ -463,7 +473,11 @@ function FaqsPanel({
               </p>
             )}
             {successMessage && (
-              <p className="text-xs text-primary" role="status" aria-live="polite">
+              <p
+                className="text-xs text-primary"
+                role="status"
+                aria-live="polite"
+              >
                 {successMessage}
               </p>
             )}
@@ -591,7 +605,8 @@ function ReviewsPanel({
           </div>
           <RatingStars rating={displayRating} className="mt-1 justify-center" />
           <p className="mt-1 text-xs text-muted-foreground">
-            Based on {effectiveCount} {effectiveCount === 1 ? "review" : "reviews"}
+            Based on {effectiveCount}{" "}
+            {effectiveCount === 1 ? "review" : "reviews"}
           </p>
         </div>
 
@@ -635,7 +650,7 @@ function ReviewsPanel({
             No reviews yet
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Be the first to share your experience once reviews are enabled.
+            Be the first to share your experience with this product.
           </p>
         </div>
       ) : (
@@ -720,7 +735,11 @@ function ReviewsPanel({
               <span className="text-xs font-semibold text-foreground">
                 Your rating
               </span>
-              <div className="flex items-center gap-1" aria-label="Rating" role="group">
+              <div
+                className="flex items-center gap-1"
+                aria-label="Rating"
+                role="group"
+              >
                 {[1, 2, 3, 4, 5].map((star) => {
                   const selected = draftRating === star
                   const filled = star <= activeStar
@@ -781,7 +800,11 @@ function ReviewsPanel({
               </p>
             )}
             {submitSuccess && (
-              <p className="text-xs text-primary" role="status" aria-live="polite">
+              <p
+                className="text-xs text-primary"
+                role="status"
+                aria-live="polite"
+              >
                 {submitSuccess}
               </p>
             )}
