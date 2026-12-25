@@ -64,12 +64,12 @@ export function formatStatusLabel(rawStatus: string): string {
   return rawStatus.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-function buildTimelineSteps(rawStatus: string): TrackingStep[] {
+function buildTimelineSteps(rawStatus: string, orderDate = ""): TrackingStep[] {
   const status = rawStatus.trim().toLowerCase()
   const base: TrackingStep[] = [
     {
       title: "Order Placed",
-      date: "Pending",
+      date: orderDate || "Completed",
       completed: false,
       current: false,
       desc: "Order received.",
@@ -137,7 +137,7 @@ function buildTimelineSteps(rawStatus: string): TrackingStep[] {
     return [
       {
         title: "Order Placed",
-        date: "Pending",
+        date: orderDate || "Completed",
         completed: true,
         current: false,
         desc: "Order received.",
@@ -152,11 +152,27 @@ function buildTimelineSteps(rawStatus: string): TrackingStep[] {
     ]
   }
 
-  return base.map((step, i) => ({
-    ...step,
-    completed: i < idx,
-    current: i === idx,
-  }))
+  return base.map((step, i) => {
+    const isCurrent = i === idx
+    const isDeliveredCurrent = isCurrent && status === "delivered"
+    const completed = i < idx || isDeliveredCurrent
+
+    let date = "Pending"
+    if (i === 0) {
+      date = orderDate || "Completed"
+    } else if (completed) {
+      date = "Completed"
+    } else if (isCurrent) {
+      date = "In Progress"
+    }
+
+    return {
+      ...step,
+      date,
+      completed,
+      current: isCurrent,
+    }
+  })
 }
 
 export function adaptLiveOrder(raw: LiveOrderDto | OrderDetails): OrderDetails {
@@ -173,6 +189,7 @@ export function adaptLiveOrder(raw: LiveOrderDto | OrderDetails): OrderDetails {
   const rawStatus = toStringOrEmpty(dto.order_status) || "pending"
   const statusLabel =
     toStringOrEmpty(dto.order_status_label) || formatStatusLabel(rawStatus)
+  const orderDate = toStringOrEmpty(dto.order_date)
 
   const items = Array.isArray(dto.items)
     ? dto.items.map((item) => ({
@@ -185,14 +202,14 @@ export function adaptLiveOrder(raw: LiveOrderDto | OrderDetails): OrderDetails {
       }))
     : []
 
-  const steps = buildTimelineSteps(rawStatus)
+  const steps = buildTimelineSteps(rawStatus, orderDate)
   const courier = dto.tracking_code
     ? `Tracking: ${dto.tracking_code}`
     : "Awaiting courier assignment"
 
   const adapted: OrderDetails = {
     orderId: toStringOrEmpty(dto.order_number),
-    date: toStringOrEmpty(dto.order_date),
+    date: orderDate,
     status: statusLabel,
     rawStatus,
     statusLabel,
