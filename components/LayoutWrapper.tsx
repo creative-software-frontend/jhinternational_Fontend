@@ -35,7 +35,7 @@ export default function LayoutWrapper({
     <>
       <Header categories={categories} companySettings={companySettings} />
       <MockModeBanner />
-      <main className="min-h-screen pt-48">{children}</main>
+      <main className="min-h-screen pt-40">{children}</main>
       <Footer companySettings={companySettings} socialLinks={socialLinks} />
     </>
   )

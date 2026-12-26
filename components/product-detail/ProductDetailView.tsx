@@ -1503,26 +1503,22 @@ export default function ProductDetailView({
 
       <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
         <DialogContent
-          className="max-w-5xl gap-0 overflow-hidden rounded-2xl p-0"
+          className="w-[calc(100%-2rem)] max-w-[560px] gap-0 overflow-hidden rounded-2xl p-0"
           onKeyDown={handlePreviewKeyDown}
         >
-          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 pr-12 sm:px-5 sm:pr-14">
-            <DialogTitle className="truncate text-sm font-bold text-foreground sm:text-base">
-              {product.title}
-            </DialogTitle>
-            {gallery.length > 1 && (
-              <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                {safeActiveImageIndex + 1} / {gallery.length}
-              </span>
-            )}
-          </div>
+          <DialogTitle className="sr-only">{product.title} preview</DialogTitle>
           <DialogDescription className="sr-only">
             Image {safeActiveImageIndex + 1} of {gallery.length} for{" "}
             {product.title}
           </DialogDescription>
 
           <div className="relative bg-background">
-            <div className="relative mx-auto h-[62dvh] w-full sm:h-[72dvh]">
+            {gallery.length > 1 && (
+              <span className="absolute top-3 left-3 z-10 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                {safeActiveImageIndex + 1} / {gallery.length}
+              </span>
+            )}
+            <div className="relative mx-auto h-[min(62dvh,520px)] w-full">
               <Image
                 src={activeImage}
                 alt={`${product.title} preview ${safeActiveImageIndex + 1}`}

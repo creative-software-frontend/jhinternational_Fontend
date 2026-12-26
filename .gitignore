@@ -59,10 +59,6 @@ JH-International-API.postman_collection.json
 opencode.json
 
 .codegraph/
-tests/adapters.test.ts
-tests/client-guard.test.ts
-tests/order-adapter.test.ts
-tests/product-query.test.ts
 .gitignore
 .gitignore
 e2e/

@@ -2,7 +2,14 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useState, useCallback, useRef, useEffect, useTransition } from "react"
+import {
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useTransition,
+} from "react"
 import { FaBars, FaChevronRight, FaTimes } from "react-icons/fa"
 
 import {
@@ -104,6 +111,15 @@ interface CascadingSubMenuProps {
 function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
   const router = useRouter()
   const [, startTransition] = useTransition()
+  const menuRef = useRef<HTMLDivElement>(null)
+  const column1Ref = useRef<HTMLDivElement>(null)
+  const column2Ref = useRef<HTMLDivElement>(null)
+  const column3Ref = useRef<HTMLDivElement>(null)
+  const l1ItemRefs = useRef<Record<string, HTMLDivElement | null>>({})
+  const l2ItemRefs = useRef<Record<string, HTMLDivElement | null>>({})
+  const [column2Position, setColumn2Position] = useState({ left: 0, top: 0 })
+  const [column3Position, setColumn3Position] = useState({ left: 0, top: 0 })
+  const [menuSize, setMenuSize] = useState({ width: 0, height: 0 })
 
   // প্রাথমিকভাবে কোনো আইটেম active থাকবে না — হোভার করলেই active হবে
   const [activeL1Id, setActiveL1Id] = useState<string>("")
@@ -145,14 +161,91 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
   const hasL2 = Boolean(activeL1?.children && activeL1.children.length > 0)
   const hasL3 = Boolean(activeL2?.children && activeL2.children.length > 0)
 
+  useLayoutEffect(() => {
+    if (!hasL2 || !activeL1Id) return
+
+    const menuRect = menuRef.current?.getBoundingClientRect()
+    const column1Rect = column1Ref.current?.getBoundingClientRect()
+    const l1Rect = l1ItemRefs.current[activeL1Id]?.getBoundingClientRect()
+
+    if (!menuRect || !column1Rect || !l1Rect) return
+
+    const column2Rect = column2Ref.current?.getBoundingClientRect()
+    const desiredTop = l1Rect.top - menuRect.top
+    const availableBottom = window.innerHeight - menuRect.top - 16
+    const maxTop = column2Rect
+      ? Math.max(0, availableBottom - column2Rect.height)
+      : desiredTop
+    const alignedTop = Math.min(desiredTop, maxTop)
+    const width = column2Rect
+      ? column1Rect.width + column2Rect.width - 1
+      : column1Rect.width
+    const height = Math.max(
+      column1Rect.height,
+      alignedTop + (column2Rect?.height ?? 0)
+    )
+
+    setColumn2Position({
+      left: Math.round(column1Rect.width - 1),
+      top: Math.round(alignedTop),
+    })
+    setMenuSize({
+      width: Math.round(width),
+      height: Math.round(height),
+    })
+  }, [activeL1Id, hasL2])
+
+  useLayoutEffect(() => {
+    if (!hasL3 || !activeL2Id) return
+
+    const menuRect = menuRef.current?.getBoundingClientRect()
+    const column1Rect = column1Ref.current?.getBoundingClientRect()
+    const column2Rect = column2Ref.current?.getBoundingClientRect()
+    const l2Rect = l2ItemRefs.current[activeL2Id]?.getBoundingClientRect()
+
+    if (!menuRect || !column1Rect || !column2Rect || !l2Rect) return
+
+    const column3Rect = column3Ref.current?.getBoundingClientRect()
+    const desiredTop = l2Rect.top - menuRect.top
+    const availableBottom = window.innerHeight - menuRect.top - 16
+    const maxTop = column3Rect
+      ? Math.max(0, availableBottom - column3Rect.height)
+      : desiredTop
+    const alignedTop = Math.min(desiredTop, maxTop)
+    const width =
+      column1Rect.width + column2Rect.width + (column3Rect?.width ?? 0) - 2
+    const height = Math.max(
+      column1Rect.height,
+      column2Rect.height,
+      alignedTop + (column3Rect?.height ?? 0)
+    )
+
+    setColumn3Position({
+      left: Math.round(column1Rect.width + column2Rect.width - 2),
+      top: Math.round(alignedTop),
+    })
+    setMenuSize({
+      width: Math.round(width),
+      height: Math.round(height),
+    })
+  }, [activeL1Id, activeL2Id, hasL3])
+
   // প্রতিটি কলামের কমন স্টাইল (কনটেন্ট অনুযায়ী মিনিমাল প্রস্থ ও উচ্চতা)
   const columnClass =
-    "max-h-[480px] w-max shrink-0 overflow-y-auto rounded-b-md border border-border/80 bg-popover py-1 text-popover-foreground"
+    "max-h-[480px] w-max shrink-0 overflow-y-auto rounded-b-md border border-border/80 bg-popover text-popover-foreground"
 
   return (
-    <div className="flex w-max items-start drop-shadow-2xl">
+    <div
+      ref={menuRef}
+      style={
+        menuSize.width
+          ? { width: menuSize.width, height: menuSize.height }
+          : undefined
+      }
+      className="relative flex items-start drop-shadow-2xl"
+    >
       {/* ----------------- COLUMN 1 (Level 1) ----------------- */}
-      <div className={columnClass}>
+      <div ref={column1Ref} className={columnClass}>
         {category.children?.map((item) => {
           const isActive = item.id === activeL1Id
           const hasChildren = Boolean(item.children && item.children.length > 0)
@@ -160,6 +253,9 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
           return (
             <div
               key={item.id}
+              ref={(el) => {
+                l1ItemRefs.current[item.id] = el
+              }}
               onMouseEnter={() => handleL1Hover(item)}
               className="relative"
             >
@@ -195,7 +291,14 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
 
       {/* ----------------- COLUMN 2 (Level 2) ----------------- */}
       {hasL2 && (
-        <div className={cn(columnClass, "-ml-px")}>
+        <div
+          ref={column2Ref}
+          style={{
+            left: `${column2Position.left}px`,
+            top: `${column2Position.top}px`,
+          }}
+          className={cn(columnClass, "absolute")}
+        >
           {activeL1?.children?.map((item) => {
             const isActive = item.id === activeL2Id
             const hasChildren = Boolean(
@@ -205,6 +308,9 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
             return (
               <div
                 key={item.id}
+                ref={(el) => {
+                  l2ItemRefs.current[item.id] = el
+                }}
                 onMouseEnter={() => handleL2Hover(item)}
                 className="relative"
               >
@@ -241,7 +347,15 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
 
       {/* ----------------- COLUMN 3 (Level 3) ----------------- */}
       {hasL3 && (
-        <div className={cn(columnClass, "-ml-px")} onMouseLeave={handleL3Leave}>
+        <div
+          ref={column3Ref}
+          style={{
+            left: `${column3Position.left}px`,
+            top: `${column3Position.top}px`,
+          }}
+          className={cn(columnClass, "absolute")}
+          onMouseLeave={handleL3Leave}
+        >
           {activeL2?.children?.map((item) => {
             const isHovered = item.id === hoveredL3Id
             const hasChildren = Boolean(
