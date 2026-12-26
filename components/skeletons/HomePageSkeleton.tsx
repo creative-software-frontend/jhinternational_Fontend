@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton"
 
-function HomeHeroSkeleton() {
+export function HomeHeroSkeleton() {
   return (
     <section className="page-shell px-4 sm:px-6">
       <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">

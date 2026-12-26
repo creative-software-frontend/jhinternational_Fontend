@@ -120,6 +120,26 @@ export interface Brand {
   bannerImage?: string
 }
 
+export type BannerPosition = "slider" | "right_top" | "right_bottom"
+
+export type BannerLinkType = "product" | "category" | "brand" | "custom"
+
+export interface BannerItem {
+  id: number
+  title: string
+  description: string
+  photo: string
+  position: BannerPosition
+  href?: string
+  isExternal: boolean
+}
+
+export interface ResolvedBanners {
+  sliders: BannerItem[]
+  rightTop?: BannerItem
+  rightBottom?: BannerItem
+}
+
 export interface OrderItem {
   name: string
   qty: number

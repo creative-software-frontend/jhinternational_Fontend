@@ -11,6 +11,7 @@ import ValuePillars from "@/components/layout/ValuePillars"
 import {
   HomeBrandsSkeleton,
   HomeCategoriesSkeleton,
+  HomeHeroSkeleton,
   HomeProductSectionSkeleton,
 } from "@/components/skeletons/HomePageSkeleton"
 import {
@@ -79,7 +80,9 @@ async function BrandsMarqueeSection() {
 export default function Page() {
   return (
     <>
-      <HeroSection />
+      <Suspense fallback={<HomeHeroSkeleton />}>
+        <HeroSection />
+      </Suspense>
       <Suspense fallback={<HomeCategoriesSkeleton />}>
         <FeaturedCategoriesSection />
       </Suspense>
