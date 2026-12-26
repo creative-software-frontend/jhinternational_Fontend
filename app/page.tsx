@@ -9,6 +9,11 @@ import HurryUpDeals from "@/components/layout/HurryUpDeals"
 import LatestProductsSection from "@/components/layout/LatestProductsSection"
 import ValuePillars from "@/components/layout/ValuePillars"
 import {
+  HomeBrandsSkeleton,
+  HomeCategoriesSkeleton,
+  HomeProductSectionSkeleton,
+} from "@/components/skeletons/HomePageSkeleton"
+import {
   getBestSellerProducts,
   getExclusiveDealProducts,
   getFeaturedProducts,
@@ -25,61 +30,77 @@ export const metadata: Metadata = {
   description: `Explore premium tech products, custom computer builds, and exclusive deals from ${SITE_CONFIG.name} in Bangladesh.`,
 }
 
-export default async function Page() {
-  // Products keep their existing strict behavior (a failure still fails the page),
-  // while category/brand failures are tolerated so the homepage always renders.
-  const [productsResult, categoriesResult, brandsResult] =
-    await Promise.allSettled([
-      Promise.all([
-        getExclusiveDealProducts(),
-        getFeaturedProducts(),
-        getBestSellerProducts(),
-      ]),
-      getFeaturedCategories(),
-      getBrands(),
-    ])
-
-  if (productsResult.status === "rejected") {
-    throw productsResult.reason
-  }
-  const [exclusiveProducts, featuredProducts, bestSellerProducts] =
-    productsResult.value
-
-  const categories =
-    categoriesResult.status === "fulfilled" ? categoriesResult.value : []
-  if (categoriesResult.status === "rejected") {
+async function loadFeaturedCategories() {
+  try {
+    return await getFeaturedCategories()
+  } catch (error) {
     console.warn(
       "[home] getFeaturedCategories() failed; hiding featured categories.",
-      categoriesResult.reason
+      error
     )
+    return []
   }
+}
 
-  const brands = brandsResult.status === "fulfilled" ? brandsResult.value : []
-  if (brandsResult.status === "rejected") {
-    console.warn(
-      "[home] getBrands() failed; hiding brand marquee.",
-      brandsResult.reason
-    )
+async function FeaturedCategoriesSection() {
+  const categories = await loadFeaturedCategories()
+  return <FeaturedCategories categories={categories} />
+}
+
+async function ExclusiveDealsSection() {
+  const products = await getExclusiveDealProducts()
+  return <ExclusiveDeals products={products} />
+}
+
+async function FeaturedProductsSection() {
+  const products = await getFeaturedProducts()
+  return <FeaturedProducts products={products} />
+}
+
+async function BestSellersSection() {
+  const products = await getBestSellerProducts()
+  return <BestSellers products={products} />
+}
+
+async function loadBrands() {
+  try {
+    return await getBrands()
+  } catch (error) {
+    console.warn("[home] getBrands() failed; hiding brand marquee.", error)
+    return []
   }
+}
 
+async function BrandsMarqueeSection() {
+  const brands = await loadBrands()
+  return <BrandsMarquee brands={brands} />
+}
+
+export default function Page() {
   return (
     <>
       <HeroSection />
-      <FeaturedCategories categories={categories} />
+      <Suspense fallback={<HomeCategoriesSkeleton />}>
+        <FeaturedCategoriesSection />
+      </Suspense>
       <HurryUpDeals />
       <ValuePillars />
       {/* <FlashDeals flashProducts={flashProducts} /> */}
-      <ExclusiveDeals products={exclusiveProducts} />
-      <Suspense
-        fallback={
-          <div className="h-96 animate-pulse rounded-2xl bg-muted/20" />
-        }
-      >
+      <Suspense fallback={<HomeProductSectionSkeleton />}>
+        <ExclusiveDealsSection />
+      </Suspense>
+      <Suspense fallback={<HomeProductSectionSkeleton />}>
         <LatestProductsSection />
       </Suspense>
-      <FeaturedProducts products={featuredProducts} />
-      <BestSellers products={bestSellerProducts} />
-      <BrandsMarquee brands={brands} />
+      <Suspense fallback={<HomeProductSectionSkeleton />}>
+        <FeaturedProductsSection />
+      </Suspense>
+      <Suspense fallback={<HomeProductSectionSkeleton />}>
+        <BestSellersSection />
+      </Suspense>
+      <Suspense fallback={<HomeBrandsSkeleton />}>
+        <BrandsMarqueeSection />
+      </Suspense>
     </>
   )
 }

@@ -1,14 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import {
   useState,
   useCallback,
   useRef,
   useEffect,
   useLayoutEffect,
-  useTransition,
 } from "react"
 import { FaBars, FaChevronRight, FaTimes } from "react-icons/fa"
 
@@ -109,8 +108,6 @@ interface CascadingSubMenuProps {
 }
 
 function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
-  const router = useRouter()
-  const [, startTransition] = useTransition()
   const menuRef = useRef<HTMLDivElement>(null)
   const column1Ref = useRef<HTMLDivElement>(null)
   const column2Ref = useRef<HTMLDivElement>(null)
@@ -150,13 +147,6 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
   const handleL3Leave = useCallback(() => {
     setHoveredL3Id("")
   }, [])
-
-  const handleNavigate = (href: string) => {
-    onClose?.()
-    startTransition(() => {
-      router.push(href)
-    })
-  }
 
   const hasL2 = Boolean(activeL1?.children && activeL1.children.length > 0)
   const hasL3 = Boolean(activeL2?.children && activeL2.children.length > 0)
@@ -261,10 +251,7 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
             >
               <Link
                 href={categoryHref(item)}
-                onClick={(e) => {
-                  e.preventDefault()
-                  handleNavigate(categoryHref(item))
-                }}
+                onClick={onClose}
                 className={cn(
                   "flex items-center justify-between gap-3 px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors select-none",
                   isActive
@@ -316,10 +303,7 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
               >
                 <Link
                   href={categoryHref(item)}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    handleNavigate(categoryHref(item))
-                  }}
+                  onClick={onClose}
                   className={cn(
                     "flex items-center justify-between gap-3 px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors select-none",
                     isActive
@@ -370,10 +354,7 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
               >
                 <Link
                   href={categoryHref(item)}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    handleNavigate(categoryHref(item))
-                  }}
+                  onClick={onClose}
                   className={cn(
                     "flex items-center justify-between gap-3 px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors select-none",
                     isHovered
