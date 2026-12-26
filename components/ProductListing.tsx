@@ -1,6 +1,15 @@
 "use client"
 
-import { Suspense, use, useMemo, useState } from "react"
+import {
+  Suspense,
+  use,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from "react"
 import { Button } from "@/components/ui/button"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { HiX } from "react-icons/hi"
@@ -16,6 +25,59 @@ import { applyProductQuery } from "@/lib/utils/product-query"
 import Link from "next/link"
 
 const ITEMS_PER_PAGE = 36
+
+export type FilterOptimisticAction =
+  | { type: "toggle"; groupKey: string; value: string }
+  | { type: "price"; minPrice?: number; maxPrice?: number }
+  | { type: "reset" }
+
+/** Pure reducer shared by optimistic UI state and URL computation. */
+export function applyFilterAction(
+  current: ActiveFilters,
+  action: FilterOptimisticAction
+): ActiveFilters {
+  switch (action.type) {
+    case "toggle": {
+      const currentList = current.values[action.groupKey] ?? []
+      const normalizedValue = action.value.trim().toLowerCase()
+      const isSelected = currentList.some(
+        (item) => item.trim().toLowerCase() === normalizedValue
+      )
+      const nextList = isSelected
+        ? currentList.filter(
+            (item) => item.trim().toLowerCase() !== normalizedValue
+          )
+        : [...currentList, action.value]
+
+      const nextValues = { ...current.values }
+      if (nextList.length > 0) {
+        nextValues[action.groupKey] = nextList
+      } else {
+        delete nextValues[action.groupKey]
+      }
+
+      return { ...current, values: nextValues }
+    }
+    case "price":
+      return {
+        ...current,
+        minPrice: action.minPrice,
+        maxPrice: action.maxPrice,
+      }
+    case "reset":
+      return { minPrice: undefined, maxPrice: undefined, values: {} }
+  }
+}
+
+/** Composes an action onto a pending or committed query so rapid clicks never drop toggles. */
+export function buildOptimisticFilterQuery(
+  baseQuery: string,
+  action: FilterOptimisticAction
+): string {
+  const baseParams = new URLSearchParams(baseQuery)
+  const nextFilters = applyFilterAction(parseFilterParams(baseParams), action)
+  return buildFilterParams(baseParams, nextFilters)
+}
 
 export type ProductListingStatus =
   | { state: "loading" }
@@ -52,6 +114,7 @@ type ProductResultsProps = {
   mode?: ProductListingMode
   onSelect?: (product: Product) => void
   status?: ProductListingStatus
+  isPending?: boolean
   sortValue: string
   onSortChange: (value: string) => void
   onOpenFilters: () => void
@@ -100,6 +163,7 @@ function ProductResults({
   mode,
   onSelect,
   status,
+  isPending = false,
   sortValue,
   onSortChange,
   onOpenFilters,
@@ -145,89 +209,96 @@ function ProductResults({
         onOpenFilters={onOpenFilters}
         onSortChange={onSortChange}
         sortValue={sortValue}
-        isLoading={currentStatus.state === "loading"}
+        isLoading={currentStatus.state === "loading" || isPending}
       />
 
-      {currentStatus.state === "loading" ? (
-        <ProductGridSkeleton />
-      ) : currentStatus.state === "error" ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-border bg-card px-6 py-16 text-center shadow-sm"
-        >
-          <h2 className="text-lg font-bold text-foreground">
-            Unable to load products
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {currentStatus.message}
-          </p>
-          {currentStatus.onRetry && (
+      <div
+        aria-busy={isPending || currentStatus.state === "loading"}
+        className={
+          isPending ? "opacity-60 transition-opacity" : "transition-opacity"
+        }
+      >
+        {currentStatus.state === "loading" ? (
+          <ProductGridSkeleton />
+        ) : currentStatus.state === "error" ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-border bg-card px-6 py-16 text-center shadow-sm"
+          >
+            <h2 className="text-lg font-bold text-foreground">
+              Unable to load products
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {currentStatus.message}
+            </p>
+            {currentStatus.onRetry && (
+              <Button
+                variant="outline"
+                className="mt-4"
+                onClick={currentStatus.onRetry}
+              >
+                Try again
+              </Button>
+            )}
+          </div>
+        ) : pagedProducts.length === 0 ? (
+          <EmptyState mode={mode} backUrl={backUrl} backLabel={backLabel} />
+        ) : mode === "build" ? (
+          <ProductGrid
+            key={`${queryKey}:${currentPage}`}
+            products={pagedProducts}
+            mode="build"
+            onSelect={onSelect}
+          />
+        ) : (
+          <ProductGrid
+            key={`${queryKey}:${currentPage}`}
+            products={pagedProducts}
+            mode={mode === "grab" ? "grab" : "default"}
+          />
+        )}
+
+        {isSuccess && totalProductCount > ITEMS_PER_PAGE && (
+          <div className="flex items-center justify-center gap-2 pt-6">
             <Button
               variant="outline"
-              className="mt-4"
-              onClick={currentStatus.onRetry}
+              size="sm"
+              className="text-xs hover:bg-primary/80 hover:text-white"
+              disabled={currentPage === 1}
+              onClick={() => onPageChange(currentPage - 1)}
             >
-              Try again
+              Previous
             </Button>
-          )}
-        </div>
-      ) : pagedProducts.length === 0 ? (
-        <EmptyState mode={mode} backUrl={backUrl} backLabel={backLabel} />
-      ) : mode === "build" ? (
-        <ProductGrid
-          key={`${queryKey}:${currentPage}`}
-          products={pagedProducts}
-          mode="build"
-          onSelect={onSelect}
-        />
-      ) : (
-        <ProductGrid
-          key={`${queryKey}:${currentPage}`}
-          products={pagedProducts}
-          mode={mode === "grab" ? "grab" : "default"}
-        />
-      )}
-
-      {isSuccess && totalProductCount > ITEMS_PER_PAGE && (
-        <div className="flex items-center justify-center gap-2 pt-6">
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-xs hover:bg-primary/80 hover:text-white"
-            disabled={currentPage === 1}
-            onClick={() => onPageChange(currentPage - 1)}
-          >
-            Previous
-          </Button>
-          {Array.from({ length: totalPages }).map((_, index) => {
-            const pageNumber = index + 1
-            return (
-              <Button
-                key={pageNumber}
-                variant="outline"
-                size="sm"
-                onClick={() => onPageChange(pageNumber)}
-                className={`text-xs hover:bg-primary/80 hover:text-white ${
-                  currentPage === pageNumber
-                    ? "bg-primary text-primary-foreground"
-                    : ""
-                }`}
-              >
-                {pageNumber}
-              </Button>
-            )
-          })}
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-xs hover:bg-primary/80 hover:text-white"
-            disabled={currentPage === totalPages}
-            onClick={() => onPageChange(currentPage + 1)}
-          >
-            Next
-          </Button>
-        </div>
-      )}
+            {Array.from({ length: totalPages }).map((_, index) => {
+              const pageNumber = index + 1
+              return (
+                <Button
+                  key={pageNumber}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onPageChange(pageNumber)}
+                  className={`text-xs hover:bg-primary/80 hover:text-white ${
+                    currentPage === pageNumber
+                      ? "bg-primary text-primary-foreground"
+                      : ""
+                  }`}
+                >
+                  {pageNumber}
+                </Button>
+              )
+            })}
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-xs hover:bg-primary/80 hover:text-white"
+              disabled={currentPage === totalPages}
+              onClick={() => onPageChange(currentPage + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        )}
+      </div>
     </>
   )
 }
@@ -261,6 +332,7 @@ export default function ProductListing(props: ProductListingProps) {
     filterGroups: providedFilterGroups,
   } = props
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
+  const [isPending, startTransition] = useTransition()
 
   const searchParams = useSearchParams()
   const pathname = usePathname()
@@ -268,29 +340,30 @@ export default function ProductListing(props: ProductListingProps) {
 
   const filterGroups = providedFilterGroups ?? []
 
-  const activeFilters = useMemo(
-    () => parseFilterParams(new URLSearchParams(searchParams.toString())),
-    [searchParams]
+  const queryKey = searchParams.toString()
+  const urlActiveFilters = useMemo(
+    () => parseFilterParams(new URLSearchParams(queryKey)),
+    [queryKey]
+  )
+  const [optimisticFilters, addOptimisticFilters] = useOptimistic(
+    urlActiveFilters,
+    applyFilterAction
   )
 
+  // Tracks the latest requested URL across overlapping transitions so rapid
+  // sequential clicks compose instead of building on a stale searchParams.
+  const pendingQueryRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!isPending) {
+      pendingQueryRef.current = null
+    }
+  }, [isPending, queryKey])
+
   const sortValue = searchParams.get("sort") ?? "featured"
-  const queryKey = searchParams.toString()
 
   const rawPage = Number(searchParams.get("page") ?? "1")
   const pageParam = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1
-
-  const updateUrl = (params: URLSearchParams) => {
-    const query = params.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname, {
-      scroll: false,
-    })
-  }
-
-  const updateUrlFilters = (next: ActiveFilters) => {
-    const current = new URLSearchParams(searchParams.toString())
-    const query = buildFilterParams(current, next)
-    replaceUrl(query)
-  }
 
   const replaceUrl = (query: string) => {
     router.replace(query ? `${pathname}?${query}` : pathname, {
@@ -298,62 +371,51 @@ export default function ProductListing(props: ProductListingProps) {
     })
   }
 
-  const handleToggleOption = (groupKey: string, value: string) => {
-    const currentList = activeFilters.values[groupKey] ?? []
-    const normalizedValue = value.trim().toLowerCase()
-    const isSelected = currentList.some(
-      (item) => item.trim().toLowerCase() === normalizedValue
-    )
-    const nextList = isSelected
-      ? currentList.filter(
-          (item) => item.trim().toLowerCase() !== normalizedValue
-        )
-      : [...currentList, value]
-
-    const nextValues = { ...activeFilters.values }
-    if (nextList.length > 0) {
-      nextValues[groupKey] = nextList
-    } else {
-      delete nextValues[groupKey]
-    }
-
-    updateUrlFilters({
-      ...activeFilters,
-      values: nextValues,
+  const commitQuery = (query: string) => {
+    pendingQueryRef.current = query
+    startTransition(() => {
+      replaceUrl(query)
     })
+  }
+
+  const commitFilterAction = (action: FilterOptimisticAction) => {
+    const baseQuery = pendingQueryRef.current ?? queryKey
+    const nextQuery = buildOptimisticFilterQuery(baseQuery, action)
+    pendingQueryRef.current = nextQuery
+
+    startTransition(() => {
+      addOptimisticFilters(action)
+      replaceUrl(nextQuery)
+    })
+  }
+
+  const handleToggleOption = (groupKey: string, value: string) => {
+    commitFilterAction({ type: "toggle", groupKey, value })
   }
 
   const handlePriceChange = (minPrice?: number, maxPrice?: number) => {
-    updateUrlFilters({
-      ...activeFilters,
-      minPrice,
-      maxPrice,
-    })
+    commitFilterAction({ type: "price", minPrice, maxPrice })
   }
 
   const handleResetFilters = () => {
-    updateUrlFilters({
-      minPrice: undefined,
-      maxPrice: undefined,
-      values: {},
-    })
+    commitFilterAction({ type: "reset" })
   }
 
   const handleSortChange = (nextSort: string) => {
-    const params = new URLSearchParams(searchParams.toString())
+    const params = new URLSearchParams(pendingQueryRef.current ?? queryKey)
     if (nextSort && nextSort !== "featured") {
       params.set("sort", nextSort)
     } else {
       params.delete("sort")
     }
     params.set("page", "1")
-    updateUrl(params)
+    commitQuery(params.toString())
   }
 
   const handlePageChange = (nextPage: number) => {
-    const params = new URLSearchParams(searchParams.toString())
+    const params = new URLSearchParams(pendingQueryRef.current ?? queryKey)
     params.set("page", String(nextPage))
-    updateUrl(params)
+    commitQuery(params.toString())
   }
 
   const resultsProps: Omit<ProductResultsProps, "products"> = {
@@ -362,7 +424,8 @@ export default function ProductListing(props: ProductListingProps) {
     sortValue,
     onSortChange: handleSortChange,
     onOpenFilters: () => setMobileFilterOpen(true),
-    activeFilters,
+    activeFilters: urlActiveFilters,
+    isPending,
     pageParam,
     onPageChange: handlePageChange,
     queryKey,
@@ -387,7 +450,7 @@ export default function ProductListing(props: ProductListingProps) {
           <div className="hidden lg:col-span-1 lg:block">
             <FilterSidebar
               groups={filterGroups}
-              active={activeFilters}
+              active={optimisticFilters}
               onToggleOption={handleToggleOption}
               onPriceChange={handlePriceChange}
               onReset={handleResetFilters}
@@ -418,7 +481,7 @@ export default function ProductListing(props: ProductListingProps) {
 
                 <FilterSidebar
                   groups={filterGroups}
-                  active={activeFilters}
+                  active={optimisticFilters}
                   onToggleOption={handleToggleOption}
                   onPriceChange={handlePriceChange}
                   onReset={handleResetFilters}
