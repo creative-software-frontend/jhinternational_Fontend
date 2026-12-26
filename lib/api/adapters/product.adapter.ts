@@ -15,6 +15,7 @@ export interface LiveProductSpecification {
   product_id?: number
   group_name?: string
   key?: string
+  name?: string
   value?: string
   sort_order?: number
 }
@@ -78,11 +79,13 @@ export interface LiveProductDto {
   warranty?: string | null
   model?: string | null
   specifications?: LiveProductSpecification[] | null
+  key_features?: Array<LiveProductSpecification | string> | null
   spec_list?: LiveProductSpecListItem[] | null
   variants?: LiveProductVariant[] | null
   created_at?: string
   // Allow already-normalized product pass-through.
   specs?: string[]
+  keyFeatures?: string[]
   specGroups?: ProductSpecGroup[]
   specList?: Product["specList"]
   faqs?: ProductFaq[]
@@ -419,6 +422,30 @@ function buildSpecGroups(
   return groups.length > 0 ? groups : undefined
 }
 
+function normalizeKeyFeatures(raw: LiveProductDto): string[] | undefined {
+  const features: string[] = []
+
+  if (Array.isArray(raw.keyFeatures) && raw.keyFeatures.length > 0) {
+    features.push(...toCleanStringArray(raw.keyFeatures))
+  } else if (Array.isArray(raw.key_features)) {
+    for (const item of raw.key_features) {
+      if (typeof item === "string") {
+        const cleaned = item.trim()
+        if (cleaned) features.push(cleaned)
+      } else if (isRecord(item)) {
+        const rawLabel = item.key ?? item.name
+        const label = toStringOrEmpty(rawLabel).replace(/:+$/, "").trim()
+        const value = formatSpecValue(item.value)
+        if (!value) continue
+        features.push(label ? `${label}: ${value}` : value)
+      }
+    }
+  }
+
+  const deduped = Array.from(new Set(features))
+  return deduped.length > 0 ? deduped : undefined
+}
+
 function normalizeVariants(
   raw: LiveProductDto,
   basePrice: number
@@ -479,6 +506,7 @@ export function adaptLiveProduct(raw: LiveProductDto | Product): Product {
     return {
       ...p,
       specs: Array.isArray(p.specs) ? p.specs.filter(Boolean) : [],
+      keyFeatures: normalizeKeyFeatures(raw),
       gallery,
       image: p.image || gallery[0] || "/images/icon.png",
       rating: typeof p.rating === "number" ? p.rating : 0,
@@ -516,6 +544,7 @@ export function adaptLiveProduct(raw: LiveProductDto | Product): Product {
   const specList = normalizeSpecList(dto)
   const specs = buildSpecs(dto, specList)
   const specGroups = buildSpecGroups(dto, specList)
+  const keyFeatures = normalizeKeyFeatures(dto)
   const description = stripHtmlToParagraphs(dto.description)
   const stock = normalizeStock(dto)
   const stockQuantity = toOptionalNumber(dto.stock_quantity)
@@ -529,6 +558,7 @@ export function adaptLiveProduct(raw: LiveProductDto | Product): Product {
     category,
     subcategory,
     specs,
+    keyFeatures,
     price,
     oldPrice: compareAt && compareAt > price ? compareAt : undefined,
     discount: Math.max(0, Math.round(discount)),

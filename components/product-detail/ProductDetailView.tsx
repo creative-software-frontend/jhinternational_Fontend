@@ -858,6 +858,10 @@ export default function ProductDetailView({
       ? undefined
       : product.oldPrice
   const activeSku = selectedVariant?.sku ?? details.sku
+  const featureBullets =
+    product.keyFeatures && product.keyFeatures.length > 0
+      ? product.keyFeatures
+      : product.specs
 
   const isOutOfStock = selectedVariant
     ? selectedVariant.stockQuantity <= 0
@@ -981,7 +985,7 @@ export default function ProductDetailView({
         name: product.title,
         price: activePrice,
         image: selectedVariant?.image || product.image,
-        spec: selectedVariant?.name || product.specs[0],
+        spec: selectedVariant?.name || featureBullets[0],
         variantId: selectedVariant?.id,
         variantName: selectedVariant?.name,
       },
@@ -1002,7 +1006,7 @@ export default function ProductDetailView({
       name: product.title,
       price: activePrice,
       image: selectedVariant?.image || product.image,
-      spec: selectedVariant?.name || product.specs[0],
+      spec: selectedVariant?.name || featureBullets[0],
       variantId: selectedVariant?.id,
       variantName: selectedVariant?.name,
     })
@@ -1109,6 +1113,11 @@ export default function ProductDetailView({
                           key={image}
                           type="button"
                           onClick={() => setActiveImageIndex(index)}
+                          onDoubleClick={() => {
+                            setActiveImageIndex(index)
+                            setIsPreviewOpen(true)
+                          }}
+                          title="Click to view, double-click to zoom"
                           aria-label={`View image ${index + 1} of ${gallery.length}`}
                           aria-pressed={safeActiveImageIndex === index}
                           className={cn(
@@ -1231,17 +1240,19 @@ export default function ProductDetailView({
               )}
             </div>
 
-            <ul className="mt-4 space-y-2">
-              {product.specs.map((spec, index) => (
-                <li
-                  key={`${spec}-${index}`}
-                  className="flex items-start gap-2 text-xs text-muted-foreground sm:text-sm"
-                >
-                  <FaCheckCircle className="mt-0.5 shrink-0 text-primary" />
-                  <span>{spec}</span>
-                </li>
-              ))}
-            </ul>
+            {featureBullets.length > 0 && (
+              <ul className="mt-4 space-y-2">
+                {featureBullets.map((spec, index) => (
+                  <li
+                    key={`${spec}-${index}`}
+                    className="flex items-start gap-2 text-xs text-muted-foreground sm:text-sm"
+                  >
+                    <FaCheckCircle className="mt-0.5 shrink-0 text-primary" />
+                    <span>{spec}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {measurementHighlights.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">

@@ -120,6 +120,40 @@ describe("adaptLiveProduct category/spec normalization", () => {
     })
   })
 
+  it("keeps key_features separate from resolved specGroups", () => {
+    const product = adaptLiveProduct({
+      id: 20,
+      name: 'HP M22f 22" FHD IPS Monitor',
+      slug: "hp-m22f-22-fhd-ips-monitor",
+      brand: "HP",
+      category: "Monitor",
+      price: 13400,
+      image: "https://example.test/monitor.jpg",
+      key_features: [
+        { key: "Resolution:", value: "FHD (1920 x 1080)" },
+        { name: "Panel", value: "IPS" },
+      ],
+      specifications: [
+        { key: "Resolution:", value: "FHD (1920 x 1080)" },
+        { key: "Display:", value: "IPS, 75Hz, 5ms" },
+      ],
+    })
+
+    expect(product.keyFeatures).toEqual([
+      "Resolution: FHD (1920 x 1080)",
+      "Panel: IPS",
+    ])
+    expect(resolveProductDetails(product).specGroups).toEqual([
+      {
+        group: "Specifications",
+        items: [
+          { label: "Resolution", value: "FHD (1920 x 1080)" },
+          { label: "Display", value: "IPS, 75Hz, 5ms" },
+        ],
+      },
+    ])
+  })
+
   it("omits Category line when category is missing/null", () => {
     const product = adaptLiveProduct({
       id: 1,

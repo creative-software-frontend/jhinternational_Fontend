@@ -78,6 +78,7 @@ export interface Product {
   category: string
   subcategory?: string
   specs: string[]
+  keyFeatures?: string[]
   price: number
   oldPrice?: number
   discount: number

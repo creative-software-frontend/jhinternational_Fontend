@@ -242,6 +242,113 @@ describe("adaptLiveProduct / adaptLiveProductList", () => {
   })
 })
 
+describe("adaptLiveProduct key_features normalization", () => {
+  it("normalizes key_features with colon stripping, name keys, strings and dedupe without leaking into specGroups", () => {
+    const product = adaptLiveProduct({
+      id: 20,
+      name: 'HP M22f 22" FHD IPS Monitor',
+      slug: "hp-m22f-22-fhd-ips-monitor",
+      brand: "HP",
+      category: "Monitor",
+      price: 13400,
+      image: "https://example.test/monitor.jpg",
+      key_features: [
+        { key: "Resolution:", value: "FHD (1920 x 1080)" },
+        { name: "Panel:", value: "IPS" },
+        "  HDMI 1.4  ",
+        { key: "Resolution", value: "FHD (1920 x 1080)" },
+        { key: "Empty", value: "  " },
+        "   ",
+      ],
+      specifications: [
+        { key: "Resolution:", value: "FHD (1920 x 1080)" },
+        { key: "Display:", value: "IPS, 75Hz, 5ms" },
+      ],
+    })
+
+    expect(product.keyFeatures).toEqual([
+      "Resolution: FHD (1920 x 1080)",
+      "Panel: IPS",
+      "HDMI 1.4",
+    ])
+    expect(product.specGroups).toEqual([
+      {
+        group: "Specifications",
+        items: [
+          { label: "Resolution", value: "FHD (1920 x 1080)" },
+          { label: "Display", value: "IPS, 75Hz, 5ms" },
+        ],
+      },
+    ])
+    expect(JSON.stringify(product.specGroups)).not.toContain("Panel")
+    expect(JSON.stringify(product.specGroups)).not.toContain("HDMI 1.4")
+  })
+
+  it("leaves keyFeatures undefined when key_features is empty while specs remain populated", () => {
+    const product = adaptLiveProduct({
+      id: 31,
+      name: "Laptop Pro",
+      brand: "ASUS",
+      category: "Laptops",
+      price: 75000,
+      key_features: [],
+      specifications: [
+        { key: "Processor", value: "AMD Ryzen 5 7520U" },
+        { key: "Memory", value: "16GB" },
+      ],
+    })
+
+    expect(product.keyFeatures).toBeUndefined()
+    expect(product.specs).toContain("Processor: AMD Ryzen 5 7520U")
+    expect(product.specs).toContain("Category: Laptops")
+    expect(product.specGroups).toEqual([
+      {
+        group: "Specifications",
+        items: [
+          { label: "Processor", value: "AMD Ryzen 5 7520U" },
+          { label: "Memory", value: "16GB" },
+        ],
+      },
+    ])
+  })
+
+  it("passes through cleaned normalized keyFeatures without touching specGroups", () => {
+    const product = adaptLiveProduct({
+      id: 32,
+      title: "Normalized Product",
+      brand: "HP",
+      category: "Monitor",
+      specs: ["Resolution: FHD (1920 x 1080)"],
+      specGroups: [
+        {
+          group: "Specifications",
+          items: [{ label: "Display", value: "IPS" }],
+        },
+      ],
+      keyFeatures: ["  Resolution: FHD (1920 x 1080)  ", "", "IPS Panel"],
+      sections: [],
+      price: 100,
+      discount: 0,
+      rating: 0,
+      reviewsCount: 0,
+      stock: "inStock",
+      image: "/images/icon.png",
+      claimedPercent: 0,
+    })
+
+    expect(product.keyFeatures).toEqual([
+      "Resolution: FHD (1920 x 1080)",
+      "IPS Panel",
+    ])
+    expect(product.specGroups).toEqual([
+      {
+        group: "Specifications",
+        items: [{ label: "Display", value: "IPS" }],
+      },
+    ])
+  })
+})
+
 describe("adaptLiveCategoryList", () => {
   it("maps products_count and recursive children", () => {
     const categories: LiveCategoryDto[] = [
