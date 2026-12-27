@@ -63,8 +63,11 @@ export default function AuthModal() {
   } = useAuth()
 
   const [step, setStep] = useState<Step>("phone")
-  const [authMethod, setAuthMethod] = useState<AuthMethod>("phone")
-  const [emailMode, setEmailMode] = useState<EmailMode>("login")
+  const [authMethodOverride, setAuthMethodOverride] =
+    useState<AuthMethod | null>(null)
+  const [emailModeOverride, setEmailModeOverride] = useState<EmailMode | null>(
+    null
+  )
   const [phone, setPhone] = useState("")
   const [normalizedPhone, setNormalizedPhone] = useState("")
   const [otp, setOtp] = useState("")
@@ -84,7 +87,10 @@ export default function AuthModal() {
   const [isSubmittingEmail, setIsSubmittingEmail] = useState(false)
   const [cooldown, setCooldown] = useState(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const wasOpenRef = useRef(false)
+
+  const authMethod: AuthMethod =
+    authMethodOverride ?? (modalMode === "register" ? "email" : "phone")
+  const emailMode: EmailMode = emailModeOverride ?? modalMode
 
   const isBusy =
     isSendingOtp || isVerifyingOtp || isSavingName || isSubmittingEmail
@@ -115,19 +121,6 @@ export default function AuthModal() {
   }
 
   useEffect(() => {
-    if (isLoginModalOpen && !wasOpenRef.current) {
-      if (modalMode === "register") {
-        setAuthMethod("email")
-        setEmailMode("register")
-      } else {
-        setAuthMethod("phone")
-        setEmailMode("login")
-      }
-    }
-    wasOpenRef.current = isLoginModalOpen
-  }, [isLoginModalOpen, modalMode])
-
-  useEffect(() => {
     return () => {
       clearTimer()
     }
@@ -148,8 +141,8 @@ export default function AuthModal() {
   const resetState = () => {
     clearTimer()
     setStep("phone")
-    setAuthMethod("phone")
-    setEmailMode("login")
+    setAuthMethodOverride(null)
+    setEmailModeOverride(null)
     setPhone("")
     setNormalizedPhone("")
     setOtp("")
@@ -186,15 +179,15 @@ export default function AuthModal() {
     setName("")
     setCooldown(0)
     clearEmailFields()
-    setEmailMode("login")
-    setAuthMethod(method)
+    setEmailModeOverride("login")
+    setAuthMethodOverride(method)
   }
 
   const handleEmailModeChange = (mode: EmailMode) => {
     if (isBusy || mode === emailMode) return
     clearEmailFields()
-    setAuthMethod("email")
-    setEmailMode(mode)
+    setAuthMethodOverride("email")
+    setEmailModeOverride(mode)
   }
 
   const applyEmailError = (err: unknown, fallback: string) => {
