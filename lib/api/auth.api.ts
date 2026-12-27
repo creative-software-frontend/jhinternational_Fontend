@@ -32,12 +32,28 @@ export interface VerifyOtpResponse {
   accessToken: string
 }
 
+export type AuthSessionResponse = VerifyOtpResponse
+
+export interface EmailLoginPayload {
+  email: string
+  password: string
+}
+
+export interface EmailRegisterPayload {
+  name: string
+  email: string
+  password: string
+  passwordConfirmation: string
+}
+
 interface ApiLogoutData {
   loggedOut: boolean
 }
 
 const BD_PHONE_REGEX = /^01[3-9]\d{8}$/
 const OTP_REGEX = /^\d{4,8}$/
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MIN_EMAIL_PASSWORD_LENGTH = 8
 const DEFAULT_OTP_EXPIRES_SECONDS = 60
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -125,6 +141,61 @@ function requireValidOtp(otp: string): string {
   return trimmed
 }
 
+export function normalizeEmail(input: string): string | null {
+  const normalized = input.trim().toLowerCase()
+  if (!normalized || normalized.length > 254 || !EMAIL_REGEX.test(normalized)) {
+    return null
+  }
+  return normalized
+}
+
+export function requireValidEmail(email: string): string {
+  const normalized = normalizeEmail(email)
+  if (!normalized) {
+    throw new ApiError(422, "Please enter a valid email address.")
+  }
+  return normalized
+}
+
+export function requireValidPassword(
+  password: string,
+  minLength = 1
+): string {
+  if (!password || !password.trim()) {
+    throw new ApiError(422, "Please enter your password.")
+  }
+  if (password.length < minLength) {
+    throw new ApiError(
+      422,
+      `Password must be at least ${minLength} characters.`
+    )
+  }
+  return password
+}
+
+export function requireValidName(name: string): string {
+  const trimmed = name.trim()
+  if (!trimmed) {
+    throw new ApiError(422, "Please enter your full name.")
+  }
+  if (trimmed.length > 100) {
+    throw new ApiError(422, "Name must be 100 characters or fewer.")
+  }
+  return trimmed
+}
+
+function requireMatchingPasswordConfirmation(
+  password: string,
+  passwordConfirmation: string
+): string {
+  if (passwordConfirmation !== password) {
+    throw new ApiError(422, "Passwords do not match.", {
+      password_confirmation: ["Passwords do not match."],
+    })
+  }
+  return passwordConfirmation
+}
+
 function extractAuthUser(
   value: unknown,
   fallbackIdentifier: string
@@ -174,6 +245,39 @@ function extractAccessToken(
     pickString(data, ["access_token", "accessToken", "token"]) ??
     pickString(root, ["access_token", "accessToken", "token"])
   )
+}
+
+function parseAuthSessionResponse(
+  response: unknown,
+  fallbackIdentifier: string
+): AuthSessionResponse {
+  const root = isRecord(response) ? response : null
+  const data = isRecord(root?.data) ? root.data : null
+  const accessToken = extractAccessToken(root, data)
+
+  if (!accessToken) {
+    throw new ApiError(500, "Authentication token missing from API response.")
+  }
+
+  const user = extractAuthUser(data, fallbackIdentifier) ??
+    extractAuthUser(root, fallbackIdentifier) ?? {
+      id: fallbackIdentifier,
+      name: "",
+      identifier: fallbackIdentifier,
+    }
+
+  return { user, accessToken }
+}
+
+function toFieldError(error: unknown, fields: string[]): unknown {
+  if (!(error instanceof ApiError) || error.status !== 422) return error
+  for (const field of fields) {
+    const fieldError = error.errors?.[field]?.[0]
+    if (typeof fieldError === "string" && fieldError.trim()) {
+      return new ApiError(error.status, fieldError.trim(), error.errors)
+    }
+  }
+  return error
 }
 
 /**
@@ -262,25 +366,90 @@ export async function verifyOtp(
     throw toVerifyOtpError(error)
   }
 
-  const root = isRecord(response) ? response : null
-  const data = isRecord(root?.data) ? root.data : null
-  const accessToken = extractAccessToken(root, data)
+  return parseAuthSessionResponse(response, normalized)
+}
 
-  if (!accessToken) {
-    throw new ApiError(500, "Authentication token missing from API response.")
-  }
+/**
+ * Signs in with an email address and password.
+ * Mock mode issues a deterministic demo session without making network calls.
+ */
+export async function loginWithEmail(
+  payload: EmailLoginPayload
+): Promise<AuthSessionResponse> {
+  const email = requireValidEmail(payload.email)
+  const password = requireValidPassword(payload.password)
 
-  const user = extractAuthUser(data, normalized) ??
-    extractAuthUser(root, normalized) ?? {
-      id: normalized,
-      name: "",
-      identifier: normalized,
+  if (isMockMode()) {
+    return {
+      user: {
+        id: "mock-user",
+        name: "",
+        identifier: email,
+      },
+      accessToken: "mock-email-token",
     }
-
-  return {
-    user,
-    accessToken,
   }
+
+  let response: unknown
+  try {
+    response = await apiFetch<unknown>("/auth/email/login", {
+      method: "POST",
+      cache: "no-store",
+      body: JSON.stringify({ email, password }),
+    })
+  } catch (error) {
+    throw toFieldError(error, ["email", "password"])
+  }
+
+  return parseAuthSessionResponse(response, email)
+}
+
+/**
+ * Creates an email/password account and returns the authenticated session.
+ * Mock mode issues a deterministic demo session without making network calls.
+ */
+export async function registerWithEmail(
+  payload: EmailRegisterPayload
+): Promise<AuthSessionResponse> {
+  const name = requireValidName(payload.name)
+  const email = requireValidEmail(payload.email)
+  const password = requireValidPassword(
+    payload.password,
+    MIN_EMAIL_PASSWORD_LENGTH
+  )
+  const passwordConfirmation = requireMatchingPasswordConfirmation(
+    password,
+    payload.passwordConfirmation
+  )
+
+  if (isMockMode()) {
+    return {
+      user: {
+        id: "mock-user",
+        name,
+        identifier: email,
+      },
+      accessToken: "mock-email-token",
+    }
+  }
+
+  let response: unknown
+  try {
+    response = await apiFetch<unknown>("/auth/email/register", {
+      method: "POST",
+      cache: "no-store",
+      body: JSON.stringify({
+        name,
+        email,
+        password,
+        password_confirmation: passwordConfirmation,
+      }),
+    })
+  } catch (error) {
+    throw toFieldError(error, ["name", "email", "password"])
+  }
+
+  return parseAuthSessionResponse(response, email)
 }
 
 /**
@@ -308,13 +477,7 @@ export async function getMe(): Promise<AuthUser | null> {
 export async function updateProfileName(
   name: string
 ): Promise<AuthUser | null> {
-  const trimmed = name.trim()
-  if (!trimmed) {
-    throw new ApiError(422, "Please enter your full name.")
-  }
-  if (trimmed.length > 100) {
-    throw new ApiError(422, "Name must be 100 characters or fewer.")
-  }
+  const trimmed = requireValidName(name)
 
   if (isMockMode()) return null
 

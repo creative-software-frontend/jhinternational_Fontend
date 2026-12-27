@@ -390,3 +390,308 @@ describe("updateProfileName", () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 })
+
+describe("normalizeEmail", () => {
+  it("trims and lowercases valid email addresses", async () => {
+    const { normalizeEmail } = await loadAuthApi(liveEnv())
+
+    expect(normalizeEmail("  User.Name@Example.COM ")).toBe(
+      "user.name@example.com"
+    )
+    expect(normalizeEmail("a+b@sub.domain.co")).toBe("a+b@sub.domain.co")
+  })
+
+  it("rejects invalid email addresses", async () => {
+    const { normalizeEmail } = await loadAuthApi(liveEnv())
+
+    expect(normalizeEmail("")).toBeNull()
+    expect(normalizeEmail("   ")).toBeNull()
+    expect(normalizeEmail("not-an-email")).toBeNull()
+    expect(normalizeEmail("user@localhost")).toBeNull()
+    expect(normalizeEmail("user @example.com")).toBeNull()
+    expect(normalizeEmail(`${"a".repeat(250)}@example.com`)).toBeNull()
+  })
+})
+
+describe("loginWithEmail", () => {
+  it("rejects invalid email or empty password locally without fetch", async () => {
+    const { loginWithEmail } = await loadAuthApi(liveEnv())
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+    await expect(
+      loginWithEmail({ email: "not-an-email", password: "password123" })
+    ).rejects.toMatchObject({
+      name: "ApiError",
+      status: 422,
+      message: "Please enter a valid email address.",
+    })
+    await expect(
+      loginWithEmail({ email: "user@example.com", password: "   " })
+    ).rejects.toMatchObject({
+      name: "ApiError",
+      status: 422,
+      message: "Please enter your password.",
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it("posts to /auth/email/login with expected fields and headers", async () => {
+    const { loginWithEmail } = await loadAuthApi(liveEnv())
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({
+        access_token: "jwt-login",
+        user: { id: 12, name: "Rasel", email: "user@example.com" },
+      })
+    )
+
+    const result = await loginWithEmail({
+      email: "  User@Example.com ",
+      password: "short-existing-password",
+    })
+
+    expect(result).toEqual({
+      accessToken: "jwt-login",
+      user: {
+        id: "12",
+        name: "Rasel",
+        identifier: "user@example.com",
+      },
+    })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+    expect(String(url)).toContain("/auth/email/login")
+    expect(init.method).toBe("POST")
+    expect(init.cache).toBe("no-store")
+    const headers = new Headers(init.headers)
+    expect(headers.get("Accept")).toBe("application/json")
+    expect(headers.get("Content-Type")).toBe("application/json")
+    expect(headers.get("Authorization")).toBeNull()
+    expect(JSON.parse(String(init.body))).toEqual({
+      email: "user@example.com",
+      password: "short-existing-password",
+    })
+  })
+
+  it("parses nested data.accessToken and data.user response shapes", async () => {
+    const { loginWithEmail } = await loadAuthApi(liveEnv())
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({
+        data: {
+          accessToken: "jwt-nested",
+          user: { id: "u-7", name: "  ", identifier: "someone@example.com" },
+        },
+      })
+    )
+
+    await expect(
+      loginWithEmail({ email: "other@example.com", password: "secret123" })
+    ).resolves.toEqual({
+      accessToken: "jwt-nested",
+      user: {
+        id: "u-7",
+        name: "",
+        identifier: "someone@example.com",
+      },
+    })
+  })
+
+  it("maps 422 field errors", async () => {
+    const { loginWithEmail } = await loadAuthApi(liveEnv())
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse(
+        {
+          message: "The provided credentials are incorrect.",
+          errors: { email: ["The provided credentials are incorrect."] },
+        },
+        422
+      )
+    )
+
+    await expect(
+      loginWithEmail({ email: "user@example.com", password: "wrongpass" })
+    ).rejects.toMatchObject({
+      name: "ApiError",
+      status: 422,
+      message: "The provided credentials are incorrect.",
+      errors: { email: ["The provided credentials are incorrect."] },
+    })
+  })
+
+  it("throws 500 when token is missing", async () => {
+    const { loginWithEmail } = await loadAuthApi(liveEnv())
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({ user: { id: 1, name: "A", email: "user@example.com" } })
+    )
+
+    await expect(
+      loginWithEmail({ email: "user@example.com", password: "password123" })
+    ).rejects.toMatchObject({
+      name: "ApiError",
+      status: 500,
+      message: "Authentication token missing from API response.",
+    })
+  })
+
+  it("returns a mock session without fetch in mock mode", async () => {
+    const { loginWithEmail } = await loadAuthApi(mockEnv())
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+    await expect(
+      loginWithEmail({ email: " Demo@Example.com ", password: "any" })
+    ).resolves.toEqual({
+      accessToken: "mock-email-token",
+      user: { id: "mock-user", name: "", identifier: "demo@example.com" },
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe("registerWithEmail", () => {
+  it("rejects invalid name, email, short password, or mismatched confirmation without fetch", async () => {
+    const { registerWithEmail } = await loadAuthApi(liveEnv())
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const valid = {
+      name: "Rasel",
+      email: "user@example.com",
+      password: "password123",
+      passwordConfirmation: "password123",
+    }
+
+    await expect(
+      registerWithEmail({ ...valid, name: "  " })
+    ).rejects.toMatchObject({ status: 422 })
+    await expect(
+      registerWithEmail({ ...valid, name: "a".repeat(101) })
+    ).rejects.toMatchObject({ status: 422 })
+    await expect(
+      registerWithEmail({ ...valid, email: "bad-email" })
+    ).rejects.toMatchObject({ status: 422 })
+    await expect(
+      registerWithEmail({ ...valid, password: "1234567" })
+    ).rejects.toMatchObject({
+      status: 422,
+      message: "Password must be at least 8 characters.",
+    })
+    await expect(
+      registerWithEmail({ ...valid, passwordConfirmation: "different123" })
+    ).rejects.toMatchObject({
+      status: 422,
+      message: "Passwords do not match.",
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it("posts to /auth/email/register with password_confirmation and parses response", async () => {
+    const { registerWithEmail } = await loadAuthApi(liveEnv())
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({
+        data: {
+          token: "jwt-register",
+          user: { id: 25, name: "Rasel", email: "user@example.com" },
+        },
+      })
+    )
+
+    const result = await registerWithEmail({
+      name: "  Rasel  ",
+      email: "  User@Example.com ",
+      password: "password123",
+      passwordConfirmation: "password123",
+    })
+
+    expect(result).toEqual({
+      accessToken: "jwt-register",
+      user: { id: "25", name: "Rasel", identifier: "user@example.com" },
+    })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+    expect(String(url)).toContain("/auth/email/register")
+    expect(init.method).toBe("POST")
+    expect(init.cache).toBe("no-store")
+    const headers = new Headers(init.headers)
+    expect(headers.get("Accept")).toBe("application/json")
+    expect(headers.get("Content-Type")).toBe("application/json")
+    expect(headers.get("Authorization")).toBeNull()
+    expect(JSON.parse(String(init.body))).toEqual({
+      name: "Rasel",
+      email: "user@example.com",
+      password: "password123",
+      password_confirmation: "password123",
+    })
+  })
+
+  it("maps 422 field errors", async () => {
+    const { registerWithEmail } = await loadAuthApi(liveEnv())
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse(
+        {
+          message: "The email has already been taken. (and 1 more error)",
+          errors: {
+            email: ["The email has already been taken."],
+            password: ["The password field confirmation does not match."],
+          },
+        },
+        422
+      )
+    )
+
+    await expect(
+      registerWithEmail({
+        name: "Rasel",
+        email: "user@example.com",
+        password: "password123",
+        passwordConfirmation: "password123",
+      })
+    ).rejects.toMatchObject({
+      name: "ApiError",
+      status: 422,
+      message: "The email has already been taken.",
+      errors: {
+        email: ["The email has already been taken."],
+        password: ["The password field confirmation does not match."],
+      },
+    })
+  })
+
+  it("throws 500 when token is missing", async () => {
+    const { registerWithEmail } = await loadAuthApi(liveEnv())
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({ user: { id: 1, name: "A", email: "user@example.com" } })
+    )
+
+    await expect(
+      registerWithEmail({
+        name: "Rasel",
+        email: "user@example.com",
+        password: "password123",
+        passwordConfirmation: "password123",
+      })
+    ).rejects.toMatchObject({
+      name: "ApiError",
+      status: 500,
+      message: "Authentication token missing from API response.",
+    })
+  })
+
+  it("returns a mock session with the provided name without fetch", async () => {
+    const { registerWithEmail } = await loadAuthApi(mockEnv())
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+    await expect(
+      registerWithEmail({
+        name: "  Rasel  ",
+        email: " Demo@Example.com ",
+        password: "password123",
+        passwordConfirmation: "password123",
+      })
+    ).resolves.toEqual({
+      accessToken: "mock-email-token",
+      user: {
+        id: "mock-user",
+        name: "Rasel",
+        identifier: "demo@example.com",
+      },
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})
