@@ -70,6 +70,43 @@ import { toast } from "sonner"
 
 type DetailTab = "specification" | "description" | "faqs" | "reviews"
 
+export interface SubmissionErrorInfo {
+  message: string
+  showTrackOrderLink: boolean
+}
+
+const RATE_LIMIT_MESSAGE =
+  "Too many attempts. Please wait a moment before trying again."
+const SERVER_ERROR_MESSAGE =
+  "Something went wrong on our side. Please try again shortly."
+const DELIVERED_ORDER_REVIEW_MESSAGE =
+  "Reviews are available once an order for this product placed with your signed-in account is marked as delivered."
+
+export function getSubmissionErrorInfo(
+  error: unknown,
+  options: { fallback: string; reviewSubmit?: boolean }
+): SubmissionErrorInfo {
+  if (error instanceof ApiError) {
+    if (error.status === 429) {
+      return { message: RATE_LIMIT_MESSAGE, showTrackOrderLink: false }
+    }
+    if (error.status >= 500) {
+      return { message: SERVER_ERROR_MESSAGE, showTrackOrderLink: false }
+    }
+    if (options.reviewSubmit && error.status === 403) {
+      return {
+        message: DELIVERED_ORDER_REVIEW_MESSAGE,
+        showTrackOrderLink: true,
+      }
+    }
+    const message = error.message.trim()
+    if (message && message !== "Server Error") {
+      return { message, showTrackOrderLink: false }
+    }
+  }
+  return { message: options.fallback, showTrackOrderLink: false }
+}
+
 // TODO(backend): Set to false to hide optional fields/badges when backend omits them.
 const SHOW_MISSING_PRODUCT_FIELDS = true
 
@@ -379,10 +416,9 @@ function FaqsPanel({
         openLoginModal("login")
         setErrorMessage("Please sign in to ask a question.")
       } else {
-        const message =
-          error instanceof ApiError
-            ? error.message
-            : "Could not submit your question. Please try again."
+        const { message } = getSubmissionErrorInfo(error, {
+          fallback: "Could not submit your question. Please try again.",
+        })
         setErrorMessage(message)
         toast.error(message)
       }
@@ -519,7 +555,9 @@ function ReviewsPanel({
   const [hoverRating, setHoverRating] = useState<number | null>(null)
   const [comment, setComment] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<SubmissionErrorInfo | null>(
+    null
+  )
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null)
 
   const effectiveRating = summary?.average ?? rating
@@ -539,10 +577,9 @@ function ReviewsPanel({
       const next = await getProductReviews(productSlug, currentPage + 1)
       onReviewsLoaded(next)
     } catch (error) {
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : "Could not load more reviews. Please try again."
+      const { message } = getSubmissionErrorInfo(error, {
+        fallback: "Could not load more reviews. Please try again.",
+      })
       setLoadMoreError(message)
       toast.error(message)
     } finally {
@@ -556,11 +593,17 @@ function ReviewsPanel({
 
     const trimmed = comment.trim()
     if (!Number.isInteger(draftRating) || draftRating < 1 || draftRating > 5) {
-      setSubmitError("Please select a rating from 1 to 5.")
+      setSubmitError({
+        message: "Please select a rating from 1 to 5.",
+        showTrackOrderLink: false,
+      })
       return
     }
     if (!trimmed) {
-      setSubmitError("Please write a short review comment.")
+      setSubmitError({
+        message: "Please write a short review comment.",
+        showTrackOrderLink: false,
+      })
       return
     }
 
@@ -580,14 +623,17 @@ function ReviewsPanel({
       if (error instanceof ApiError && error.status === 401) {
         logout()
         openLoginModal("login")
-        setSubmitError("Please sign in to write a review.")
+        setSubmitError({
+          message: "Please sign in to write a review.",
+          showTrackOrderLink: false,
+        })
       } else {
-        const message =
-          error instanceof ApiError
-            ? error.message
-            : "Could not submit your review. Please try again."
-        setSubmitError(message)
-        toast.error(message)
+        const info = getSubmissionErrorInfo(error, {
+          fallback: "Could not submit your review. Please try again.",
+          reviewSubmit: true,
+        })
+        setSubmitError(info)
+        toast.error(info.message)
       }
     } finally {
       setIsSubmitting(false)
@@ -795,9 +841,19 @@ function ReviewsPanel({
             </div>
 
             {submitError && (
-              <p className="text-xs text-destructive" role="alert">
-                {submitError}
-              </p>
+              <div className="space-y-1.5" role="alert">
+                <p className="text-xs text-destructive">
+                  {submitError.message}
+                </p>
+                {submitError.showTrackOrderLink && (
+                  <Link
+                    href="/track-order"
+                    className="inline-flex items-center text-xs font-semibold text-primary underline underline-offset-2 hover:opacity-80 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                  >
+                    Check your order status
+                  </Link>
+                )}
+              </div>
             )}
             {submitSuccess && (
               <p

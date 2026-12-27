@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import { getSubmissionErrorInfo } from "@/components/product-detail/ProductDetailView"
+import { ApiError } from "@/lib/api/client"
 import {
   adaptLiveFaqList,
   adaptLiveProduct,
@@ -287,5 +289,71 @@ describe("adaptLiveReviewsResponse", () => {
     expect(page1.reviews[1].id).toContain("review-p1-2-")
     expect(page2.reviews[0].id).toContain("review-p2-1-")
     expect(page2.reviews[0].id).not.toBe(page1.reviews[0].id)
+  })
+})
+
+describe("getSubmissionErrorInfo", () => {
+  const options = { fallback: "Please try again." }
+
+  it("shows rate-limit wait copy for 429", () => {
+    expect(
+      getSubmissionErrorInfo(new ApiError(429, "Too Many Requests"), options)
+    ).toEqual({
+      message: "Too many attempts. Please wait a moment before trying again.",
+      showTrackOrderLink: false,
+    })
+  })
+
+  it("never exposes raw Server Error for 5xx responses", () => {
+    expect(
+      getSubmissionErrorInfo(new ApiError(500, "Server Error"), options)
+    ).toEqual({
+      message: "Something went wrong on our side. Please try again shortly.",
+      showTrackOrderLink: false,
+    })
+    expect(
+      getSubmissionErrorInfo(new ApiError(503, "Service Unavailable"), options)
+    ).toEqual({
+      message: "Something went wrong on our side. Please try again shortly.",
+      showTrackOrderLink: false,
+    })
+  })
+
+  it("shows delivered-order guidance and track-order link for 403 review submissions", () => {
+    expect(
+      getSubmissionErrorInfo(new ApiError(403, "Forbidden"), {
+        ...options,
+        reviewSubmit: true,
+      })
+    ).toEqual({
+      message:
+        "Reviews are available once an order for this product placed with your signed-in account is marked as delivered.",
+      showTrackOrderLink: true,
+    })
+    expect(
+      getSubmissionErrorInfo(new ApiError(403, "Forbidden"), options)
+    ).toEqual({
+      message: "Forbidden",
+      showTrackOrderLink: false,
+    })
+  })
+
+  it("uses API message for other errors and falls back for blank or Server Error messages", () => {
+    expect(
+      getSubmissionErrorInfo(new ApiError(422, "Invalid input"), options)
+    ).toEqual({
+      message: "Invalid input",
+      showTrackOrderLink: false,
+    })
+    expect(
+      getSubmissionErrorInfo(new ApiError(400, "Server Error"), options)
+    ).toEqual({
+      message: "Please try again.",
+      showTrackOrderLink: false,
+    })
+    expect(getSubmissionErrorInfo(new Error("Network down"), options)).toEqual({
+      message: "Please try again.",
+      showTrackOrderLink: false,
+    })
   })
 })

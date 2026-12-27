@@ -10,6 +10,7 @@ import {
   FaCheckCircle,
   FaShieldAlt,
   FaMapMarkerAlt,
+  FaEnvelope,
   FaPhoneAlt,
   FaUser,
 } from "react-icons/fa"
@@ -41,11 +42,23 @@ import {
 } from "@/lib/api/order.api"
 
 const BD_PHONE_REGEX = /^(?:\+?880|0)1[3-9]\d{8}$/
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const OTHER_CITY_VALUE = "__other__"
 
 function getErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof ApiError) return error.message
-  if (error instanceof Error && error.message) return error.message
+  if (error instanceof ApiError) {
+    if (error.status >= 500 || error.message.trim() === "Server Error") {
+      return fallback
+    }
+    return error.message
+  }
+  if (
+    error instanceof Error &&
+    error.message.trim() &&
+    error.message.trim() !== "Server Error"
+  ) {
+    return error.message
+  }
   return fallback
 }
 
@@ -177,6 +190,7 @@ function BuyNowForm({
   const [phone, setPhone] = useState(
     BD_PHONE_REGEX.test(identifier) ? identifier : ""
   )
+  const [email, setEmail] = useState(identifier.includes("@") ? identifier : "")
   const [address, setAddress] = useState("")
 
   useEffect(() => {
@@ -256,6 +270,7 @@ function BuyNowForm({
 
     const trimmedName = name.trim()
     const trimmedPhone = phone.trim()
+    const trimmedEmail = email.trim()
     const trimmedAddress = address.trim()
     const trimmedCustomCity = customCity.trim()
     const trimmedArea = area.trim()
@@ -266,6 +281,10 @@ function BuyNowForm({
     }
     if (!BD_PHONE_REGEX.test(trimmedPhone)) {
       setValidationError("Enter a valid Bangladeshi mobile number.")
+      return
+    }
+    if (trimmedEmail && !EMAIL_REGEX.test(trimmedEmail)) {
+      setValidationError("Enter a valid email address.")
       return
     }
     if (!cityId) {
@@ -292,6 +311,7 @@ function BuyNowForm({
     const payload: CreateOrderPayload = {
       customer_name: trimmedName,
       customer_phone: trimmedPhone,
+      customer_email: trimmedEmail || undefined,
       delivery_area: deliveryArea,
       delivery_address: trimmedAddress,
       items: [
@@ -397,6 +417,21 @@ function BuyNowForm({
               placeholder="Phone Number (e.g. 017xxxxxxxx)"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
+              className="pl-9 text-xs"
+            />
+          </div>
+
+          <div className="relative w-full min-w-0">
+            <span className="pointer-events-none absolute inset-y-0 left-0 flex min-w-0 items-center pl-3 text-muted-foreground">
+              <FaEnvelope className="text-xs" />
+            </span>
+            <Input
+              type="email"
+              aria-label="Email address (optional)"
+              placeholder="Email Address (Optional)"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
               className="pl-9 text-xs"
             />
           </div>
