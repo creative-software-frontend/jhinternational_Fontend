@@ -11,14 +11,14 @@ function HeroBannerCard({ banner }: { banner: BannerItem }) {
       src={banner.photo}
       alt={banner.title}
       fill
-      sizes="(max-width: 1024px) 100vw, 33vw"
+      sizes="(max-width: 1024px) 100vw, 30vw"
       className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
     />
   )
 
   const content = (
-    <div className="group relative flex min-h-44 w-full flex-1 overflow-hidden rounded-xl border border-border/50 bg-card shadow-sm transition-shadow hover:shadow-md sm:min-h-52">
-      <div className="relative h-full min-h-44 w-full sm:min-h-52">{image}</div>
+    <div className="group relative aspect-[540/235] w-full overflow-hidden rounded-xl border border-border/50 bg-card shadow-sm transition-shadow hover:shadow-md">
+      {image}
     </div>
   )
 
@@ -31,7 +31,7 @@ function HeroBannerCard({ banner }: { banner: BannerItem }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={banner.title}
-        className="flex flex-1 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="block w-full rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         {content}
       </a>
@@ -42,7 +42,7 @@ function HeroBannerCard({ banner }: { banner: BannerItem }) {
     <Link
       href={banner.href}
       aria-label={banner.title}
-      className="flex flex-1 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="block w-full rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       {content}
     </Link>
@@ -51,18 +51,18 @@ function HeroBannerCard({ banner }: { banner: BannerItem }) {
 
 function FallbackHeroSlide() {
   return (
-    <div className="relative min-h-64 overflow-hidden rounded-xl border border-border/50 bg-card shadow-md sm:min-h-80 lg:min-h-100">
+    <div className="relative aspect-[1260/485] w-full overflow-hidden rounded-xl border border-border/50 bg-card shadow-md lg:h-full">
       <Link
         href="/latest-products"
         aria-label="Browse latest products"
-        className="relative block h-full min-h-64 w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary sm:min-h-80 lg:min-h-100"
+        className="relative block h-full w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary"
       >
         <Image
           src={heroImage}
           alt="Shop products at JH International"
           fill
           priority
-          sizes="(max-width: 1024px) 100vw, 66vw"
+          sizes="(max-width: 1024px) 100vw, 70vw"
           className="object-cover"
         />
       </Link>
@@ -74,21 +74,17 @@ export default async function HeroSection() {
   const banners = await getBanners()
   const { sliders, rightTop, rightBottom } = banners
   const hasRightColumn = Boolean(rightTop || rightBottom)
-  const heroColumnClass = hasRightColumn ? "lg:col-span-8" : "lg:col-span-12"
+  const heroColumnClass = hasRightColumn ? "lg:col-span-7" : "lg:col-span-10"
 
   return (
     <section className="page-shell px-4 sm:px-6">
-      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-10">
         <div className={`min-w-0 ${heroColumnClass}`}>
-          {sliders.length > 0 ? (
-            <HeroSlider slides={sliders} />
-          ) : (
-            <FallbackHeroSlide />
-          )}
+          {sliders.length > 0 ? <HeroSlider slides={sliders} /> : <FallbackHeroSlide />}
         </div>
 
         {hasRightColumn ? (
-          <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+          <div className="flex min-w-0 flex-col justify-between gap-4 lg:col-span-3">
             {rightTop ? <HeroBannerCard banner={rightTop} /> : null}
             {rightBottom ? <HeroBannerCard banner={rightBottom} /> : null}
           </div>

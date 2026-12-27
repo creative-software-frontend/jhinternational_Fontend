@@ -25,7 +25,7 @@ function SlideImage({
       alt={slide.title}
       fill
       priority={priority}
-      sizes="(max-width: 1024px) 100vw, 66vw"
+      sizes="(max-width: 1024px) 100vw, 70vw"
       className="object-cover"
     />
   )
@@ -97,7 +97,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
     if (count <= 1 || isPaused) return
 
     const timer = window.setInterval(() => {
-      setActiveIndex((current) => (((current + 1) % count) + count) % count)
+      setActiveIndex((current) => ((current + 1) % count + count) % count)
     }, AUTO_ADVANCE_MS)
 
     return () => window.clearInterval(timer)
@@ -105,10 +105,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
 
   const handleBlurCapture = (event: React.FocusEvent<HTMLElement>) => {
     const nextTarget = event.relatedTarget
-    if (
-      nextTarget instanceof Node &&
-      event.currentTarget.contains(nextTarget)
-    ) {
+    if (nextTarget instanceof Node && event.currentTarget.contains(nextTarget)) {
       return
     }
     setIsPaused(false)
@@ -142,9 +139,9 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={handleBlurCapture}
       onKeyDown={handleKeyDown}
-      className="relative h-full min-h-64 overflow-hidden rounded-xl border border-border/50 bg-card shadow-md outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:min-h-80 lg:min-h-100"
+      className="relative aspect-[1260/485] w-full overflow-hidden rounded-xl border border-border/50 bg-card shadow-md outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:h-full"
     >
-      <div className="relative h-full min-h-64 overflow-hidden sm:min-h-80 lg:min-h-100">
+      <div className="relative h-full w-full overflow-hidden">
         <div
           className="flex h-full transition-transform duration-500 ease-out motion-reduce:transition-none"
           style={{ transform: `translateX(-${safeIndex * 100}%)` }}
@@ -152,7 +149,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
           {slides.map((slide, index) => (
             <div
               key={slide.id}
-              className="relative min-h-64 w-full shrink-0 sm:min-h-80 lg:min-h-100"
+              className="relative h-full w-full shrink-0"
               aria-hidden={index === safeIndex ? undefined : true}
             >
               <SlideContent slide={slide} priority={index === 0} />
@@ -167,20 +164,20 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
             type="button"
             aria-label="Previous banner"
             onClick={goPrev}
-            className="absolute top-1/2 left-3 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-background/85 text-foreground shadow-md transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:left-4 sm:h-11 sm:w-11"
+            className="absolute top-1/2 left-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-background/80 text-foreground shadow-md backdrop-blur-xs transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:left-3 sm:h-10 sm:w-10"
           >
-            <FaChevronLeft aria-hidden="true" />
+            <FaChevronLeft aria-hidden="true" className="size-3.5 sm:size-4" />
           </button>
           <button
             type="button"
             aria-label="Next banner"
             onClick={goNext}
-            className="absolute top-1/2 right-3 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-background/85 text-foreground shadow-md transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:right-4 sm:h-11 sm:w-11"
+            className="absolute top-1/2 right-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-background/80 text-foreground shadow-md backdrop-blur-xs transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:right-3 sm:h-10 sm:w-10"
           >
-            <FaChevronRight aria-hidden="true" />
+            <FaChevronRight aria-hidden="true" className="size-3.5 sm:size-4" />
           </button>
 
-          <div className="absolute inset-x-0 bottom-3 z-20 flex items-center justify-center gap-2 sm:bottom-4">
+          <div className="absolute inset-x-0 bottom-2.5 z-20 flex items-center justify-center gap-2 sm:bottom-3.5">
             {slides.map((slide, index) => {
               const isActive = index === safeIndex
               return (
@@ -192,8 +189,8 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
                   onClick={() => goTo(index)}
                   className={
                     isActive
-                      ? "h-2.5 w-7 rounded-full bg-primary shadow-sm transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                      : "h-2.5 w-2.5 rounded-full bg-background/80 shadow-sm transition-all hover:bg-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      ? "h-2 w-6 rounded-full bg-primary shadow-sm transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-2.5 sm:w-7"
+                      : "h-2 w-2 rounded-full bg-background/80 shadow-sm transition-all hover:bg-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-2.5 sm:w-2.5"
                   }
                 />
               )

@@ -3,47 +3,12 @@ import { Skeleton } from "@/components/ui/skeleton"
 export function HomeHeroSkeleton() {
   return (
     <section className="page-shell px-4 sm:px-6">
-      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
-        <div className="min-h-115 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8 lg:col-span-8">
-          <Skeleton className="h-6 w-44 rounded-full bg-muted/40" />
-          <div className="mt-8 space-y-3">
-            <Skeleton className="h-10 w-4/5 rounded bg-muted/40" />
-            <Skeleton className="h-10 w-2/3 rounded bg-muted/40" />
-            <Skeleton className="h-4 w-full max-w-xl rounded bg-muted/40" />
-            <Skeleton className="h-4 w-4/5 max-w-lg rounded bg-muted/40" />
-          </div>
-          <Skeleton className="mt-6 h-9 w-52 rounded bg-muted/40" />
-          <div className="mt-10 flex gap-3 border-t border-border pt-4">
-            <Skeleton className="h-10 w-36 rounded-lg bg-muted/40" />
-            <Skeleton className="h-10 w-36 rounded-lg bg-muted/40" />
-          </div>
-        </div>
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-10">
+        <Skeleton className="aspect-[1260/485] w-full rounded-xl bg-muted/40 lg:col-span-7 lg:h-full" />
 
-        <div className="flex flex-col gap-4 lg:col-span-4">
-          <div className="flex min-h-48 flex-1 flex-col justify-between rounded-xl border border-border bg-card p-6 shadow-sm">
-            <div className="space-y-3">
-              <Skeleton className="h-5 w-28 rounded bg-muted/40" />
-              <Skeleton className="h-6 w-3/4 rounded bg-muted/40" />
-              <Skeleton className="h-4 w-full rounded bg-muted/40" />
-              <Skeleton className="h-4 w-2/3 rounded bg-muted/40" />
-            </div>
-            <div className="mt-4 flex items-end justify-between border-t border-border pt-3">
-              <Skeleton className="h-8 w-28 rounded bg-muted/40" />
-              <Skeleton className="h-9 w-28 rounded-lg bg-muted/40" />
-            </div>
-          </div>
-          <div className="flex min-h-48 flex-1 flex-col justify-between rounded-xl border border-border bg-card p-6 shadow-sm">
-            <div className="space-y-3">
-              <Skeleton className="h-5 w-32 rounded bg-muted/40" />
-              <Skeleton className="h-6 w-2/3 rounded bg-muted/40" />
-              <Skeleton className="h-4 w-full rounded bg-muted/40" />
-              <Skeleton className="h-4 w-3/4 rounded bg-muted/40" />
-            </div>
-            <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-              <Skeleton className="h-4 w-36 rounded bg-muted/40" />
-              <Skeleton className="h-9 w-24 rounded-lg bg-muted/40" />
-            </div>
-          </div>
+        <div className="flex flex-col justify-between gap-4 lg:col-span-3">
+          <Skeleton className="aspect-[540/235] w-full rounded-xl bg-muted/40" />
+          <Skeleton className="aspect-[540/235] w-full rounded-xl bg-muted/40" />
         </div>
       </div>
     </section>
