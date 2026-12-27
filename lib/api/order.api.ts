@@ -829,7 +829,7 @@ export async function createOrder(
     const response = await apiFetch<LiveOrderDto>("/orders", {
       method: "POST",
       body: JSON.stringify(payload),
-      requiresAuth: false,
+      requiresAuth: true,
     })
     const order = adaptLiveOrder(response.data)
     return {

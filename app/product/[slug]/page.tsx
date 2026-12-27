@@ -7,6 +7,7 @@ import BreadcrumbComponent, {
 import ProductDetailView from "@/components/product-detail/ProductDetailView"
 import RelatedProductsSidebar from "@/components/product-detail/RelatedProductsSidebar"
 import { Card } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   getProductBySlugOrId,
   getProductFaqs,
@@ -49,12 +50,13 @@ function RelatedProductsSkeleton() {
         {Array.from({ length: 5 }, (_, index) => (
           <div
             key={index}
-            className="flex animate-pulse gap-3 rounded-lg border border-border bg-background p-2"
+            className="flex gap-3 rounded-lg border border-border bg-background p-2"
           >
-            <div className="size-16 shrink-0 rounded-md bg-muted p-1" />
+            <Skeleton className="size-16 shrink-0 rounded-md" />
             <div className="min-w-0 flex-1 space-y-2 py-1">
-              <div className="h-3 w-4/5 rounded bg-muted" />
-              <div className="h-3 w-2/5 rounded bg-muted" />
+              <Skeleton className="h-3 w-4/5 rounded" />
+              <Skeleton className="h-3 w-2/5 rounded" />
+              <Skeleton className="h-2.5 w-1/3 rounded" />
             </div>
           </div>
         ))}

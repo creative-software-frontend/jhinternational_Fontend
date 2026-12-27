@@ -7,7 +7,7 @@ type ProductGridSkeletonProps = {
 export function ProductGridSkeleton({ count = 6 }: ProductGridSkeletonProps) {
   return (
     <div
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
       role="status"
       aria-label="Loading products"
     >

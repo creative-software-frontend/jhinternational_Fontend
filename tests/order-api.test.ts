@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { STORAGE_KEYS } from "@/lib/storageKeys"
 
 describe("formatBdt", () => {
   it("formats BDT values using the existing formatter", async () => {
@@ -112,5 +113,111 @@ describe("validateCoupon (live mode)", () => {
       code: "SAVE10",
       discountAmount: 500,
     })
+  })
+})
+
+describe("createOrder (live mode)", () => {
+  const originalDataMode = process.env.NEXT_PUBLIC_DATA_MODE
+  const originalApiBase = process.env.NEXT_PUBLIC_API_BASE_URL
+  const originalFetch = global.fetch
+
+  const payload = {
+    customer_name: "Test Customer",
+    customer_phone: "01712345678",
+    delivery_area: "Dhaka",
+    delivery_address: "House 1, Road 2",
+    items: [{ product_id: "live-only-id", qty: 1 }],
+  }
+
+  const orderResponse = {
+    success: true,
+    data: {
+      order_number: "JH-12345",
+      order_date: "2026-01-01",
+      order_status: "confirmed",
+      customer_name: "Test Customer",
+      customer_phone: "01712345678",
+      delivery_area: "Dhaka",
+      delivery_address: "House 1, Road 2",
+      items: [],
+      subtotal: 1500,
+      delivery_charge: 0,
+      total_amount: 1500,
+    },
+  }
+
+  let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>
+
+  function stubAuthToken(token: string | null) {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) =>
+          key === STORAGE_KEYS.AUTH_TOKEN ? token : null,
+        setItem: () => undefined,
+        removeItem: () => undefined,
+      },
+    })
+  }
+
+  beforeEach(() => {
+    vi.resetModules()
+    process.env.NEXT_PUBLIC_DATA_MODE = "live"
+    process.env.NEXT_PUBLIC_API_BASE_URL = "https://api.example.com/api/v1"
+    fetchMock = vi.fn<typeof fetch>().mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      text: async () => JSON.stringify(orderResponse),
+    } as Response)
+    global.fetch = fetchMock
+  })
+
+  afterEach(() => {
+    if (originalDataMode === undefined) {
+      delete process.env.NEXT_PUBLIC_DATA_MODE
+    } else {
+      process.env.NEXT_PUBLIC_DATA_MODE = originalDataMode
+    }
+
+    if (originalApiBase === undefined) {
+      delete process.env.NEXT_PUBLIC_API_BASE_URL
+    } else {
+      process.env.NEXT_PUBLIC_API_BASE_URL = originalApiBase
+    }
+
+    global.fetch = originalFetch
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    vi.resetModules()
+  })
+
+  it("sends Authorization: Bearer <token> when the customer is logged in", async () => {
+    stubAuthToken("signed-in-token")
+    const { createOrder } = await import("@/lib/api/order.api")
+
+    const result = await createOrder(payload)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe("https://api.example.com/api/v1/orders")
+    expect(options.method).toBe("POST")
+    const headers = new Headers(options.headers)
+    expect(headers.get("Authorization")).toBe("Bearer signed-in-token")
+    expect(result.orderNumber).toBe("JH-12345")
+  })
+
+  it("posts to /orders without Authorization for guest checkout", async () => {
+    stubAuthToken(null)
+    const { createOrder } = await import("@/lib/api/order.api")
+
+    const result = await createOrder(payload)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe("https://api.example.com/api/v1/orders")
+    expect(options.method).toBe("POST")
+    const headers = new Headers(options.headers)
+    expect(headers.has("Authorization")).toBe(false)
+    expect(result.orderNumber).toBe("JH-12345")
   })
 })

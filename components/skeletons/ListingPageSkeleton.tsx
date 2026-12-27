@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton"
+import { ProductGridSkeleton } from "./ProductGridSkeleton"
 
 export function ListingPageSkeleton() {
   return (
@@ -6,92 +7,93 @@ export function ListingPageSkeleton() {
       <div className="page-shell space-y-6">
         {/* Breadcrumb & Title Skeleton */}
         <div className="space-y-2">
-          <Skeleton className="h-4 w-40 rounded bg-muted/40" />
-          <Skeleton className="h-8 w-64 rounded bg-muted/40" />
+          <Skeleton className="h-4 w-40 rounded" />
+          <Skeleton className="h-8 w-64 rounded" />
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-          {/* Left Sidebar Filters Skeleton (Desktop-এ সবসময় দৃশ্যমান থাকবে, মোবাইল বা ট্যাবলেটেও লেআউট ভাঙবে না) */}
-          <aside className="hidden space-y-6 rounded-xl border border-border bg-card p-5 shadow-sm lg:block">
-            <Skeleton className="h-5 w-24 rounded border-b border-border bg-muted/40 pb-3" />
+          {/* Stacked filter cards matching FilterSidebar */}
+          <aside className="hidden space-y-3 lg:block">
+            <div className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3">
+              <Skeleton className="h-4 w-16 rounded" />
+            </div>
 
-            {/* Price Filter Skeleton */}
-            <div className="space-y-3">
-              <Skeleton className="h-3 w-20 rounded bg-muted/40" />
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-9 w-full rounded-lg bg-muted/40" />
-                <Skeleton className="h-4 w-4 rounded bg-muted/40" />
-                <Skeleton className="h-9 w-full rounded-lg bg-muted/40" />
+            {/* Price Range card */}
+            <div className="rounded-xl border border-border bg-card">
+              <div className="px-4 py-3">
+                <Skeleton className="h-3 w-20 rounded" />
+              </div>
+              <div className="border-t border-border px-4 py-3">
+                <div className="relative my-3 flex items-center">
+                  <Skeleton className="h-1.5 w-full rounded-full" />
+                  <Skeleton className="absolute left-0 size-3.5 rounded-full" />
+                  <Skeleton className="absolute right-0 size-3.5 rounded-full" />
+                </div>
+                <div className="mt-2.5 flex items-center gap-2">
+                  <Skeleton className="h-9 flex-1 rounded-lg" />
+                  <Skeleton className="h-3 w-3 rounded" />
+                  <Skeleton className="h-9 flex-1 rounded-lg" />
+                </div>
               </div>
             </div>
 
-            {/* Brands Filter Skeleton */}
-            <div className="space-y-3 border-t border-border pt-4">
-              <Skeleton className="h-3 w-16 rounded bg-muted/40" />
-              <div className="space-y-2.5">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <Skeleton className="h-4 w-4 rounded bg-muted/40" />
-                    <Skeleton className="h-3 w-28 rounded bg-muted/40" />
+            {/* Brand accordion card */}
+            <div className="rounded-xl border border-border bg-card">
+              <div className="flex items-center justify-between px-4 py-3">
+                <Skeleton className="h-3 w-16 rounded" />
+                <Skeleton className="size-4 rounded" />
+              </div>
+              <div className="space-y-2 border-t border-border px-4 py-3">
+                <Skeleton className="h-8 w-full rounded-lg" />
+                <div className="space-y-1.5">
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between gap-2 py-1"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Skeleton className="size-3.5 shrink-0 rounded" />
+                        <Skeleton className="h-3 w-24 rounded" />
+                      </div>
+                      <Skeleton className="h-3 w-6 rounded" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Availability accordion card */}
+            <div className="rounded-xl border border-border bg-card">
+              <div className="flex items-center justify-between px-4 py-3">
+                <Skeleton className="h-3 w-24 rounded" />
+                <Skeleton className="size-4 rounded" />
+              </div>
+              <div className="space-y-1.5 border-t border-border px-4 py-3">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <div key={index} className="flex items-center gap-2 py-1">
+                    <Skeleton className="size-3.5 shrink-0 rounded" />
+                    <Skeleton className="h-3 w-24 rounded" />
                   </div>
                 ))}
               </div>
             </div>
+          </aside>
 
-            {/* Availability Filter Skeleton */}
-            <div className="space-y-3 border-t border-border pt-4">
-              <Skeleton className="h-3 w-24 rounded bg-muted/40" />
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-2">
-                  <Skeleton className="h-4 w-4 rounded bg-muted/40" />
-                  <Skeleton className="h-3 w-24 rounded bg-muted/40" />
-                </div>
-                <div className="flex items-center gap-2">
-                  <Skeleton className="h-4 w-4 rounded bg-muted/40" />
-                  <Skeleton className="h-3 w-32 rounded bg-muted/40" />
-                </div>
+          {/* Right Main Content Area */}
+          <div className="space-y-4 lg:col-span-3">
+            {/* Toolbar card matching ProductToolbar */}
+            <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-sm sm:flex-row sm:p-4">
+              <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-start">
+                <Skeleton className="h-8 w-20 rounded-lg lg:hidden" />
+                <Skeleton className="h-4 w-48 rounded" />
+              </div>
+              <div className="flex w-full items-center gap-3 sm:w-auto">
+                <Skeleton className="hidden h-3 w-12 rounded sm:block" />
+                <Skeleton className="h-8 w-40 rounded-lg" />
               </div>
             </div>
 
-            <Skeleton className="mt-4 h-10 w-full rounded-lg bg-muted/40" />
-          </aside>
-
-          {/* Right Main Content Area Skeleton */}
-          <div className="space-y-4 lg:col-span-3">
-            {/* Toolbar Skeleton */}
-            <div className="flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-sm">
-              <Skeleton className="h-8 w-24 rounded-lg bg-muted/40 lg:hidden" />
-              <Skeleton className="h-4 w-48 rounded bg-muted/40" />
-              <Skeleton className="h-8 w-36 rounded-lg bg-muted/40" />
-            </div>
-
-            {/* Product Cards Grid Skeleton */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm"
-                >
-                  {/* Product Image Skeleton */}
-                  <Skeleton className="h-44 w-full animate-pulse rounded-xl bg-muted/40" />
-
-                  {/* Category Tag */}
-                  <Skeleton className="h-3 w-1/4 rounded bg-muted/40" />
-
-                  {/* Title */}
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-full rounded bg-muted/40" />
-                    <Skeleton className="h-4 w-2/3 rounded bg-muted/40" />
-                  </div>
-
-                  {/* Price & Button */}
-                  <div className="flex items-center justify-between border-t border-border pt-4">
-                    <Skeleton className="h-5 w-1/3 rounded bg-muted/40" />
-                    <Skeleton className="h-8 w-1/3 rounded-lg bg-muted/40" />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ProductGridSkeleton />
           </div>
         </div>
       </div>
