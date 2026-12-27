@@ -97,7 +97,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
     if (count <= 1 || isPaused) return
 
     const timer = window.setInterval(() => {
-      setActiveIndex((current) => ((current + 1) % count + count) % count)
+      setActiveIndex((current) => (((current + 1) % count) + count) % count)
     }, AUTO_ADVANCE_MS)
 
     return () => window.clearInterval(timer)
@@ -105,7 +105,10 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
 
   const handleBlurCapture = (event: React.FocusEvent<HTMLElement>) => {
     const nextTarget = event.relatedTarget
-    if (nextTarget instanceof Node && event.currentTarget.contains(nextTarget)) {
+    if (
+      nextTarget instanceof Node &&
+      event.currentTarget.contains(nextTarget)
+    ) {
       return
     }
     setIsPaused(false)
@@ -164,7 +167,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
             type="button"
             aria-label="Previous banner"
             onClick={goPrev}
-            className="absolute top-1/2 left-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-background/80 text-foreground shadow-md backdrop-blur-xs transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:left-3 sm:h-10 sm:w-10"
+            className="absolute top-1/2 left-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-background/80 text-foreground shadow-md backdrop-blur-xs transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:left-3 sm:h-10 sm:w-10"
           >
             <FaChevronLeft aria-hidden="true" className="size-3.5 sm:size-4" />
           </button>
@@ -172,7 +175,7 @@ export default function HeroSlider({ slides }: HeroSliderProps) {
             type="button"
             aria-label="Next banner"
             onClick={goNext}
-            className="absolute top-1/2 right-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-background/80 text-foreground shadow-md backdrop-blur-xs transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:right-3 sm:h-10 sm:w-10"
+            className="absolute top-1/2 right-2 z-20 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-background/80 text-foreground shadow-md backdrop-blur-xs transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:right-3 sm:h-10 sm:w-10"
           >
             <FaChevronRight aria-hidden="true" className="size-3.5 sm:size-4" />
           </button>
