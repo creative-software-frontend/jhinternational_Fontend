@@ -65,8 +65,8 @@ export default function BrandsMarquee({ brands }: { brands: Brand[] }) {
                     <Image
                       src={brand.logo}
                       alt={`${brand.name} logo`}
-                      width={240}
-                      height={120}
+                      width={160}
+                      height={80}
                       className="h-14 w-auto max-w-[80%] object-contain transition-transform duration-300 group-hover:scale-105"
                     />
                   </div>

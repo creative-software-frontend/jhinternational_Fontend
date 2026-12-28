@@ -191,6 +191,45 @@ function formatSpecValue(value: unknown, unit?: string | null): string {
   return base
 }
 
+function cleanSpecLabel(value: unknown): string {
+  return toStringOrEmpty(value)
+    .trim()
+    .replace(/:+$/, "")
+    .trim()
+    .toLowerCase()
+}
+
+function extractWarranty(
+  dto: LiveProductDto,
+  specList?: Product["specList"]
+): string | undefined {
+  const direct = toStringOrEmpty(dto.warranty)
+  if (direct) return direct
+
+  if (Array.isArray(specList)) {
+    for (const item of specList) {
+      const slug = toStringOrEmpty(item?.slug).toLowerCase()
+      const name = cleanSpecLabel(item?.name)
+      if (slug === "warranty" || name === "warranty") {
+        const value = formatSpecValue(item?.value, item?.unit)
+        if (value) return value
+      }
+    }
+  }
+
+  if (Array.isArray(dto.specifications)) {
+    for (const item of dto.specifications) {
+      const key = cleanSpecLabel(item?.key ?? item?.name)
+      if (key === "warranty") {
+        const value = formatSpecValue(item?.value)
+        if (value) return value
+      }
+    }
+  }
+
+  return undefined
+}
+
 export function stripHtmlToParagraphs(input: unknown): string {
   if (typeof input !== "string") return ""
   const raw = input.trim()
@@ -581,7 +620,7 @@ export function adaptLiveProduct(raw: LiveProductDto | Product): Product {
         : undefined),
     sku: toStringOrEmpty(dto.sku) || undefined,
     model: toStringOrEmpty(dto.model) || undefined,
-    warranty: toStringOrEmpty(dto.warranty) || undefined,
+    warranty: extractWarranty(dto, specList),
     gallery: gallery.length > 0 ? gallery : [image],
     description: description || undefined,
     specGroups,

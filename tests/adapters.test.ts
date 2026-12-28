@@ -349,6 +349,67 @@ describe("adaptLiveProduct key_features normalization", () => {
   })
 })
 
+describe("adaptLiveProduct warranty extraction", () => {
+  it("extracts warranty from specifications, stripping trailing colons and spaces", () => {
+    const product = adaptLiveProduct({
+      id: 50,
+      name: "Gaming Monitor",
+      price: 25000,
+      specifications: [
+        { key: "Display:", value: "27-inch IPS" },
+        { key: "Warranty :", value: "Lifetime" },
+      ],
+    })
+
+    expect(product.warranty).toBe("Lifetime")
+  })
+
+  it("extracts warranty from spec_list by name or slug", () => {
+    const fromName = adaptLiveProduct({
+      id: 51,
+      name: "Mechanical Keyboard",
+      price: 6500,
+      spec_list: [
+        { name: "Warranty :", slug: "coverage", value: "2 years" },
+      ],
+    })
+    expect(fromName.warranty).toBe("2 years")
+
+    const fromSlug = adaptLiveProduct({
+      id: 52,
+      name: "Wireless Mouse",
+      price: 2200,
+      spec_list: [{ name: "Coverage", slug: "warranty", value: "Three Years" }],
+    })
+    expect(fromSlug.warranty).toBe("Three Years")
+  })
+
+  it("prefers top-level dto.warranty over spec sources", () => {
+    const product = adaptLiveProduct({
+      id: 53,
+      name: "Laptop",
+      price: 95000,
+      warranty: " 3 Years ",
+      spec_list: [{ name: "Warranty", slug: "warranty", value: "1 year" }],
+      specifications: [{ key: "Warranty", value: "2 years" }],
+    })
+
+    expect(product.warranty).toBe("3 Years")
+  })
+
+  it("leaves warranty undefined when no source provides one", () => {
+    const product = adaptLiveProduct({
+      id: 54,
+      name: "USB Cable",
+      price: 450,
+      spec_list: [{ name: "Length", slug: "length", value: "1.5m" }],
+      specifications: [{ key: "Color", value: "Black" }],
+    })
+
+    expect(product.warranty).toBeUndefined()
+  })
+})
+
 describe("adaptLiveCategoryList", () => {
   it("maps products_count and recursive children", () => {
     const categories: LiveCategoryDto[] = [

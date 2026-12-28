@@ -338,8 +338,8 @@ function BuyNowForm({
       <div className="flex w-full min-w-0 items-center gap-3 rounded-xl border border-border bg-muted/30 p-3">
         <div className="flex h-16 w-16 min-w-0 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background p-1">
           <Image
-            width={300}
-            height={300}
+            width={64}
+            height={64}
             src={product.image}
             alt={product.name}
             className="h-full w-full object-contain"

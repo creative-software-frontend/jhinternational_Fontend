@@ -136,8 +136,8 @@ export default function BrandDirectoryClient({ brands }: { brands: Brand[] }) {
                       <div className="relative flex size-16 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-muted/30 p-2.5 transition-transform duration-300 group-hover:scale-105 sm:size-20">
                         {brand.logo ? (
                           <Image
-                            width={300}
-                            height={300}
+                            width={80}
+                            height={80}
                             src={brand.logo}
                             alt={brand.name}
                             className="h-full w-full object-contain"

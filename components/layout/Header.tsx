@@ -10,7 +10,6 @@ import {
   FaTruck,
   FaMagnifyingGlass,
   FaScrewdriverWrench,
-  FaUser,
   FaChevronDown,
   FaDesktop,
   FaVideo,
@@ -53,7 +52,7 @@ export default function Header({
   categories?: Category[]
   companySettings: ResolvedCompanySettings
 }) {
-  const { user, openLoginModal, logout } = useAuth()
+  const { user, isLoading, openLoginModal, logout } = useAuth()
 
   const primaryPhone =
     companySettings.phones[0] ?? SITE_CONFIG.contact.hotlineShort
@@ -147,8 +146,8 @@ export default function Header({
               className="h-10 w-auto sm:h-15"
               src={LogoImage}
               alt="Logo"
-              width={300}
-              height={300}
+              width={160}
+              height={60}
             />
           </Link>
 
@@ -307,7 +306,12 @@ export default function Header({
               {/* <HeaderCartButton /> */}
 
               {/* User */}
-              {user ? (
+              {isLoading ? (
+                <div
+                  aria-hidden="true"
+                  className="hidden size-10 animate-pulse rounded-full bg-white/15 sm:block"
+                />
+              ) : user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -376,11 +380,6 @@ export default function Header({
                   aria-label="Login or register"
                 >
                   Account
-                  {/* <Avatar className="size-10">
-                    <AvatarFallback className="bg-primary text-primary-foreground">
-                      <FaUser className="size-4" />
-                    </AvatarFallback>
-                  </Avatar> */}
                 </Button>
               )}
             </div>

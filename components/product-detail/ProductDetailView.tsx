@@ -406,7 +406,7 @@ function FaqsPanel({
     setErrorMessage(null)
     setSuccessMessage(null)
     try {
-      const res = await submitProductFaq(productSlug, trimmed)
+      await submitProductFaq(productSlug, trimmed)
       const message = "Question submitted. It will appear here once answered."
       setSuccessMessage(message)
       setQuestion("")
@@ -612,7 +612,7 @@ function ReviewsPanel({
     setSubmitError(null)
     setSubmitSuccess(null)
     try {
-      const res = await submitProductReview(productSlug, {
+      await submitProductReview(productSlug, {
         rating: draftRating,
         comment: trimmed,
       })
@@ -1189,8 +1189,8 @@ export default function ProductDetailView({
                           <Image
                             src={image}
                             alt={`${product.title} view ${index + 1}`}
-                            width={80}
-                            height={80}
+                            width={64}
+                            height={64}
                             className="h-full w-full object-contain"
                           />
                         </button>
@@ -1593,7 +1593,7 @@ export default function ProductDetailView({
                 src={activeImage}
                 alt={`${product.title} preview ${safeActiveImageIndex + 1}`}
                 fill
-                sizes="(max-width: 1024px) 100vw, 1024px"
+                sizes="(max-width: 640px) 100vw, 560px"
                 className="object-contain px-12 py-4 sm:px-16 sm:py-6"
               />
             </div>

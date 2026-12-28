@@ -127,8 +127,8 @@ const ProductCard = (props: ProductCardProps) => {
               className="flex h-full w-full items-center justify-center"
             >
               <Image
-                width={400}
-                height={400}
+                width={200}
+                height={200}
                 src={product.image}
                 alt={product.title}
                 className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
@@ -216,8 +216,8 @@ const ProductCard = (props: ProductCardProps) => {
             className="flex h-full w-full items-center justify-center"
           >
             <Image
-              width={400}
-              height={400}
+              width={280}
+              height={280}
               src={product.image}
               alt={product.title}
               className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
