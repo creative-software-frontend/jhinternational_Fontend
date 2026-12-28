@@ -407,9 +407,10 @@ function FaqsPanel({
     setSuccessMessage(null)
     try {
       const res = await submitProductFaq(productSlug, trimmed)
-      setSuccessMessage(res.message)
+      const message = "Question submitted. It will appear here once answered."
+      setSuccessMessage(message)
       setQuestion("")
-      toast.success(res.message)
+      toast.success(message)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         logout()
@@ -615,10 +616,12 @@ function ReviewsPanel({
         rating: draftRating,
         comment: trimmed,
       })
-      setSubmitSuccess(res.message)
+      const message =
+        "Thank you! Your review has been submitted and will appear after approval."
+      setSubmitSuccess(message)
       setComment("")
       setDraftRating(5)
-      toast.success(res.message)
+      toast.success(message)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         logout()
