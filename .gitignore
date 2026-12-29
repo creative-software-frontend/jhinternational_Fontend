@@ -43,15 +43,7 @@ pnpm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 text.txt
-.playwright-mcp/console-2026-10-13T11-12-38-699Z.log
-.playwright-mcp/console-2026-10-13T11-17-17-858Z.log
-.playwright-mcp/console-2026-10-13T11-17-20-693Z.log
-.playwright-mcp/console-2026-10-13T11-17-27-967Z.log
-.playwright-mcp/console-2026-10-13T11-17-31-425Z.log
-.playwright-mcp/page-2026-10-13T11-17-18-521Z.yml
-.playwright-mcp/page-2026-10-13T11-17-22-514Z.yml
-.playwright-mcp/page-2026-10-13T11-17-29-203Z.yml
-.playwright-mcp/page-2026-10-13T11-17-32-254Z.yml
+.playwright-mcp/*
 note.md
 config.bat
 JH-International-API.postman_collection.json
@@ -61,3 +53,6 @@ opencode.json
 .gitignore
 .gitignore
 e2e/
+
+init
+.env
