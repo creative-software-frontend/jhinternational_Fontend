@@ -70,7 +70,7 @@ export function HomeCategoriesSkeleton() {
   )
 }
 
-function HomeHurryUpDealsSkeleton() {
+export function HomeHurryUpDealsSkeleton() {
   return (
     <section className="page-shell px-4 pt-12 sm:px-6">
       <Skeleton className="mb-6 h-8 w-44 rounded" />
@@ -78,17 +78,10 @@ function HomeHurryUpDealsSkeleton() {
         {Array.from({ length: 2 }).map((_, index) => (
           <div
             key={index}
-            className="relative flex min-h-105 flex-col items-center justify-between overflow-hidden rounded-2xl border border-border bg-card p-6 text-center shadow-sm sm:min-h-95 sm:items-start sm:p-10 sm:text-left"
+            className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm"
           >
-            <div className="relative z-10 w-full space-y-3 sm:max-w-xs">
-              <Skeleton className="h-8 w-3/4 rounded" />
-              <Skeleton className="h-4 w-full rounded" />
-              <Skeleton className="h-4 w-5/6 rounded" />
-            </div>
-
-            <Skeleton className="relative z-10 my-4 h-48 w-48 rounded-xl sm:absolute sm:-right-2.5 sm:bottom-0 sm:my-0 sm:h-[105%] sm:w-[52%]" />
-
-            <Skeleton className="relative z-10 mt-2 h-10 w-32 rounded-full sm:mt-6" />
+            <Skeleton className="absolute inset-0 rounded-2xl" />
+            <Skeleton className="absolute bottom-4 left-4 z-10 h-8 w-28 rounded-full sm:bottom-6 sm:left-6 sm:h-9 sm:w-32" />
           </div>
         ))}
       </div>

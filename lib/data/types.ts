@@ -140,6 +140,22 @@ export interface ResolvedBanners {
   rightBottom?: BannerItem
 }
 
+export type DealPosition = "deal_left" | "deal_right"
+
+export interface DealItem {
+  id: number
+  title: string
+  photo: string
+  position: DealPosition
+  href?: string
+  isExternal: boolean
+}
+
+export interface ResolvedDeals {
+  left?: DealItem
+  right?: DealItem
+}
+
 export interface OrderItem {
   name: string
   qty: number

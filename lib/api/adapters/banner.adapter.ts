@@ -21,21 +21,26 @@ interface NormalizedBanner {
   sortOrder: number | null
 }
 
+export interface SortableEntry<T extends { id: number }> {
+  item: T
+  sortOrder: number | null
+}
+
 const KNOWN_POSITIONS = new Set<BannerPosition>([
   "slider",
   "right_top",
   "right_bottom",
 ])
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
 }
 
-function toCleanString(value: unknown): string {
+export function toCleanString(value: unknown): string {
   return typeof value === "string" ? value.trim() : ""
 }
 
-function toId(value: unknown): number | null {
+export function toId(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) {
     return Math.trunc(value)
   }
@@ -46,7 +51,7 @@ function toId(value: unknown): number | null {
   return null
 }
 
-function toSortOrder(value: unknown): number | null {
+export function toSortOrder(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null
   if (typeof value === "number" && Number.isFinite(value)) return value
   if (typeof value === "string" && value.trim()) {
@@ -56,7 +61,7 @@ function toSortOrder(value: unknown): number | null {
   return null
 }
 
-function isSafePhotoUrl(value: string): boolean {
+export function isSafePhotoUrl(value: string): boolean {
   if (!value || /[\s\u0000-\u001f\u007f\\]/.test(value)) return false
   if (value.startsWith("/") && !value.startsWith("//")) return true
 
@@ -127,7 +132,10 @@ export function resolveBannerLink(
   }
 }
 
-function compareBanners(a: NormalizedBanner, b: NormalizedBanner): number {
+export function compareBySortOrder<T extends { id: number }>(
+  a: SortableEntry<T>,
+  b: SortableEntry<T>
+): number {
   if (a.sortOrder === null && b.sortOrder !== null) return 1
   if (a.sortOrder !== null && b.sortOrder === null) return -1
   if (a.sortOrder !== null && b.sortOrder !== null && a.sortOrder !== b.sortOrder) {
@@ -136,7 +144,7 @@ function compareBanners(a: NormalizedBanner, b: NormalizedBanner): number {
   return a.item.id - b.item.id
 }
 
-function extractBannerArray(payload: unknown): unknown[] {
+export function extractBannerArray(payload: unknown): unknown[] {
   if (Array.isArray(payload)) return payload
   if (isRecord(payload) && Array.isArray(payload.data)) return payload.data
   return []
@@ -177,7 +185,7 @@ export function adaptLiveBanners(payload: unknown): ResolvedBanners {
   const normalized = extractBannerArray(payload)
     .map(normalizeBanner)
     .filter((item): item is NormalizedBanner => item !== null)
-    .sort(compareBanners)
+    .sort(compareBySortOrder)
 
   const sliders: BannerItem[] = []
   let rightTop: BannerItem | undefined

@@ -12,6 +12,7 @@ import {
   HomeBrandsSkeleton,
   HomeCategoriesSkeleton,
   HomeHeroSkeleton,
+  HomeHurryUpDealsSkeleton,
   HomeProductSectionSkeleton,
 } from "@/components/skeletons/HomePageSkeleton"
 import {
@@ -86,7 +87,9 @@ export default function Page() {
       <Suspense fallback={<HomeCategoriesSkeleton />}>
         <FeaturedCategoriesSection />
       </Suspense>
-      <HurryUpDeals />
+      <Suspense fallback={<HomeHurryUpDealsSkeleton />}>
+        <HurryUpDeals />
+      </Suspense>
       <ValuePillars />
       {/* <FlashDeals flashProducts={flashProducts} /> */}
       <Suspense fallback={<HomeProductSectionSkeleton />}>
