@@ -21,17 +21,18 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
   const urlParams = toSearchParams(resolvedSearchParams)
   const filters = parseFilterParams(urlParams)
 
-  const [categories, products, filterGroups] = await Promise.all([
+  const productsPromise = queryProducts({
+    categorySlug: slug,
+    q: urlParams.get("q")?.trim() || undefined,
+    sort: urlParams.get("sort") ?? "featured",
+    minPrice: filters.minPrice,
+    maxPrice: filters.maxPrice,
+    availability: filters.values.availability,
+    filters: filters.values,
+  })
+
+  const [categories, filterGroups] = await Promise.all([
     getCategories(),
-    queryProducts({
-      categorySlug: slug,
-      q: urlParams.get("q")?.trim() || undefined,
-      sort: urlParams.get("sort") ?? "featured",
-      minPrice: filters.minPrice,
-      maxPrice: filters.maxPrice,
-      availability: filters.values.availability,
-      filters: filters.values,
-    }),
     getFiltersByCategory(slug.at(-1)),
   ])
 
@@ -57,7 +58,7 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
       <ProductListing
         title={title}
         breadcrumbs={breadcrumbs}
-        productsPromise={Promise.resolve(products)}
+        productsPromise={productsPromise}
         filterGroups={filterGroups}
         serverFiltered
       />

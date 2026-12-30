@@ -33,16 +33,15 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const filters = parseFilterParams(urlParams)
   const query = urlParams.get("q")?.trim() ?? ""
 
-  const [products, filterGroups] = await Promise.all([
-    searchProducts(query, {
-      sort: urlParams.get("sort") ?? "featured",
-      minPrice: filters.minPrice,
-      maxPrice: filters.maxPrice,
-      availability: filters.values.availability,
-      filters: filters.values,
-    }),
-    getFiltersByCategory(undefined),
-  ])
+  const productsPromise = searchProducts(query, {
+    sort: urlParams.get("sort") ?? "featured",
+    minPrice: filters.minPrice,
+    maxPrice: filters.maxPrice,
+    availability: filters.values.availability,
+    filters: filters.values,
+  })
+
+  const filterGroups = await getFiltersByCategory(undefined)
 
   const title = query ? `Search results for "${query}"` : "Search Products"
 
@@ -51,7 +50,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <ProductListing
         title={title}
         breadcrumbs={[{ name: "Search", url: "/search", active: true }]}
-        productsPromise={Promise.resolve(products)}
+        productsPromise={productsPromise}
         filterGroups={filterGroups}
       />
     </Suspense>
