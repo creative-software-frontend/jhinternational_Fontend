@@ -6,7 +6,7 @@ import BreadcrumbComponent from "@/components/BreadCrumb"
 import { getCategories } from "@/lib/api/category.api"
 import type { Category } from "@/lib/data/Categories.data"
 
-export const dynamic = "force-dynamic"
+export const revalidate = 300
 
 export default async function CategoryIndexPage() {
   const categories = await getCategories()

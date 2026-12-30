@@ -26,18 +26,17 @@ export default async function BrandedProducts({
   const brand = await getBrandBySlug(brandName)
   if (!brand) notFound()
 
-  const [products, filterGroups] = await Promise.all([
-    queryProducts({
-      brand: brand.slug,
-      q: urlParams.get("q")?.trim() || undefined,
-      sort: urlParams.get("sort") ?? "featured",
-      minPrice: filters.minPrice,
-      maxPrice: filters.maxPrice,
-      availability: filters.values.availability,
-      filters: filters.values,
-    }),
-    getFiltersByCategory(undefined),
-  ])
+  const productsPromise = queryProducts({
+    brand: brand.slug,
+    q: urlParams.get("q")?.trim() || undefined,
+    sort: urlParams.get("sort") ?? "featured",
+    minPrice: filters.minPrice,
+    maxPrice: filters.maxPrice,
+    availability: filters.values.availability,
+    filters: filters.values,
+  })
+
+  const filterGroups = await getFiltersByCategory(undefined)
 
   return (
     <Suspense fallback={<ListingPageSkeleton />}>
@@ -47,7 +46,7 @@ export default async function BrandedProducts({
           { name: "Brands", url: "/brands" },
           { name: brand.name, url: `/brands/${brand.slug}`, active: true },
         ]}
-        productsPromise={Promise.resolve(products)}
+        productsPromise={productsPromise}
         filterGroups={filterGroups}
       />
     </Suspense>

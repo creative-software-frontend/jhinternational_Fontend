@@ -23,7 +23,7 @@ async function fetchCategorySpecFilters(
       `/product-categories/${encodeURIComponent(categorySlug)}`,
       {
         query: { with_filters: 1 },
-        next: { revalidate: 60 },
+        next: { revalidate: 300 },
       }
     )
     return adaptCategorySpecFilters(extractData(response.data))
@@ -40,7 +40,7 @@ export async function getFilters(
 
   const basePromise = apiFetch<unknown>("/filters", {
     query: categorySlug ? { category: categorySlug } : undefined,
-    next: { revalidate: 60 },
+    next: { revalidate: 300 },
   })
 
   if (!categorySlug) {
