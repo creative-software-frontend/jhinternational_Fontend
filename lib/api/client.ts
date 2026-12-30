@@ -72,7 +72,8 @@ export class ApiError extends Error {
   }
 }
 
-type QueryValue = string | number | boolean | undefined
+type QueryPrimitive = string | number | boolean
+type QueryValue = QueryPrimitive | QueryPrimitive[] | undefined
 
 export type ApiFetchOptions = RequestInit & {
   query?: Record<string, QueryValue>
@@ -90,6 +91,13 @@ function buildQueryString(query?: Record<string, QueryValue>): string {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query)) {
     if (value === undefined) continue
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item === undefined) continue
+        params.append(key, String(item))
+      }
+      continue
+    }
     params.set(key, String(value))
   }
 

@@ -81,6 +81,33 @@ describe("queryProducts live category fetch", () => {
 })
 
 describe("queryProducts live collection routing", () => {
+  it("serializes dynamic category spec filters as spec[key][] array params", async () => {
+    const { queryProducts } = await loadProductApi(liveEnv())
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse({ data: [] }, 200))
+
+    await expect(
+      queryProducts({
+        categorySlug: ["storage"],
+        filters: {
+          storage: ["32GB", "64GB"],
+          brand: ["Samsung"],
+          availability: ["inStock"],
+        },
+      })
+    ).resolves.toEqual([])
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    const calledUrl = String(fetchSpy.mock.calls[0]?.[0])
+    expect(calledUrl).toContain("/product-categories/storage/products?")
+    expect(calledUrl).toContain("spec%5Bstorage%5D%5B%5D=32GB")
+    expect(calledUrl).toContain("spec%5Bstorage%5D%5B%5D=64GB")
+    expect(calledUrl).toContain("brand=Samsung")
+    expect(calledUrl).toContain("availability=inStock")
+    expect(calledUrl).not.toContain("storage=32GB%2C64GB")
+  })
+
   it("routes newArrivals to /products/latest and does not send section query param", async () => {
     const { queryProducts } = await loadProductApi(liveEnv())
     const fetchSpy = vi

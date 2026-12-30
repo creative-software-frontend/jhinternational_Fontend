@@ -59,6 +59,7 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
         breadcrumbs={breadcrumbs}
         productsPromise={Promise.resolve(products)}
         filterGroups={filterGroups}
+        serverFiltered
       />
     </Suspense>
   )

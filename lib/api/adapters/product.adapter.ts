@@ -81,6 +81,7 @@ export interface LiveProductDto {
   specifications?: LiveProductSpecification[] | null
   key_features?: Array<LiveProductSpecification | string> | null
   spec_list?: LiveProductSpecListItem[] | null
+  spec_values?: Record<string, unknown> | null
   variants?: LiveProductVariant[] | null
   created_at?: string
   // Allow already-normalized product pass-through.
@@ -338,27 +339,68 @@ function normalizeSpecList(raw: LiveProductDto): Product["specList"] {
     return cleaned.length > 0 ? cleaned : undefined
   }
 
-  if (!Array.isArray(raw.spec_list) || raw.spec_list.length === 0)
-    return undefined
-  const cleaned = raw.spec_list
-    .map((item) => {
-      const name = toStringOrEmpty(item?.name)
-      const slug =
-        toStringOrEmpty(item?.slug) ||
-        name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "")
-      const formatted = formatSpecValue(item?.value, item?.unit)
-      if (!name || !formatted) return null
-      const rawValue = item?.value
-      const value = Array.isArray(rawValue)
-        ? rawValue.map((v) => String(v).trim()).filter(Boolean)
-        : formatted
-      return { name, slug, value, unit: item?.unit ?? null }
-    })
-    .filter((item): item is NonNullable<typeof item> => item !== null)
-  return cleaned.length > 0 ? cleaned : undefined
+  if (Array.isArray(raw.spec_list) && raw.spec_list.length > 0) {
+    const cleaned = raw.spec_list
+      .map((item) => {
+        const name = toStringOrEmpty(item?.name)
+        const slug =
+          toStringOrEmpty(item?.slug) ||
+          name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+        const formatted = formatSpecValue(item?.value, item?.unit)
+        if (!name || !formatted) return null
+        const rawValue = item?.value
+        const value = Array.isArray(rawValue)
+          ? rawValue.map((v) => String(v).trim()).filter(Boolean)
+          : formatted
+        return { name, slug, value, unit: item?.unit ?? null }
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+    return cleaned.length > 0 ? cleaned : undefined
+  }
+
+  // Fallback: spec_values is a flat Record<string, string | number | string[]>
+  // returned by some endpoints (e.g. category products) instead of spec_list.
+  if (isRecord(raw.spec_values) && !Array.isArray(raw.specifications)) {
+    const entries = Object.entries(raw.spec_values)
+    const cleaned = entries
+      .map(([key, rawValue]) => {
+        const slug = toStringOrEmpty(key)
+        if (!slug) return null
+        const name = slugToLabel(slug)
+        if (!name) return null
+
+        if (Array.isArray(rawValue)) {
+          const value = rawValue
+            .map((v) =>
+              typeof v === "string" || typeof v === "number"
+                ? String(v).trim()
+                : ""
+            )
+            .filter(Boolean)
+          if (value.length === 0) return null
+          return { name, slug, value, unit: null }
+        }
+
+        if (
+          typeof rawValue === "string" ||
+          typeof rawValue === "number"
+        ) {
+          const value = String(rawValue).trim()
+          if (!value) return null
+          return { name, slug, value, unit: null }
+        }
+
+        return null
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+
+    return cleaned.length > 0 ? cleaned : undefined
+  }
+
+  return undefined
 }
 
 function buildSpecs(

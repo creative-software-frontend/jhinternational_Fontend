@@ -225,9 +225,10 @@ function filterByCategory(
   return productList
 }
 
-function buildApiQuery(
-  params: ProductQueryParams
-): Record<string, string | number | boolean | undefined> {
+type QueryPrimitive = string | number | boolean
+type ApiQuery = Record<string, QueryPrimitive | QueryPrimitive[] | undefined>
+
+function buildApiQuery(params: ProductQueryParams): ApiQuery {
   const availability = Array.from(
     new Set([
       ...(params.availability ?? []),
@@ -235,7 +236,7 @@ function buildApiQuery(
     ])
   )
 
-  const query: Record<string, string | number | boolean | undefined> = {
+  const query: ApiQuery = {
     page: params.page,
     per_page: normalizePerPage(params.limit, 36),
     sort: params.sort,
@@ -246,9 +247,21 @@ function buildApiQuery(
     availability: availability.length > 0 ? availability.join(",") : undefined,
   }
 
+  const hasCategorySlug =
+    Array.isArray(params.categorySlug) && params.categorySlug.length > 0
+
   for (const [key, values] of Object.entries(params.filters ?? {})) {
     if (key === "brand" || key === "availability") continue
-    if (values.length > 0) query[key] = values.join(",")
+    const cleaned = values
+      .map((v) => v.trim())
+      .filter((v) => v.length > 0)
+    if (cleaned.length === 0) continue
+
+    if (hasCategorySlug) {
+      query[`spec[${key}][]`] = cleaned
+    } else {
+      query[key] = cleaned.join(",")
+    }
   }
 
   return query
@@ -256,7 +269,7 @@ function buildApiQuery(
 
 async function fetchLiveProductList(
   path: string,
-  query: Record<string, string | number | boolean | undefined>,
+  query: ApiQuery,
   revalidateSeconds?: number
 ): Promise<Product[]> {
   const response = await apiFetch<ProductListResponse>(path, {

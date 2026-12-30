@@ -88,6 +88,12 @@ type ProductListingBaseProps = {
   title: string
   breadcrumbs: ListingBreadcrumb[]
   filterGroups?: FilterGroup[]
+  /**
+   * When true, the provided products are already filtered/sorted by the server
+   * (e.g. category listing). Client-side filtering is skipped to avoid
+   * double-filtering mismatches (spec units/formatting differ from API values).
+   */
+  serverFiltered?: boolean
 } & (
   | { mode?: "default" | "grab"; onSelect?: never }
   | { mode: "build"; onSelect: (product: Product) => void }
@@ -124,6 +130,7 @@ type ProductResultsProps = {
   queryKey: string
   backUrl?: string | null
   backLabel?: string
+  serverFiltered?: boolean
 }
 
 function EmptyState({
@@ -173,20 +180,24 @@ function ProductResults({
   queryKey,
   backUrl,
   backLabel,
+  serverFiltered = false,
 }: ProductResultsProps) {
   const currentStatus = status ?? { state: "success" as const }
 
-  const filteredProducts = useMemo(
-    () =>
-      applyProductQuery(products, {
-        minPrice: activeFilters.minPrice,
-        maxPrice: activeFilters.maxPrice,
-        availability: activeFilters.values.availability,
-        filters: activeFilters.values,
-        sort: sortValue,
-      }),
-    [products, activeFilters, sortValue]
-  )
+  const filteredProducts = useMemo(() => {
+    if (serverFiltered) {
+      // Server already applied filters (including spec[...][]). Avoid client-side
+      // re-filtering because client specs may differ in units/formatting.
+      return products
+    }
+    return applyProductQuery(products, {
+      minPrice: activeFilters.minPrice,
+      maxPrice: activeFilters.maxPrice,
+      availability: activeFilters.values.availability,
+      filters: activeFilters.values,
+      sort: sortValue,
+    })
+  }, [products, activeFilters, sortValue, serverFiltered])
 
   const isSuccess = currentStatus.state === "success"
   const totalProductCount = isSuccess ? filteredProducts.length : 0
@@ -330,6 +341,7 @@ export default function ProductListing(props: ProductListingProps) {
     mode,
     onSelect,
     filterGroups: providedFilterGroups,
+    serverFiltered = false,
   } = props
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -431,6 +443,7 @@ export default function ProductListing(props: ProductListingProps) {
     queryKey,
     backUrl: mode === "build" ? breadcrumbs[0]?.url : undefined,
     backLabel: mode === "build" ? breadcrumbs[0]?.name : undefined,
+    serverFiltered,
   }
   const isClientMode = "productData" in props
 
