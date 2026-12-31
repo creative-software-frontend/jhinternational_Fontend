@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import { ListingBreadcrumb } from "@/components/BreadCrumb"
 import ProductListing from "@/components/ProductListing"
-import { ListingPageSkeleton } from "@/components/skeletons/ListingPageSkeleton"
+import LoadingFallback from "@/components/LoadingFallback"
 import { getCategories } from "@/lib/api/category.api"
 import { getFiltersByCategory } from "@/lib/api/filter.api"
 import { queryProducts } from "@/lib/api/product.api"
@@ -54,7 +54,7 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
       ]
 
   return (
-    <Suspense fallback={<ListingPageSkeleton />}>
+    <Suspense fallback={<LoadingFallback variant="listing-page" />}>
       <ProductListing
         title={title}
         breadcrumbs={breadcrumbs}

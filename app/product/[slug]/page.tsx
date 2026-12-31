@@ -6,8 +6,7 @@ import BreadcrumbComponent, {
 } from "@/components/BreadCrumb"
 import ProductDetailView from "@/components/product-detail/ProductDetailView"
 import RelatedProductsSidebar from "@/components/product-detail/RelatedProductsSidebar"
-import { Card } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
+import LoadingFallback from "@/components/LoadingFallback"
 import {
   getProductBySlugOrId,
   getProductFaqs,
@@ -39,34 +38,6 @@ function buildDescription(
     description?.trim() || `${productTitle} at ${SITE_CONFIG.name}.`
   const compact = source.replace(/\s+/g, " ").trim()
   return compact.length > 158 ? `${compact.slice(0, 155)}...` : compact
-}
-
-function RelatedProductsSkeleton() {
-  return (
-    <Card className="gap-0 rounded-xl p-4 shadow-sm">
-      <h2 className="text-sm font-bold text-foreground sm:text-base">
-        Related Products
-      </h2>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Handpicked picks that pair well with this product.
-      </p>
-      <div className="mt-4 flex flex-col gap-3">
-        {Array.from({ length: 5 }, (_, index) => (
-          <div
-            key={index}
-            className="flex gap-3 rounded-lg border border-border bg-background p-2"
-          >
-            <Skeleton className="size-16 shrink-0 rounded-md" />
-            <div className="min-w-0 flex-1 space-y-2 py-1">
-              <Skeleton className="h-3 w-4/5 rounded" />
-              <Skeleton className="h-3 w-2/5 rounded" />
-              <Skeleton className="h-2.5 w-1/3 rounded" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </Card>
-  )
 }
 
 async function RelatedProductsLoader({ product }: { product: Product }) {
@@ -184,7 +155,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </div>
 
         <aside className="lg:col-span-3">
-          <Suspense fallback={<RelatedProductsSkeleton />}>
+          <Suspense fallback={<LoadingFallback variant="related-products" />}>
             <RelatedProductsLoader product={product} />
           </Suspense>
         </aside>

@@ -5,7 +5,7 @@ import FlashDealCounter from "@/components/FlashDealCounter"
 import FilterTabs from "@/components/FilterTabs"
 import { FlashProductsListing } from "./FlashProductsListing"
 import { Suspense } from "react"
-import ProductCardSkeleton from "@/components/skeletons/ProductCardSkeleton"
+import LoadingFallback from "@/components/LoadingFallback"
 
 export const dynamic = "force-dynamic"
 
@@ -101,11 +101,7 @@ export default async function FlashDealsPage({
 
         {/* Products Grid */}
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          <Suspense
-            fallback={Array.from({ length: 4 }).map((_, index) => (
-              <ProductCardSkeleton key={index} />
-            ))}
-          >
+          <Suspense fallback={<LoadingFallback variant="flash-deal-cards" />}>
             <FlashProductsListing
               flashDealProductsPromise={flashDealProducts}
             />

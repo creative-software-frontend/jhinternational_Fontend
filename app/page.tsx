@@ -8,13 +8,7 @@ import HeroSection from "@/components/layout/HeroSection"
 import HurryUpDeals from "@/components/layout/HurryUpDeals"
 import LatestProductsSection from "@/components/layout/LatestProductsSection"
 import ValuePillars from "@/components/layout/ValuePillars"
-import {
-  HomeBrandsSkeleton,
-  HomeCategoriesSkeleton,
-  HomeHeroSkeleton,
-  HomeHurryUpDealsSkeleton,
-  HomeProductSectionSkeleton,
-} from "@/components/skeletons/HomePageSkeleton"
+import LoadingFallback from "@/components/LoadingFallback"
 import {
   getBestSellerProducts,
   getExclusiveDealProducts,
@@ -81,30 +75,30 @@ async function BrandsMarqueeSection() {
 export default function Page() {
   return (
     <>
-      <Suspense fallback={<HomeHeroSkeleton />}>
+      <Suspense fallback={<LoadingFallback variant="home-hero" />}>
         <HeroSection />
       </Suspense>
-      <Suspense fallback={<HomeCategoriesSkeleton />}>
+      <Suspense fallback={<LoadingFallback variant="home-categories" />}>
         <FeaturedCategoriesSection />
       </Suspense>
-      <Suspense fallback={<HomeHurryUpDealsSkeleton />}>
+      <Suspense fallback={<LoadingFallback variant="home-hurry-up-deals" />}>
         <HurryUpDeals />
       </Suspense>
       <ValuePillars />
       {/* <FlashDeals flashProducts={flashProducts} /> */}
-      <Suspense fallback={<HomeProductSectionSkeleton />}>
+      <Suspense fallback={<LoadingFallback variant="home-product-section" />}>
         <ExclusiveDealsSection />
       </Suspense>
-      <Suspense fallback={<HomeProductSectionSkeleton />}>
+      <Suspense fallback={<LoadingFallback variant="home-product-section" />}>
         <LatestProductsSection />
       </Suspense>
-      <Suspense fallback={<HomeProductSectionSkeleton />}>
+      <Suspense fallback={<LoadingFallback variant="home-product-section" />}>
         <FeaturedProductsSection />
       </Suspense>
-      <Suspense fallback={<HomeProductSectionSkeleton />}>
+      <Suspense fallback={<LoadingFallback variant="home-product-section" />}>
         <BestSellersSection />
       </Suspense>
-      <Suspense fallback={<HomeBrandsSkeleton />}>
+      <Suspense fallback={<LoadingFallback variant="home-brands" />}>
         <BrandsMarqueeSection />
       </Suspense>
     </>

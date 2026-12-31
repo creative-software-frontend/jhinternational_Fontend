@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import { queryProducts } from "@/lib/api/product.api"
 import { getFilters } from "@/lib/api/filter.api"
-import { ListingPageSkeleton } from "@/components/skeletons/ListingPageSkeleton"
+import LoadingFallback from "@/components/LoadingFallback"
 import { parseFilterParams, toSearchParams } from "@/lib/utils/filter-params"
 import LatestProductsClient from "./LatestProductsClient"
 
@@ -54,7 +54,7 @@ export default async function LatestProductsPage({
   const filterGroups = await getFilters()
 
   return (
-    <Suspense fallback={<ListingPageSkeleton />}>
+    <Suspense fallback={<LoadingFallback variant="listing-page" />}>
       <LatestProductsClient
         productsPromise={productsPromise}
         title={title}

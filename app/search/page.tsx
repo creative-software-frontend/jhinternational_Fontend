@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import ProductListing from "@/components/ProductListing"
-import { ListingPageSkeleton } from "@/components/skeletons/ListingPageSkeleton"
+import LoadingFallback from "@/components/LoadingFallback"
 import { getFiltersByCategory } from "@/lib/api/filter.api"
 import { searchProducts } from "@/lib/api/product.api"
 import { SITE_CONFIG } from "@/lib/config/site.config"
@@ -46,7 +46,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const title = query ? `Search results for "${query}"` : "Search Products"
 
   return (
-    <Suspense fallback={<ListingPageSkeleton />}>
+    <Suspense fallback={<LoadingFallback variant="listing-page" />}>
       <ProductListing
         title={title}
         breadcrumbs={[{ name: "Search", url: "/search", active: true }]}

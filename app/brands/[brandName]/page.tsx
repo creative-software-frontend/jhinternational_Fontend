@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import ProductListing from "@/components/ProductListing"
-import { ListingPageSkeleton } from "@/components/skeletons/ListingPageSkeleton"
+import LoadingFallback from "@/components/LoadingFallback"
 import { getBrandBySlug } from "@/lib/api/brand.api"
 import { getFiltersByCategory } from "@/lib/api/filter.api"
 import { queryProducts } from "@/lib/api/product.api"
@@ -39,7 +39,7 @@ export default async function BrandedProducts({
   const filterGroups = await getFiltersByCategory(undefined)
 
   return (
-    <Suspense fallback={<ListingPageSkeleton />}>
+    <Suspense fallback={<LoadingFallback variant="listing-page" />}>
       <ProductListing
         title={brand.name}
         breadcrumbs={[

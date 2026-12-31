@@ -1,5 +1,5 @@
-import { HomePageSkeleton } from "@/components/skeletons/HomePageSkeleton"
+import LoadingFallback from "@/components/LoadingFallback"
 
 export default function Loading() {
-  return <HomePageSkeleton />
+  return <LoadingFallback variant="home-page" />
 }

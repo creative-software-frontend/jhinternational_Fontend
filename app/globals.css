@@ -324,6 +324,17 @@
   }
 }
 
+@keyframes loaderFadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+.loader-delayed {
+  opacity: 0;
+  animation: loaderFadeIn 150ms ease 150ms forwards;
+}
+
 @keyframes skeleton-shimmer {
   0% {
     transform: translateX(-100%);
@@ -354,6 +365,11 @@
   .offers-shine,
   .offers-shine::before {
     animation: none;
+  }
+
+  .loader-delayed {
+    animation: none;
+    opacity: 1;
   }
 
   .skeleton-shimmer::after {

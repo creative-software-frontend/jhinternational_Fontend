@@ -17,7 +17,7 @@ import { Product } from "@/lib/data/types"
 import type { ActiveFilters, FilterGroup } from "@/lib/types/filter"
 import BreadcrumbComponent, { ListingBreadcrumb } from "./BreadCrumb"
 import ProductToolbar from "./listing/ProductToolbar"
-import { ProductGridSkeleton } from "./skeletons/ProductGridSkeleton"
+import LoadingFallback from "@/components/LoadingFallback"
 import ProductGrid from "./listing/ProductGrid"
 import FilterSidebar from "@/components/filters/FilterSidebar"
 import { buildFilterParams, parseFilterParams } from "@/lib/utils/filter-params"
@@ -230,7 +230,7 @@ function ProductResults({
         }
       >
         {currentStatus.state === "loading" ? (
-          <ProductGridSkeleton />
+          <LoadingFallback variant="product-grid" />
         ) : currentStatus.state === "error" ? (
           <div
             role="alert"
@@ -315,12 +315,7 @@ function ProductResults({
 }
 
 function LoadingResults() {
-  return (
-    <div className="space-y-4">
-      <div className="h-16 animate-pulse rounded-xl border border-border bg-card" />
-      <ProductGridSkeleton />
-    </div>
-  )
+  return <LoadingFallback variant="loading-results" />
 }
 
 function AsyncProductResults({

@@ -8,6 +8,8 @@ import { Toaster } from "sonner"
 import { ShopProvider } from "@/context/ShopContext"
 import BuyNowModal from "@/components/modal/BuyNowModal"
 import { Metadata } from "next"
+import { Suspense } from "react"
+import TopProgressBar from "@/components/loaders/TopProgressBar"
 import LayoutWrapper from "@/components/LayoutWrapper"
 import AuthModal from "@/components/modal/AuthModal"
 import { AuthProvider } from "@/context/AuthContext"
@@ -125,6 +127,9 @@ export default async function RootLayout({
       className={cn("antialiased", notoSansBengali.variable)}
     >
       <body>
+        <Suspense fallback={null}>
+          <TopProgressBar />
+        </Suspense>
         <AuthProvider>
           <ShopProvider>
             <LayoutWrapper

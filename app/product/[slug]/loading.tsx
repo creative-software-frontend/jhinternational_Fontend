@@ -1,5 +1,5 @@
-import { ProductDetailSkeleton } from "@/components/skeletons/ProductDetailSkeleton"
+import LoadingFallback from "@/components/LoadingFallback"
 
 export default function Loading() {
-  return <ProductDetailSkeleton />
+  return <LoadingFallback variant="product-detail" />
 }
