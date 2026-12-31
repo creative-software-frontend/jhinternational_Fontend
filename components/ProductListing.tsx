@@ -322,16 +322,13 @@ function LoadingResults() {
 }
 
 function FilterSidebarFallback() {
-  return (
-    <ContentLoader
-      label="Loading filters..."
-      size="sm"
-      className="py-6"
-    />
-  )
+  return <ContentLoader label="Loading filters..." size="sm" className="py-6" />
 }
 
-type FilterSidebarControls = Omit<ComponentProps<typeof FilterSidebar>, "groups">
+type FilterSidebarControls = Omit<
+  ComponentProps<typeof FilterSidebar>,
+  "groups"
+>
 
 function AsyncFilterSidebar({
   filterGroupsPromise,
@@ -491,7 +488,7 @@ export default function ProductListing(props: ProductListingProps) {
         {/* Breadcrumb & Page Title */}
         <div className="mb-6">
           <BreadcrumbComponent urlList={breadcrumbs} />
-          <h1 className="font-heading text-2xl font-black tracking-tight text-foreground capitalize sm:text-3xl">
+          <h1 className="font-heading mt-4 text-2xl font-black tracking-tight text-foreground capitalize sm:text-3xl">
             {title}
           </h1>
         </div>

@@ -47,7 +47,7 @@ export default async function FlashDealsPage({
   //     : flashDealProducts?.filter((p) => p.category === selectedCategory)
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6">
+    <div className="min-h-screen bg-background px-4 text-foreground sm:px-6">
       <div className="page-shell space-y-8">
         {/* Breadcrumb & Header */}
         <div className="space-y-4 border-b border-border pb-6">
