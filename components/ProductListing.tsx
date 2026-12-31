@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  type ComponentProps,
   Suspense,
   use,
   useEffect,
@@ -11,6 +12,7 @@ import {
   useTransition,
 } from "react"
 import { Button } from "@/components/ui/button"
+import ContentLoader from "@/components/loaders/ContentLoader"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { HiX } from "react-icons/hi"
 import { Product } from "@/lib/data/types"
@@ -88,6 +90,7 @@ type ProductListingBaseProps = {
   title: string
   breadcrumbs: ListingBreadcrumb[]
   filterGroups?: FilterGroup[]
+  filterGroupsPromise?: Promise<FilterGroup[]>
   /**
    * When true, the provided products are already filtered/sorted by the server
    * (e.g. category listing). Client-side filtering is skipped to avoid
@@ -318,6 +321,28 @@ function LoadingResults() {
   return <LoadingFallback variant="loading-results" />
 }
 
+function FilterSidebarFallback() {
+  return (
+    <ContentLoader
+      label="Loading filters..."
+      size="sm"
+      className="py-6"
+    />
+  )
+}
+
+type FilterSidebarControls = Omit<ComponentProps<typeof FilterSidebar>, "groups">
+
+function AsyncFilterSidebar({
+  filterGroupsPromise,
+  ...controls
+}: FilterSidebarControls & {
+  filterGroupsPromise: Promise<FilterGroup[]>
+}) {
+  const groups = use(filterGroupsPromise)
+  return <FilterSidebar groups={groups} {...controls} />
+}
+
 function AsyncProductResults({
   productsPromise,
   ...resultsProps
@@ -442,6 +467,24 @@ export default function ProductListing(props: ProductListingProps) {
   }
   const isClientMode = "productData" in props
 
+  const sidebarControls: FilterSidebarControls = {
+    active: optimisticFilters,
+    onToggleOption: handleToggleOption,
+    onPriceChange: handlePriceChange,
+    onReset: handleResetFilters,
+  }
+  const renderFilterSidebar = () =>
+    props.filterGroupsPromise ? (
+      <Suspense fallback={<FilterSidebarFallback />}>
+        <AsyncFilterSidebar
+          filterGroupsPromise={props.filterGroupsPromise}
+          {...sidebarControls}
+        />
+      </Suspense>
+    ) : (
+      <FilterSidebar groups={filterGroups} {...sidebarControls} />
+    )
+
   return (
     <div className="min-h-screen bg-background px-4 sm:px-6">
       <div className="page-shell">
@@ -456,13 +499,7 @@ export default function ProductListing(props: ProductListingProps) {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
           {/* Desktop Filter Sidebar */}
           <div className="hidden lg:col-span-1 lg:block">
-            <FilterSidebar
-              groups={filterGroups}
-              active={optimisticFilters}
-              onToggleOption={handleToggleOption}
-              onPriceChange={handlePriceChange}
-              onReset={handleResetFilters}
-            />
+            {renderFilterSidebar()}
           </div>
 
           {/* Mobile Filter Drawer */}
@@ -487,13 +524,7 @@ export default function ProductListing(props: ProductListingProps) {
                   </button>
                 </div>
 
-                <FilterSidebar
-                  groups={filterGroups}
-                  active={optimisticFilters}
-                  onToggleOption={handleToggleOption}
-                  onPriceChange={handlePriceChange}
-                  onReset={handleResetFilters}
-                />
+                {renderFilterSidebar()}
               </div>
             </div>
           )}
@@ -502,7 +533,6 @@ export default function ProductListing(props: ProductListingProps) {
           <div className="space-y-4 lg:col-span-3">
             {isClientMode ? (
               <ProductResults
-                key={queryKey}
                 products={props.productData ?? []}
                 status={props.status}
                 {...resultsProps}
@@ -510,7 +540,6 @@ export default function ProductListing(props: ProductListingProps) {
             ) : (
               <Suspense fallback={<LoadingResults />}>
                 <AsyncProductResults
-                  key={queryKey}
                   productsPromise={props.productsPromise}
                   {...resultsProps}
                 />

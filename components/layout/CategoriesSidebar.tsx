@@ -175,14 +175,25 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
       alignedTop + (column2Rect?.height ?? 0)
     )
 
-    setColumn2Position({
+    const nextColumn2Position = {
       left: Math.round(column1Rect.width - 1),
       top: Math.round(alignedTop),
-    })
-    setMenuSize({
+    }
+    setColumn2Position((prev) =>
+      prev.left === nextColumn2Position.left &&
+      prev.top === nextColumn2Position.top
+        ? prev
+        : nextColumn2Position
+    )
+    const nextMenuSize = {
       width: Math.round(width),
       height: Math.round(height),
-    })
+    }
+    setMenuSize((prev) =>
+      prev.width === nextMenuSize.width && prev.height === nextMenuSize.height
+        ? prev
+        : nextMenuSize
+    )
   }, [activeL1Id, hasL2])
 
   useLayoutEffect(() => {
@@ -210,14 +221,25 @@ function CascadingSubMenu({ category, onClose }: CascadingSubMenuProps) {
       alignedTop + (column3Rect?.height ?? 0)
     )
 
-    setColumn3Position({
+    const nextColumn3Position = {
       left: Math.round(column1Rect.width + column2Rect.width - 2),
       top: Math.round(alignedTop),
-    })
-    setMenuSize({
+    }
+    setColumn3Position((prev) =>
+      prev.left === nextColumn3Position.left &&
+      prev.top === nextColumn3Position.top
+        ? prev
+        : nextColumn3Position
+    )
+    const nextMenuSize = {
       width: Math.round(width),
       height: Math.round(height),
-    })
+    }
+    setMenuSize((prev) =>
+      prev.width === nextMenuSize.width && prev.height === nextMenuSize.height
+        ? prev
+        : nextMenuSize
+    )
   }, [activeL1Id, activeL2Id, hasL3])
 
   // প্রতিটি কলামের কমন স্টাইল (কনটেন্ট অনুযায়ী মিনিমাল প্রস্থ ও উচ্চতা)
@@ -421,6 +443,13 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
 
   const [activeCategory, setActiveCategory] = useState<Category | null>(null)
   const [dropdownLeft, setDropdownLeft] = useState<number>(0)
+  const [prevPathname, setPrevPathname] = useState(pathname)
+
+  // Close any open dropdown on navigation without destroying/remounting the navbar.
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname)
+    setActiveCategory(null)
+  }
 
   const clearCloseTimer = useCallback(() => {
     if (closeTimeoutRef.current) {
@@ -428,6 +457,10 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
       closeTimeoutRef.current = null
     }
   }, [])
+
+  useEffect(() => {
+    clearCloseTimer()
+  }, [pathname, clearCloseTimer])
 
   useEffect(() => {
     return () => {
@@ -511,7 +544,6 @@ function DesktopCategoryNav({ categories }: { categories: Category[] }) {
 
   return (
     <div
-      key={pathname}
       ref={containerRef}
       className="relative flex w-full min-w-0 items-center"
     >

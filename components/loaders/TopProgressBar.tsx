@@ -120,6 +120,8 @@ export default function TopProgressBar() {
   }, [clearTimers, complete, schedule])
 
   useEffect(() => {
+    if (LOADING_VARIANT !== "loader") return
+
     const onClick = (event: MouseEvent) => {
       if (isInternalNavigationClick(event)) {
         start()
@@ -130,6 +132,8 @@ export default function TopProgressBar() {
   }, [start])
 
   useEffect(() => {
+    if (LOADING_VARIANT !== "loader") return
+
     complete()
   }, [pathname, searchKey, complete])
 

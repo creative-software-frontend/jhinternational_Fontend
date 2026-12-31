@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { LOADING_VARIANT } from "@/lib/config/loading"
 import {
   isInternalNavigationClick,
@@ -46,7 +46,13 @@ describe("loading variant switch", () => {
 })
 
 describe("progress bar internal navigation guard", () => {
+  let previousWindowDescriptor: PropertyDescriptor | undefined
+
   beforeAll(() => {
+    previousWindowDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "window"
+    )
     Object.defineProperty(globalThis, "window", {
       value: {
         location: new URL("https://example.com/category/laptops?sort=price"),
@@ -54,6 +60,14 @@ describe("progress bar internal navigation guard", () => {
       configurable: true,
       writable: true,
     })
+  })
+
+  afterAll(() => {
+    if (previousWindowDescriptor) {
+      Object.defineProperty(globalThis, "window", previousWindowDescriptor)
+    } else {
+      Reflect.deleteProperty(globalThis, "window")
+    }
   })
 
   it("starts for internal route and search changes", () => {

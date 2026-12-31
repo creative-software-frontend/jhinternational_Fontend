@@ -31,10 +31,15 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
     filters: filters.values,
   })
 
-  const [categories, filterGroups] = await Promise.all([
-    getCategories(),
-    getFiltersByCategory(slug.at(-1)),
-  ])
+  // Attach a no-op rejection handler to the streamed promises so a failure while
+  // getCategories() is in flight cannot become an unhandled rejection. The
+  // original promises still reject when consumed by ProductListing's Suspense
+  // boundaries, preserving ErrorBoundary behavior.
+  void productsPromise.catch(() => {})
+  const filterGroupsPromise = getFiltersByCategory(slug.at(-1))
+  void filterGroupsPromise.catch(() => {})
+
+  const categories = await getCategories()
 
   const categoryPath = findCategoryPathBySlugs(categories, slug)
   const title =
@@ -59,7 +64,7 @@ const CategoryPage = async ({ params, searchParams }: CategoryPageProps) => {
         title={title}
         breadcrumbs={breadcrumbs}
         productsPromise={productsPromise}
-        filterGroups={filterGroups}
+        filterGroupsPromise={filterGroupsPromise}
         serverFiltered
       />
     </Suspense>
