@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "check:api": "node scripts/check-api.mjs"
+    "check:api": "node scripts/check-api.mjs",
+    "audit:visual": "node scripts/visual-audit.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^6.0.0",

@@ -15,6 +15,7 @@
 /playwright-report/
 /test-results/
 /e2e/.auth/
+audit-report/
 
 # next.js
 /.next/
