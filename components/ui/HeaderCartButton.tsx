@@ -27,7 +27,7 @@ const HeaderCartButton = () => {
         </span>
 
         <span className="text-sm font-bold text-black">
-          ৳ {totalAmount.toLocaleString()}
+          ৳ {totalAmount.toLocaleString("en-IN")}
         </span>
       </span>
     </Button>

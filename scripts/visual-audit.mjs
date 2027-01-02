@@ -52,6 +52,11 @@ function config() {
   const baseUrl = `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, "")
 
   const reportDir = path.resolve(process.cwd(), REPORT_DIRNAME)
+  const rawConcurrency = Number(process.env.AUDIT_CONCURRENCY || "3")
+  const auditConcurrency = Math.max(
+    1,
+    Math.min(6, Number.isFinite(rawConcurrency) ? Math.floor(rawConcurrency) : 3)
+  )
   return {
     baseUrl,
     origin: parsed.origin,
@@ -65,6 +70,7 @@ function config() {
     slowResponseMs: SLOW_RESPONSE_MS,
     scrollStepRatio: 0.8,
     maxScrollSteps: 30,
+    auditConcurrency,
     onlySmoke: process.env.AUDIT_ONLY_SMOKE === "1",
     skipSmoke: process.env.AUDIT_SKIP_SMOKE === "1",
     noFailExit: process.env.AUDIT_NO_FAIL_EXIT === "1",
@@ -360,6 +366,42 @@ async function autoScroll(page, cfg) {
   await page.waitForTimeout(200)
 }
 
+async function waitForPendingImages(page, timeoutMs = 5000) {
+  const deadline = Date.now() + Math.max(0, timeoutMs)
+  while (Date.now() < deadline) {
+    const pending = await page.evaluate(() =>
+      Array.from(document.images)
+        .filter((img) => !img.complete)
+        .map((img) => ({
+          src: img.currentSrc || img.getAttribute("src") || "",
+        }))
+    )
+    if (pending.length === 0) return
+    const remaining = Math.max(0, deadline - Date.now())
+    if (remaining === 0) return
+    await page.evaluate((ms) => {
+      const imgs = Array.from(document.images).filter((img) => !img.complete)
+      if (imgs.length === 0) return
+      return Promise.race([
+        Promise.all(
+          imgs.map(
+            (img) =>
+              new Promise((resolve) => {
+                const done = () => resolve()
+                img.addEventListener("load", done, { once: true })
+                img.addEventListener("error", done, { once: true })
+                // If it finished between the snapshot and listeners, resolve.
+                if (img.complete) done()
+              })
+          )
+        ),
+        new Promise((resolve) => setTimeout(resolve, ms)),
+      ])
+    }, remaining)
+    // Re-check on next loop iteration in case lazy images started later.
+  }
+}
+
 function collectDomIssues(page) {
   return page.evaluate(() => {
     const images = Array.from(document.images)
@@ -428,6 +470,7 @@ async function auditViewport(browser, cfg, route, viewportName) {
       })
       await page.waitForTimeout(cfg.settleMs)
       await autoScroll(page, cfg)
+      await waitForPendingImages(page, 5000)
       await page.waitForTimeout(cfg.postScrollSettleMs)
 
       const navTimings = await readNavigationTimings(page)
@@ -1088,14 +1131,57 @@ async function main() {
         )
 
     const auditedRoutes = cfg.onlySmoke ? [] : routes
-    for (const route of auditedRoutes) {
-      try {
-        route.viewports = {
-          desktop: await auditViewport(browser, cfg, route, "desktop"),
-          mobile: await auditViewport(browser, cfg, route, "mobile"),
+    const auditResults = Array(auditedRoutes.length).fill(null)
+    let nextRouteIndex = 0
+    const workerCount = Math.min(cfg.auditConcurrency, auditedRoutes.length || 1)
+    const workers = Array.from({ length: workerCount }, async () => {
+      while (nextRouteIndex < auditedRoutes.length) {
+        const index = nextRouteIndex
+        nextRouteIndex += 1
+        const route = auditedRoutes[index]
+        try {
+          route.viewports = {
+            desktop: await auditViewport(browser, cfg, route, "desktop"),
+            mobile: await auditViewport(browser, cfg, route, "mobile"),
+          }
+        } catch (error) {
+          route.viewports = {
+            desktop: {
+              status: "failed",
+              httpStatus: null,
+              screenshot: null,
+              timings: { ttfbMs: null, domContentLoadedMs: null, totalMs: null },
+              brokenImages: 0,
+              overflowPx: 0,
+              issues: [
+                issue("fail", "exception", `Route audit crashed: ${error?.message || error}`),
+              ],
+            },
+            mobile: {
+              status: "failed",
+              httpStatus: null,
+              screenshot: null,
+              timings: { ttfbMs: null, domContentLoadedMs: null, totalMs: null },
+              brokenImages: 0,
+              overflowPx: 0,
+              issues: [
+                issue("fail", "exception", `Route audit crashed: ${error?.message || error}`),
+              ],
+            },
+          }
         }
-      } catch (error) {
-        route.viewports = {
+        route.overall = worstStatus([
+          route.viewports.desktop.status,
+          route.viewports.mobile.status,
+        ])
+        auditResults[index] = route
+      }
+    })
+    await Promise.all(workers)
+    for (let i = 0; i < auditedRoutes.length; i += 1) {
+      if (!auditResults[i]) {
+        // Defensive: should not happen, but keep deterministic ordering.
+        auditedRoutes[i].viewports = auditedRoutes[i].viewports || {
           desktop: {
             status: "failed",
             httpStatus: null,
@@ -1103,7 +1189,7 @@ async function main() {
             timings: { ttfbMs: null, domContentLoadedMs: null, totalMs: null },
             brokenImages: 0,
             overflowPx: 0,
-            issues: [issue("fail", "exception", `Route audit crashed: ${error?.message || error}`)],
+            issues: [issue("fail", "exception", "Route audit did not produce a result")],
           },
           mobile: {
             status: "failed",
@@ -1112,14 +1198,14 @@ async function main() {
             timings: { ttfbMs: null, domContentLoadedMs: null, totalMs: null },
             brokenImages: 0,
             overflowPx: 0,
-            issues: [issue("fail", "exception", `Route audit crashed: ${error?.message || error}`)],
+            issues: [issue("fail", "exception", "Route audit did not produce a result")],
           },
         }
+        auditedRoutes[i].overall = worstStatus([
+          auditedRoutes[i].viewports.desktop.status,
+          auditedRoutes[i].viewports.mobile.status,
+        ])
       }
-      route.overall = worstStatus([
-        route.viewports.desktop.status,
-        route.viewports.mobile.status,
-      ])
     }
 
     const allIssues = auditedRoutes.flatMap((r) => [

@@ -57,7 +57,7 @@ export default function FloatingCartButton() {
       {/* নিচের অংশ: প্রাইমারি কালার ও ইনক্রিজিং প্রাইস অ্যানিমেশন */}
       <div className="flex w-full items-center justify-center bg-primary px-2 py-2.5 text-primary-foreground">
         <span className="text-xs font-black tracking-tight whitespace-nowrap">
-          ৳ {displayAmount.toLocaleString()}
+          ৳ {displayAmount.toLocaleString("en-IN")}
         </span>
       </div>
     </button>

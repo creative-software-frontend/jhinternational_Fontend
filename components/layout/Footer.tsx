@@ -209,8 +209,9 @@ export default function Footer({
         {/* Bottom Bar: Copyright & Payment Partners */}
         <div className="flex flex-col items-center justify-between gap-4 pt-8 text-sm font-semibold md:flex-row">
           <p className="text-inverse-on-surface/85">
-            &copy; {new Date().getFullYear()} {SITE_CONFIG.legalName}. All
-            rights reserved.
+            &copy;{" "}
+            <span suppressHydrationWarning>{new Date().getFullYear()}</span>{" "}
+            {SITE_CONFIG.legalName}. All rights reserved.
           </p>
           <a href="https://zerodegree.com.bd/">Developed By Zero Degree</a>
         </div>

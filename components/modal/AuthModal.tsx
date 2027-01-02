@@ -496,8 +496,9 @@ export default function AuthModal() {
             </div>
 
             <div className="text-xs text-muted-foreground">
-              © {new Date().getFullYear()} {SITE_CONFIG.name} Inc. All rights
-              reserved.
+              ©{" "}
+              <span suppressHydrationWarning>{new Date().getFullYear()}</span>{" "}
+              {SITE_CONFIG.name} Inc. All rights reserved.
             </div>
           </div>
 
