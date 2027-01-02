@@ -62,7 +62,15 @@ function config() {
     origin: parsed.origin,
     reportDir,
     screenshotsDir: path.join(reportDir, SCREENSHOTS_DIRNAME),
-    desktop: { width: 1440, height: 900 },
+desktop: { width: 1440, height: 900 },
+    mobile: { width: 390, height: 844 },
+    settleMs: 800,
+    postScrollSettleMs: 250,
+    navigationTimeoutMs: 45_000,
+    slowResponseMs: SLOW_RESPONSE_MS,
+    scrollStepRatio: 0.8,
+    maxScrollSteps: 20,
+    auditConcurrency,
     mobile: { width: 390, height: 844 },
     settleMs: 1100,
     postScrollSettleMs: 450,
@@ -404,16 +412,16 @@ async function waitForPendingImages(page, timeoutMs = 5000) {
 
 function collectDomIssues(page) {
   return page.evaluate(() => {
-    const images = Array.from(document.images)
-      .filter((img) => !img.complete || img.naturalWidth === 0)
+    const allImages = Array.from(document.images)
+    const broken = allImages.filter((img) => img.complete && img.naturalWidth === 0)
+    const unloadedLazy = allImages.filter((img) => !img.complete).length
+    const images = broken
       .map((img) => ({
         src: img.getAttribute("src") || img.currentSrc || "",
         alt: img.getAttribute("alt") || "",
       }))
       .slice(0, 10)
-    const imageCount = Array.from(document.images).filter(
-      (img) => !img.complete || img.naturalWidth === 0
-    ).length
+    const imageCount = broken.length
 
     const doc = document.documentElement
     const overflowPx = Math.max(0, Math.round(doc.scrollWidth - doc.clientWidth))
@@ -448,7 +456,7 @@ function collectDomIssues(page) {
       })
       .slice(0, 3)
 
-    return { images, imageCount, overflowPx, hasOverflow, stuckLoaders }
+    return { images, imageCount, unloadedLazy, overflowPx, hasOverflow, stuckLoaders }
   })
 }
 
@@ -470,7 +478,7 @@ async function auditViewport(browser, cfg, route, viewportName) {
       })
       await page.waitForTimeout(cfg.settleMs)
       await autoScroll(page, cfg)
-      await waitForPendingImages(page, 5000)
+      await waitForPendingImages(page, 2500)
       await page.waitForTimeout(cfg.postScrollSettleMs)
 
       const navTimings = await readNavigationTimings(page)

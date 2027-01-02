@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { useShop } from "@/context/ShopContext"
 import Image from "next/image"
 import BreadcrumbComponent from "@/components/BreadCrumb"
+import { formatBdt } from "@/lib/utils/format"
 
 export default function ComparePage() {
   const { compareItems, removeFromCompare, clearCompare, addToCart, openCart } =
@@ -94,7 +95,7 @@ export default function ComparePage() {
                         Price
                       </span>
                       <span className="text-sm font-black text-primary">
-                        ${item.price.toFixed(2)}
+                        {formatBdt(item.price)}
                       </span>
                     </div>
 
