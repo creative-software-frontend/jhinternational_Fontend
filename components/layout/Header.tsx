@@ -232,7 +232,7 @@ export default function Header({
                 asChild
                 className="hidden h-10 rounded-full border border-primary/30 bg-primary px-4 text-sm font-medium text-white transition-colors sm:inline-flex"
               >
-                <Link href="/flash-deals">
+                <Link href="/it-solution">
                   <FaLaptop className="size-4" />
                   IT Solution
                 </Link>
