@@ -12,6 +12,7 @@ import {
   FaMapMarkerAlt,
   FaFacebookMessenger,
   FaWhatsapp,
+  FaPinterest,
 } from "react-icons/fa"
 import { FaTiktok, FaXTwitter } from "react-icons/fa6"
 import type { IconType } from "react-icons"
@@ -34,6 +35,7 @@ const socialIconStyles: Record<
   linkedin: { Icon: FaLinkedinIn, className: "bg-[#0A66C2]" },
   tiktok: { Icon: FaTiktok, className: "bg-[#000000]" },
   x: { Icon: FaXTwitter, className: "bg-[#000000]" },
+  pinterest: { Icon: FaPinterest, className: "bg-[#FF0000]" },
 }
 
 export default function Footer({

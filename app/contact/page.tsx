@@ -7,6 +7,7 @@ import {
   FaEnvelope,
   FaMapMarkerAlt,
   FaArrowRight,
+  FaPinterest,
 } from "react-icons/fa"
 import {
   FaFacebookF,
@@ -40,6 +41,7 @@ const socialIcons: Record<SocialPlatformKey, IconType> = {
   linkedin: FaLinkedinIn,
   tiktok: FaTiktok,
   x: FaXTwitter,
+  pinterest: FaPinterest,
 }
 
 export default async function ContactPage() {

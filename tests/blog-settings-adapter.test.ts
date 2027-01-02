@@ -509,6 +509,82 @@ describe("adaptSocialLinks", () => {
     expect(adaptSocialLinks(null)).toEqual([])
     expect(adaptSocialLinks([])).toEqual([])
   })
+
+  it("handles all 7 live backend social keys including pinterest in canonical order", () => {
+    const links = adaptSocialLinks({
+      pinterest: "https://www.pinterest.com/jhinternational/",
+      tiktok: "https://www.tiktok.com/@jhinternational",
+      linkedin: "https://www.linkedin.com/company/jhinternational",
+      instagram: "https://www.instagram.com/jhinternational",
+      youtube: "https://www.youtube.com/@jhinternational",
+      twitter: "https://x.com/jhinternational",
+      facebook: "https://www.facebook.com/jhinternational",
+    })
+
+    expect(links).toEqual([
+      {
+        key: "facebook",
+        label: "Facebook",
+        href: "https://www.facebook.com/jhinternational",
+      },
+      {
+        key: "youtube",
+        label: "YouTube",
+        href: "https://www.youtube.com/@jhinternational",
+      },
+      {
+        key: "instagram",
+        label: "Instagram",
+        href: "https://www.instagram.com/jhinternational",
+      },
+      {
+        key: "linkedin",
+        label: "LinkedIn",
+        href: "https://www.linkedin.com/company/jhinternational",
+      },
+      {
+        key: "tiktok",
+        label: "TikTok",
+        href: "https://www.tiktok.com/@jhinternational",
+      },
+      { key: "x", label: "X", href: "https://x.com/jhinternational" },
+      {
+        key: "pinterest",
+        label: "Pinterest",
+        href: "https://www.pinterest.com/jhinternational/",
+      },
+    ])
+  })
+
+  it("trims and normalizes pinterest keys and rejects unsafe pinterest URLs", () => {
+    expect(
+      adaptSocialLinks({
+        " PINTEREST ": "  https://pinterest.com/jhinternational/  ",
+        facebook: "https://www.facebook.com/jhinternational",
+      })
+    ).toEqual([
+      {
+        key: "facebook",
+        label: "Facebook",
+        href: "https://www.facebook.com/jhinternational",
+      },
+      {
+        key: "pinterest",
+        label: "Pinterest",
+        href: "https://pinterest.com/jhinternational/",
+      },
+    ])
+
+    expect(adaptSocialLinks({ pinterest: "javascript:alert(1)" })).toEqual([])
+    expect(adaptSocialLinks({ pinterest: "#" })).toEqual([])
+    expect(adaptSocialLinks({ pinterest: "ftp://pinterest.com/jh" })).toEqual(
+      []
+    )
+    expect(
+      adaptSocialLinks({ pinterest: "https://pinterest.com/a b" })
+    ).toEqual([])
+    expect(adaptSocialLinks({ pinterest: null })).toEqual([])
+  })
 })
 
 describe("getSocialLinks", () => {
@@ -579,5 +655,18 @@ describe("getSocialLinks", () => {
 
     expect(await load()).toEqual([])
     expect(await load({ fresh: true })).toEqual([])
+  })
+
+  it("returns [] in mock mode without fetching", async () => {
+    vi.resetModules()
+    vi.stubEnv("NODE_ENV", "development")
+    vi.stubEnv("NEXT_PUBLIC_DATA_MODE", "mock")
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", undefined)
+    const { getSocialLinks: load } = await import("@/lib/api/settings.api")
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+
+    expect(await load()).toEqual([])
+    expect(await load({ fresh: true })).toEqual([])
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 })

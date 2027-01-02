@@ -32,23 +32,30 @@ export type LoadingFallbackVariant =
 
 const LOADER_PRESENTATION: Record<
   LoadingFallbackVariant,
-  { label: string; className: string }
+  { label: string; className: string; silent?: boolean }
 > = {
   "home-page": { label: "Loading...", className: "min-h-[60vh]" },
   "home-hero": { label: "Loading...", className: "min-h-[24rem]" },
   "home-categories": {
     label: "Loading categories...",
     className: "min-h-[14rem]",
+    silent: true,
   },
   "home-hurry-up-deals": {
     label: "Loading deals...",
     className: "min-h-[20rem]",
+    silent: true,
   },
   "home-product-section": {
     label: "Loading products...",
     className: "min-h-[24rem]",
+    silent: true,
   },
-  "home-brands": { label: "Loading brands...", className: "min-h-[14rem]" },
+  "home-brands": {
+    label: "Loading brands...",
+    className: "min-h-[14rem]",
+    silent: true,
+  },
   "listing-page": { label: "Loading products...", className: "min-h-[60vh]" },
   "product-grid": { label: "Loading products...", className: "min-h-[24rem]" },
   "loading-results": {
@@ -143,7 +150,11 @@ export default function LoadingFallback({
     return <OriginalSkeleton variant={variant} />
   }
 
-  const { label, className } = LOADER_PRESENTATION[variant]
+  const { label, className, silent } = LOADER_PRESENTATION[variant]
+  if (silent) {
+    return <div aria-hidden="true" className={cn("w-full", className)} />
+  }
+
   return (
     <ContentLoader
       label={label}

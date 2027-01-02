@@ -1,11 +1,3 @@
-type SocialLinkKey = "facebook" | "youtube" | "instagram" | "linkedin"
-
-interface SocialLink {
-  key: SocialLinkKey
-  label: string
-  href: string
-}
-
 interface LegalLink {
   label: string
   href: string
@@ -47,7 +39,6 @@ interface SiteConfig {
       store: string
     }
   }
-  socialLinks: readonly SocialLink[]
   legal: {
     privacy: LegalLink
     terms: LegalLink
@@ -88,12 +79,6 @@ export const SITE_CONFIG = {
         "Shop No-16, 51, 51/A, Resourceful Paltan City, Purana Paltan, Dhaka 1000, Bangladesh",
     },
   },
-  socialLinks: [
-    { key: "facebook", label: "Facebook", href: "#" },
-    { key: "youtube", label: "YouTube", href: "#" },
-    { key: "instagram", label: "Instagram", href: "#" },
-    { key: "linkedin", label: "LinkedIn", href: "#" },
-  ],
   legal: {
     privacy: { label: "Privacy Policy", href: "/privacy" },
     terms: { label: "Terms & Conditions", href: "/terms" },

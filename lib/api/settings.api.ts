@@ -45,25 +45,7 @@ export interface ResolvedCompanySettings {
   tradingId: string
 }
 
-export type SocialPlatformKey =
-  | "facebook"
-  | "messenger"
-  | "youtube"
-  | "instagram"
-  | "linkedin"
-  | "tiktok"
-  | "x"
-
-export interface ResolvedSocialLink {
-  key: SocialPlatformKey
-  label: string
-  href: string
-}
-
-const SOCIAL_PLATFORM_ORDER: ReadonlyArray<{
-  key: SocialPlatformKey
-  label: string
-}> = [
+const SOCIAL_PLATFORM_ORDER = [
   { key: "facebook", label: "Facebook" },
   { key: "messenger", label: "Messenger" },
   { key: "youtube", label: "YouTube" },
@@ -71,7 +53,16 @@ const SOCIAL_PLATFORM_ORDER: ReadonlyArray<{
   { key: "linkedin", label: "LinkedIn" },
   { key: "tiktok", label: "TikTok" },
   { key: "x", label: "X" },
-]
+  { key: "pinterest", label: "Pinterest" },
+] as const
+
+export type SocialPlatformKey = (typeof SOCIAL_PLATFORM_ORDER)[number]["key"]
+
+export interface ResolvedSocialLink {
+  key: SocialPlatformKey
+  label: string
+  href: string
+}
 
 const SOCIAL_KEY_ALIASES: Record<string, SocialPlatformKey> = {
   facebook: "facebook",
@@ -82,6 +73,7 @@ const SOCIAL_KEY_ALIASES: Record<string, SocialPlatformKey> = {
   tiktok: "tiktok",
   x: "x",
   twitter: "x",
+  pinterest: "pinterest",
 }
 
 const DEFAULT_MAP_EMBED_URL =
@@ -248,11 +240,7 @@ export async function getSocialLinks(options?: {
   fresh?: boolean
 }): Promise<ResolvedSocialLink[]> {
   if (isMockMode()) {
-    return adaptSocialLinks(
-      Object.fromEntries(
-        SITE_CONFIG.socialLinks.map((link) => [link.key, link.href])
-      )
-    )
+    return []
   }
 
   try {
